@@ -13,7 +13,8 @@ const REQUIRED_MOD_FILES = [
   'Asher.Patching.DebugEnabler.dll',
   'Asher.Patching.IntroSkipper.dll',
   'Asher.Patching.MuteVoiceActing.dll',
-  'Asher.Patching.OverheatDisabler.dll'
+  'Asher.Patching.OverheatDisabler.dll',
+  'Asher.Patching.ContentPatcher.dll'
 ];
 
 // GraphicsDeprofiler needs the XNA 4.0 GAC assemblies at build time; it is optional.

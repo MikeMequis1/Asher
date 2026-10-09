@@ -273,6 +273,86 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.GetContentReplacements:
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var replacements = await _application.GetContentReplacementsAsync(ct);
+                        return (object)replacements;
+                    });
+                    return;
+
+                case JsonlProtocol.Methods.AddContentReplacement:
+                {
+                    if (!request.Params.TryGetProperty("target", out var targetElement)
+                        || !request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "addContentReplacement requires params.target and params.sourceFilePath.");
+                        return;
+                    }
+
+                    var target = targetElement.GetString();
+                    var sourceFilePath = sourceElement.GetString();
+                    if (string.IsNullOrWhiteSpace(target) || string.IsNullOrWhiteSpace(sourceFilePath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.target and params.sourceFilePath must be non-empty strings.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.AddContentReplacementAsync(target, sourceFilePath, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveContentReplacement:
+                {
+                    if (!request.Params.TryGetProperty("target", out var targetElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "removeContentReplacement requires params.target.");
+                        return;
+                    }
+
+                    var target = targetElement.GetString();
+                    if (string.IsNullOrWhiteSpace(target))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.target must be a non-empty string.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.RemoveContentReplacementAsync(target, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.SetContentReplacementEnabled:
+                {
+                    if (!request.Params.TryGetProperty("target", out var targetElement)
+                        || !request.Params.TryGetProperty("enabled", out var enabledElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "setContentReplacementEnabled requires params.target and params.enabled.");
+                        return;
+                    }
+
+                    var target = targetElement.GetString();
+                    if (string.IsNullOrWhiteSpace(target))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.target must be a non-empty string.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.SetContentReplacementEnabledAsync(target, enabledElement.GetBoolean(), ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
                 case JsonlProtocol.Methods.Install:
                 {
                     var gameInfo = request.Params.Deserialize<GameFolderDto>(JsonlProtocol.SerializerOptions);

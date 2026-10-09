@@ -46,8 +46,9 @@ Events (no `requestId`):
 
 `getSettings`, `saveSettings`, `getManagerLogDirectory`, `getApplicationMode`, `getPlatformInfo`,
 `detectGameFolder`, `getGameFolderInfo`, `resolveGameFolderPath`, `isGameInstalled`,
-`hasRestorableBackup`, `getInstallState`, `getMods`, `setModEnabled`, `install`, `uninstall`,
-`launchGame`, `markInstalled`, `markUninstalled`, `cancel`, `shutdown`
+`hasRestorableBackup`, `getInstallState`, `getMods`, `setModEnabled`, `getContentReplacements`,
+`addContentReplacement`, `removeContentReplacement`, `setContentReplacementEnabled`, `install`,
+`uninstall`, `launchGame`, `markInstalled`, `markUninstalled`, `cancel`, `shutdown`
 
 Contract notes:
 
@@ -60,6 +61,11 @@ Contract notes:
   uninstall capability.
 - `getManagerLogDirectory` → `{ gameFolderPath, logsDirectory }`, or both null. Distinct from
   `resolveGameFolderPath` (which requires an installed Asher layout).
+- Content Patcher methods operate on `<game>/Asher/patches`: `getContentReplacements` → list of
+  `{ target, fromFile, isEnabled }`; `addContentReplacement` (`target`, `sourceFilePath`) copies
+  the asset into `patches/assets/` and upserts `content.json`; `removeContentReplacement`
+  (`target`) and `setContentReplacementEnabled` (`target`, `enabled`) mutate the manifest. All
+  return the standard `OperationResult` except the list read.
 
 ## Error codes
 

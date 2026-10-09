@@ -37,6 +37,10 @@ namespace Asher.Host.Jsonl
             public const string GetInstallState = "getInstallState";
             public const string GetMods = "getMods";
             public const string SetModEnabled = "setModEnabled";
+            public const string GetContentReplacements = "getContentReplacements";
+            public const string AddContentReplacement = "addContentReplacement";
+            public const string RemoveContentReplacement = "removeContentReplacement";
+            public const string SetContentReplacementEnabled = "setContentReplacementEnabled";
             public const string Install = "install";
             public const string Uninstall = "uninstall";
             public const string LaunchGame = "launchGame";

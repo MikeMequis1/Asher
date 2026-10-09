@@ -116,6 +116,14 @@ export class ApplicationClient {
     return this.api.pickFolder();
   }
 
+  pickFile() {
+    if (!this.api.pickFile) {
+      return Promise.resolve(null);
+    }
+
+    return this.api.pickFile();
+  }
+
   getAppVersion() {
     if (!this.api.getAppVersion) {
       return Promise.resolve('0.1.0');

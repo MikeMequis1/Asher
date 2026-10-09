@@ -247,6 +247,62 @@
             </div>
           </section>
 
+          <section id="content-patcher-view" class="panel page-view" hidden>
+            <div class="page-header manager-header">
+              <div>
+                <h2 data-i18n="contentPatcher.title">Content Patcher</h2>
+                <p class="help-text" data-i18n="contentPatcher.help">Replace game assets with your own image files.</p>
+              </div>
+              <div class="manager-actions">
+                <button id="refresh-replacements" class="secondary" disabled data-i18n="contentPatcher.refresh">Refresh</button>
+              </div>
+            </div>
+
+            <div class="settings-card content-patcher-form">
+              <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
+              <div class="path-row">
+                <input
+                  id="content-target-input"
+                  type="text"
+                  data-i18n-placeholder="contentPatcher.targetPlaceholder"
+                  placeholder="e.g. gfx/ui/main_menu"
+                />
+              </div>
+
+              <label class="field-label" for="content-source-input" data-i18n="contentPatcher.sourceLabel">Replacement image</label>
+              <div class="path-row">
+                <input
+                  id="content-source-input"
+                  type="text"
+                  readonly
+                  data-i18n-placeholder="contentPatcher.sourcePlaceholder"
+                  placeholder="Select an image file..."
+                />
+                <button id="content-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+              </div>
+
+              <div id="content-add-error" class="error" hidden></div>
+
+              <div class="action-row action-row-end">
+                <button id="content-add" class="primary" type="button" disabled data-i18n="contentPatcher.add">Add replacement</button>
+              </div>
+            </div>
+
+            <p class="help-text" data-i18n="contentPatcher.appliedOnLaunch">Changes are applied the next time the game starts.</p>
+
+            <div id="replacement-loading" class="loading" hidden data-i18n="contentPatcher.loading">Loading replacements...</div>
+            <div id="replacement-empty" class="empty-state" hidden data-i18n="contentPatcher.empty">No content replacements configured.</div>
+            <div id="replacement-error" class="error" hidden></div>
+            <div id="replacement-action-error" class="error" hidden></div>
+
+            <ul id="replacement-list" class="mod-list" hidden></ul>
+
+            <div id="replacement-stats" class="manager-stats" hidden>
+              <div><span class="stat-label" data-i18n="contentPatcher.active">Active</span><span id="replacement-active-count" class="stat-value">0</span></div>
+              <div><span class="stat-label" data-i18n="contentPatcher.total">Total</span><span id="replacement-total-count" class="stat-value">0</span></div>
+            </div>
+          </section>
+
           <section id="settings-view" class="panel page-view" hidden>
             <div class="page-header">
               <h2 data-i18n="settings.title">Settings</h2>

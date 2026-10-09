@@ -30,6 +30,23 @@ namespace Asher.Services.Application
             bool enabled,
             CancellationToken cancellationToken = default);
 
+        Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
+            CancellationToken cancellationToken = default);
+
+        Task<OperationResult> AddContentReplacementAsync(
+            string target,
+            string sourceFilePath,
+            CancellationToken cancellationToken = default);
+
+        Task<OperationResult> RemoveContentReplacementAsync(
+            string target,
+            CancellationToken cancellationToken = default);
+
+        Task<OperationResult> SetContentReplacementEnabledAsync(
+            string target,
+            bool enabled,
+            CancellationToken cancellationToken = default);
+
         Task<InstallationResultDto> InstallAsync(
             GameFolderDto gameInfo,
             IProgress<InstallationProgressDto>? progress = null,

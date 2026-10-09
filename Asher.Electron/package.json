@@ -28,6 +28,7 @@
     "smoke": "node scripts/smoke-test.mjs",
     "smoke:setup": "node scripts/setup-smoke-test.mjs",
     "smoke:manager": "node scripts/manager-smoke-test.mjs",
+    "smoke:content-patcher": "node scripts/content-patcher-smoke-test.mjs",
     "smoke:shell": "node scripts/shell-smoke-test.mjs",
     "smoke:install": "node scripts/install-smoke-test.mjs",
     "smoke:uninstall": "node scripts/uninstall-smoke-test.mjs",

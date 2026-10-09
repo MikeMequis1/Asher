@@ -241,6 +241,23 @@ ipcMain.handle('dialog:pick-folder', async () => {
   return result.filePaths[0];
 });
 
+ipcMain.handle('dialog:pick-file', async () => {
+  const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
+    title: 'Select a replacement asset',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'bmp'] },
+      { name: 'All files', extensions: ['*'] }
+    ]
+  });
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+
+  return result.filePaths[0];
+});
+
 ipcMain.handle('asher:invoke', async (_event, { method, params, trackProgress, allowFailure }) => {
   const client = hostManager.client;
   if (!client || hostManager.status !== 'ready') {

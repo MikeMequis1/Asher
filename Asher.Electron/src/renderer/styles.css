@@ -895,6 +895,22 @@ button.danger {
   word-break: break-word;
 }
 
+.content-patcher-form .field-label:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.replacement-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.replacement-actions .danger {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.82rem;
+}
+
 .manager-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;

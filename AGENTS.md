@@ -10,13 +10,13 @@ replacement, with an Electron manager UI and a C# backend. Windows and Linux are
 | Presentation | `Asher.Electron` | UI shell, navigation, user input, rendering |
 | Host / transport | `Asher.Host` | JSONL protocol on stdin/stdout; spawned by Electron |
 | Application contract | `IAsherApplication` (`Asher.Services`) | Facade over all services; DTOs only |
-| Services | `Asher.Services/Implementations/` | Install, uninstall, patches, settings, launch |
+| Services | `Asher.Services/Implementations/` | Install, uninstall, patches, content replacements, settings, launch |
 | Platform abstraction | `IPlatformInfo` (`Asher.Core/Platform`) + behavior contracts (`Asher.Services/Platform`) | OS discovery, executable layout, runtime deployment, process launch |
 | Core | `Asher.Core` | Models, `AsherPaths`, constants |
 | SDK | `Asher.SDK` | Patching API consumed by mod DLLs |
 | Launcher | `Asher.Launcher` | Windows game-executable replacement (launcher swap); loads the runtime |
 | Runtime | `Asher.Runtime` | In-game Harmony patch + lifecycle orchestration |
-| Patching | `Patches/Asher.Patching.*` | Individual mod assemblies (5 canonical mods) |
+| Patching | `Patches/Asher.Patching.*` | Individual mod assemblies (6 canonical mods) |
 
 Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attaches through
 `libasher_bootstrap.so` (`LD_PRELOAD`). Details: `docs/Cross-Platform-Architecture.md`.
@@ -48,8 +48,9 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 
 ## Deferred / out of scope
 
-- Install wizard stepper chrome; content-patcher UI (no backend exists); desktop shortcut creation
-  after install.
+- Install wizard stepper chrome; desktop shortcut creation after install.
+- Content Patcher: only `Texture2D` replacements are supported today; other asset types fall back
+  to the original content. Real-game validation still pending.
 - Linux: external Steam/desktop launch, in-app updater, `.deb`; `mono_thread_attach` timing fix.
 
 ## Canonical locations

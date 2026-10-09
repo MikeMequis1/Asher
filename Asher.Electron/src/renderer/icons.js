@@ -28,6 +28,7 @@ export function iconHtml(name, className = '') {
 export const NAV_ICONS = {
   home: 'home',
   manager: 'build',
+  contentPatcher: 'palette',
   settings: 'settings',
   welcome: 'star',
   gameDetection: 'search',

@@ -109,6 +109,52 @@ namespace Asher.Services.Application
             return OperationResult.Failed($"Failed to set mod '{modFileName}' enabled={enabled}.");
         }
 
+        public async Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var replacements = await _services.ContentPatcher.GetReplacementsAsync();
+            return replacements.Select(ToDto).ToList();
+        }
+
+        public async Task<OperationResult> AddContentReplacementAsync(
+            string target,
+            string sourceFilePath,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (await _services.ContentPatcher.AddReplacementAsync(target, sourceFilePath))
+                return OperationResult.Succeeded();
+
+            return OperationResult.Failed($"Failed to add content replacement for '{target}'.");
+        }
+
+        public async Task<OperationResult> RemoveContentReplacementAsync(
+            string target,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (await _services.ContentPatcher.RemoveReplacementAsync(target))
+                return OperationResult.Succeeded();
+
+            return OperationResult.Failed($"Failed to remove content replacement for '{target}'.");
+        }
+
+        public async Task<OperationResult> SetContentReplacementEnabledAsync(
+            string target,
+            bool enabled,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (await _services.ContentPatcher.SetReplacementEnabledAsync(target, enabled))
+                return OperationResult.Succeeded();
+
+            return OperationResult.Failed($"Failed to set content replacement '{target}' enabled={enabled}.");
+        }
+
         public async Task<InstallationResultDto> InstallAsync(
             GameFolderDto gameInfo,
             IProgress<InstallationProgressDto>? progress = null,
@@ -172,5 +218,12 @@ namespace Asher.Services.Application
             return new Progress<InstallationProgress>(value =>
                 progress.Report(ApplicationContractMapper.ToDto(value)));
         }
+
+        private static ContentReplacementDto ToDto(ContentPatcher.ContentReplacement replacement) => new()
+        {
+            Target = replacement.Target,
+            FromFile = replacement.FromFile,
+            IsEnabled = replacement.IsEnabled
+        };
     }
 }

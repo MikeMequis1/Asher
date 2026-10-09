@@ -12,6 +12,7 @@ import {
   t
 } from './localization.js';
 import { ModManagerController } from './mod-manager.js';
+import { ContentPatcherController } from './content-patcher.js';
 import { supportsRecoveryHelper } from './platform.js';
 import { SettingsController } from './settings-controller.js';
 import { applyTheme, applyThemeFromSettings } from './theme.js';
@@ -43,6 +44,7 @@ const setup = new GameSetupController(client);
 const installation = new InstallationController(client);
 const uninstallation = new UninstallationController(client);
 const manager = new ModManagerController(client);
+const contentPatcher = new ContentPatcherController(client);
 const launchGame = new LaunchGameController(client);
 const settings = new SettingsController(client);
 
@@ -152,6 +154,22 @@ const managerStats = document.getElementById('manager-stats');
 const activeCountEl = document.getElementById('active-count');
 const totalCountEl = document.getElementById('total-count');
 
+const contentPatcherView = document.getElementById('content-patcher-view');
+const refreshReplacementsButton = document.getElementById('refresh-replacements');
+const contentTargetInput = document.getElementById('content-target-input');
+const contentSourceInput = document.getElementById('content-source-input');
+const contentBrowseButton = document.getElementById('content-browse');
+const contentAddButton = document.getElementById('content-add');
+const contentAddError = document.getElementById('content-add-error');
+const replacementLoading = document.getElementById('replacement-loading');
+const replacementEmpty = document.getElementById('replacement-empty');
+const replacementError = document.getElementById('replacement-error');
+const replacementActionError = document.getElementById('replacement-action-error');
+const replacementList = document.getElementById('replacement-list');
+const replacementStats = document.getElementById('replacement-stats');
+const replacementActiveCountEl = document.getElementById('replacement-active-count');
+const replacementTotalCountEl = document.getElementById('replacement-total-count');
+
 const settingsView = document.getElementById('settings-view');
 const settingsError = document.getElementById('settings-error');
 const settingsGamePath = document.getElementById('settings-game-path');
@@ -178,6 +196,7 @@ setup.onChange = renderSetup;
 installation.onChange = renderInstall;
 uninstallation.onChange = renderUninstall;
 manager.onChange = renderManager;
+contentPatcher.onChange = renderContentPatcher;
 launchGame.onChange = renderHome;
 settings.onChange = renderSettings;
 
@@ -274,6 +293,13 @@ function renderSidebar() {
           label: t('nav.patchManager'),
           icon: NAV_ICONS.manager,
           screen: 'manager',
+          enabled: shell.canShowManager
+        },
+        {
+          id: 'contentPatcher',
+          label: t('nav.contentPatcher'),
+          icon: NAV_ICONS.contentPatcher,
+          screen: 'contentPatcher',
           enabled: shell.canShowManager
         },
         { id: 'settings', label: t('nav.settings'), icon: NAV_ICONS.settings, screen: 'settings', enabled: true }
@@ -433,6 +459,14 @@ shell.onEnterScreen = async (screen) => {
     return;
   }
 
+  if (screen === 'contentPatcher') {
+    await contentPatcher.loadReplacements();
+    if (!shell.canShowManager) {
+      await shell.handleConfigurationLost();
+    }
+    return;
+  }
+
   if (screen === 'settings') {
     await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
     syncSettingsForm();
@@ -488,6 +522,7 @@ function renderShell() {
   renderInstall();
   renderUninstall();
   renderManager(true);
+  renderContentPatcher(true);
   renderSettings();
 }
 
@@ -626,6 +661,7 @@ function renderShellPhase() {
       uninstall: 'app.subtitle.uninstall',
       home: 'app.subtitle.home',
       manager: 'app.subtitle.manager',
+      contentPatcher: 'app.subtitle.contentPatcher',
       settings: 'app.subtitle.settings',
       setup: 'app.subtitle.setup'
     };
@@ -637,6 +673,7 @@ function renderShellPhase() {
   homeView.hidden = true;
   setupView.hidden = true;
   managerView.hidden = true;
+  contentPatcherView.hidden = true;
   settingsView.hidden = true;
   installView.hidden = true;
   uninstallView.hidden = true;
@@ -667,6 +704,11 @@ function renderShellPhase() {
 
   if (shell.screen === 'manager') {
     managerView.hidden = false;
+    return;
+  }
+
+  if (shell.screen === 'contentPatcher') {
+    contentPatcherView.hidden = false;
     return;
   }
 
@@ -891,6 +933,210 @@ function renderManagerChrome() {
 
   activeCountEl.textContent = String(manager.activeCount);
   totalCountEl.textContent = String(manager.totalCount);
+}
+
+/** @type {boolean} */
+let suppressReplacementToggleChange = false;
+
+function renderContentPatcher(forceFull = false) {
+  if (!shell.isApplicationReady || shell.screen !== 'contentPatcher') {
+    return;
+  }
+
+  const hint = forceFull ? { scope: 'full', target: null } : contentPatcher.lastNotify;
+
+  renderContentPatcherChrome();
+
+  if (contentPatcher.loadState !== 'loaded') {
+    replacementList.innerHTML = '';
+    return;
+  }
+
+  const needsFullList =
+    hint.scope === 'full' ||
+    replacementList.children.length !== contentPatcher.replacements.length;
+
+  if (needsFullList) {
+    renderReplacementList();
+    return;
+  }
+
+  if (hint.target) {
+    updateReplacementRow(hint.target);
+  }
+}
+
+function renderContentPatcherChrome() {
+  refreshReplacementsButton.disabled =
+    !shell.isHostReady ||
+    contentPatcher.busyTarget !== null ||
+    contentPatcher.adding ||
+    contentPatcher.loadState === 'loading';
+
+  replacementLoading.hidden = contentPatcher.loadState !== 'loading';
+  replacementEmpty.hidden = contentPatcher.loadState !== 'empty';
+  replacementError.hidden = contentPatcher.loadState !== 'error';
+  replacementList.hidden = contentPatcher.loadState !== 'loaded';
+  replacementStats.hidden =
+    contentPatcher.loadState !== 'loaded' && contentPatcher.loadState !== 'empty';
+
+  replacementError.textContent = contentPatcher.errorMessage ?? '';
+  replacementActionError.hidden = !contentPatcher.actionError;
+  replacementActionError.textContent = contentPatcher.actionError ?? '';
+  contentAddError.hidden = !contentPatcher.actionError;
+  contentAddError.textContent = contentPatcher.actionError ?? '';
+
+  replacementActiveCountEl.textContent = String(contentPatcher.activeCount);
+  replacementTotalCountEl.textContent = String(contentPatcher.totalCount);
+
+  updateContentAddButtonState();
+}
+
+function updateContentAddButtonState() {
+  const hasInputs =
+    Boolean(contentTargetInput.value.trim()) && Boolean(contentSourceInput.value.trim());
+  contentAddButton.disabled = !hasInputs || contentPatcher.adding || !shell.isHostReady;
+}
+
+/**
+ * @param {{ target: string, fromFile: string, isEnabled: boolean }} replacement
+ * @returns {HTMLLIElement}
+ */
+function createReplacementItem(replacement) {
+  const item = document.createElement('li');
+  item.className = 'mod-item';
+  item.dataset.target = replacement.target;
+
+  const info = document.createElement('div');
+  info.className = 'mod-info';
+
+  const title = document.createElement('div');
+  title.className = 'mod-name';
+  title.textContent = replacement.target;
+
+  const description = document.createElement('div');
+  description.className = 'mod-description';
+  description.textContent = replacement.fromFile || '';
+
+  info.append(title, description);
+
+  const actions = document.createElement('div');
+  actions.className = 'replacement-actions';
+
+  const toggleLabel = document.createElement('label');
+  toggleLabel.className = 'toggle-switch';
+
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = replacement.isEnabled;
+  checkbox.setAttribute('role', 'switch');
+  checkbox.setAttribute('aria-label', replacementStatusLabel(replacement));
+
+  const track = document.createElement('span');
+  track.className = 'toggle-switch-track';
+  track.setAttribute('aria-hidden', 'true');
+
+  const thumb = document.createElement('span');
+  thumb.className = 'toggle-switch-thumb';
+  track.appendChild(thumb);
+  toggleLabel.append(checkbox, track);
+
+  const removeButton = document.createElement('button');
+  removeButton.type = 'button';
+  removeButton.className = 'danger';
+  removeButton.dataset.action = 'remove';
+  removeButton.textContent = t('contentPatcher.remove');
+
+  actions.append(toggleLabel, removeButton);
+  item.append(info, actions);
+
+  return item;
+}
+
+/**
+ * @param {{ target: string, isEnabled: boolean }} replacement
+ */
+function replacementStatusLabel(replacement) {
+  const isUpdating = contentPatcher.busyTarget === replacement.target;
+  if (isUpdating) {
+    return t('contentPatcher.updating');
+  }
+
+  return replacement.isEnabled ? t('contentPatcher.enabled') : t('contentPatcher.disabled');
+}
+
+function renderReplacementList() {
+  replacementList.innerHTML = '';
+
+  for (const replacement of contentPatcher.replacements) {
+    const item = createReplacementItem(replacement);
+    updateReplacementRow(replacement.target, item);
+    replacementList.appendChild(item);
+  }
+}
+
+/**
+ * @param {string} target
+ * @param {HTMLLIElement} [item]
+ */
+function updateReplacementRow(target, item = null) {
+  const replacement = contentPatcher.replacements.find((entry) => entry.target === target);
+  if (!replacement) {
+    return;
+  }
+
+  const row =
+    item ?? replacementList.querySelector(`.mod-item[data-target="${CSS.escape(target)}"]`);
+  if (!(row instanceof HTMLLIElement)) {
+    renderReplacementList();
+    return;
+  }
+
+  const checkbox = row.querySelector('input[type="checkbox"]');
+  const toggleLabel = row.querySelector('.toggle-switch');
+  const removeButton = row.querySelector('button[data-action="remove"]');
+  if (!(checkbox instanceof HTMLInputElement) || !(toggleLabel instanceof HTMLLabelElement)) {
+    return;
+  }
+
+  const isUpdating = contentPatcher.busyTarget === target;
+
+  if (!isUpdating && checkbox.checked !== replacement.isEnabled) {
+    suppressReplacementToggleChange = true;
+    checkbox.checked = replacement.isEnabled;
+    suppressReplacementToggleChange = false;
+  }
+
+  checkbox.disabled = isUpdating;
+  checkbox.setAttribute('aria-label', replacementStatusLabel(replacement));
+  toggleLabel.classList.toggle('toggle-switch-loading', isUpdating);
+
+  if (removeButton instanceof HTMLButtonElement) {
+    removeButton.disabled = isUpdating;
+  }
+}
+
+async function addContentReplacement() {
+  const target = contentTargetInput.value.trim();
+  const sourceFilePath = contentSourceInput.value.trim();
+
+  if (!target || !sourceFilePath) {
+    showActionBanner('error', t('contentPatcher.targetRequired'));
+    return;
+  }
+
+  contentPatcher.clearActionError();
+  const added = await contentPatcher.addReplacement(target, sourceFilePath);
+
+  if (!added) {
+    showActionBanner('error', contentPatcher.actionError || t('contentPatcher.addFailed'));
+    return;
+  }
+
+  contentTargetInput.value = '';
+  contentSourceInput.value = '';
+  updateContentAddButtonState();
+  showActionBanner('success', t('contentPatcher.addSuccess'));
 }
 
 /**
@@ -1267,6 +1513,81 @@ modList.addEventListener('change', async (event) => {
       ? t('manager.patchActive', { name: patchName })
       : t('manager.patchInactive', { name: patchName })
   );
+});
+
+refreshReplacementsButton.addEventListener('click', async () => {
+  await contentPatcher.loadReplacements();
+  if (!shell.canShowManager) {
+    await shell.handleConfigurationLost();
+  }
+});
+
+contentTargetInput.addEventListener('input', updateContentAddButtonState);
+
+contentBrowseButton.addEventListener('click', async () => {
+  const selected = await client.pickFile();
+  if (!selected) {
+    return;
+  }
+
+  contentSourceInput.value = selected;
+  updateContentAddButtonState();
+});
+
+contentAddButton.addEventListener('click', () => addContentReplacement());
+
+replacementList.addEventListener('change', async (event) => {
+  if (suppressReplacementToggleChange) {
+    return;
+  }
+
+  const checkbox = event.target;
+  if (!(checkbox instanceof HTMLInputElement) || checkbox.type !== 'checkbox') {
+    return;
+  }
+
+  const row = checkbox.closest('.mod-item');
+  if (!(row instanceof HTMLLIElement) || !row.dataset.target) {
+    return;
+  }
+
+  const target = row.dataset.target;
+  if (!contentPatcher.replacements.some((entry) => entry.target === target)) {
+    return;
+  }
+
+  contentPatcher.clearActionError();
+  const enabled = checkbox.checked;
+  const updated = await contentPatcher.setReplacementEnabled(target, enabled);
+
+  if (!updated) {
+    showActionBanner('error', contentPatcher.actionError || t('contentPatcher.updateFailed'));
+  }
+});
+
+replacementList.addEventListener('click', async (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) {
+    return;
+  }
+
+  const removeButton = target.closest('button[data-action="remove"]');
+  if (!(removeButton instanceof HTMLButtonElement)) {
+    return;
+  }
+
+  const row = removeButton.closest('.mod-item');
+  if (!(row instanceof HTMLLIElement) || !row.dataset.target) {
+    return;
+  }
+
+  const removed = await contentPatcher.removeReplacement(row.dataset.target);
+
+  if (removed) {
+    showActionBanner('success', t('contentPatcher.removeSuccess'));
+  } else {
+    showActionBanner('error', contentPatcher.actionError || t('contentPatcher.removeFailed'));
+  }
 });
 
 settingsBrowse.addEventListener('click', async () => {

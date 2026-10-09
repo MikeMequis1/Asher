@@ -60,6 +60,7 @@
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.GraphicsDeprofiler\bin\x86\$(Configuration)\Asher.Patching.GraphicsDeprofiler.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.MuteVoiceActing\bin\x86\$(Configuration)\Asher.Patching.MuteVoiceActing.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.OverheatDisabler\bin\x86\$(Configuration)\Asher.Patching.OverheatDisabler.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.ContentPatcher\bin\x86\$(Configuration)\Asher.Patching.ContentPatcher.dll" />
       <_ExistingDefaultModDll Include="@(_DefaultModDll)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
 
@@ -101,6 +102,11 @@
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true"
           Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.OverheatDisabler.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.OverheatDisabler.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.ContentPatcher.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.ContentPatcher.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.ContentPatcher.dll')" />
 
     <ItemGroup>
       <_StagedModDll Include="$(_InstallPayloadModsDir)\*.dll" />

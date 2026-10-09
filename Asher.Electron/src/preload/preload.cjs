@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('asher', {
     return () => ipcRenderer.removeListener('asher:progress', listener);
   },
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
+  pickFile: () => ipcRenderer.invoke('dialog:pick-file'),
   relocateLogs: () => ipcRenderer.invoke('asher:relocate-logs'),
   getAppVersion: () => ipcRenderer.invoke('app:get-version'),
   checkForUpdates: (options) => ipcRenderer.invoke('updater:check', options),

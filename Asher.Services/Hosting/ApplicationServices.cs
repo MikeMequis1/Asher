@@ -15,6 +15,7 @@ namespace Asher.Services.Hosting
         public IGameFolderService GameFolders { get; }
         public IGameLaunchService Launch { get; }
         public IPatchManagerService Patches { get; }
+        public IContentPatcherService ContentPatcher { get; }
         public PlatformServices Platform { get; }
 
         private ApplicationServices(
@@ -23,6 +24,7 @@ namespace Asher.Services.Hosting
             IGameFolderService gameFolders,
             IGameLaunchService launch,
             IPatchManagerService patches,
+            IContentPatcherService contentPatcher,
             PlatformServices platform)
         {
             Settings = settings;
@@ -30,6 +32,7 @@ namespace Asher.Services.Hosting
             GameFolders = gameFolders;
             Launch = launch;
             Patches = patches;
+            ContentPatcher = contentPatcher;
             Platform = platform;
         }
 
@@ -45,6 +48,7 @@ namespace Asher.Services.Hosting
             var gameFolders = new GameFolderService(platform.GameFolderDiscovery);
             var launch = new GameLaunchService(gameFolders, installation, platform.ProcessLauncher);
             var patches = new PatchManagerService(launch);
+            var contentPatcher = new ContentPatcherService(launch);
 
             return new ApplicationServices(
                 settings,
@@ -52,6 +56,7 @@ namespace Asher.Services.Hosting
                 gameFolders,
                 launch,
                 patches,
+                contentPatcher,
                 platform);
         }
     }

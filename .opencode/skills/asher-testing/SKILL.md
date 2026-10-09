@@ -54,6 +54,7 @@ cd Asher.Electron
 npm run smoke            # Full suite
 npm run smoke:setup      # Game folder detect/validate/save
 npm run smoke:manager    # getMods + setModEnabled failure path
+npm run smoke:content-patcher  # getContentReplacements + content replacement failure paths
 npm run smoke:shell      # Application shell lifecycle
 npm run smoke:install    # Install with invalid path (safe)
 npm run smoke:uninstall  # Uninstall with invalid path (safe)
