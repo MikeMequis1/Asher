@@ -7,7 +7,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/MikeMequis/Asher.git"
+    "url": "https://github.com/MikeMequis1/Asher.git"
   },
   "scripts": {
     "start": "electron .",
