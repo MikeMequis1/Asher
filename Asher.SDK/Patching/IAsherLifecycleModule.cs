@@ -1,36 +1,42 @@
 ﻿namespace Asher.SDK.Patching
 {
     /// <summary>
-    /// Interface para módulos que reagem a eventos do ciclo de vida do jogo.
+    /// Contract for modules that react to game lifecycle events.
+    /// The runtime creates and registers implementations found in mod assemblies.
     /// </summary>
+    /// <remarks>
+    /// <see cref="OnGameInitialized"/> and <see cref="OnContentLoaded"/> are raised when the runtime can apply
+    /// the corresponding hooks on <c>Game1.Initialize</c> and <c>Game1.LoadContent</c>.
+    /// <see cref="OnGamePaused"/> and <see cref="OnGameExiting"/> are not raised yet: the pause and exit hooks
+    /// are not implemented in the current runtime.
+    /// Exceptions thrown by a module are logged by the runtime and do not stop the other modules.
+    /// </remarks>
     public interface IAsherLifecycleModule
     {
         /// <summary>
-        /// Nome do módulo de lifecycle.
+        /// Module name used in logs and messages.
         /// </summary>
         string Name { get; }
 
         /// <summary>
-        /// Chamado após Game1.Initialize() completar.
-        /// ✅ IMPLEMENTADO E FUNCIONANDO
+        /// Called after <c>Game1.Initialize()</c> completes, when the corresponding hook is applied.
         /// </summary>
         void OnGameInitialized();
 
         /// <summary>
-        /// Chamado após Game1.LoadContent() completar.
-        /// ✅ IMPLEMENTADO E FUNCIONANDO
+        /// Called after <c>Game1.LoadContent()</c> completes, when the corresponding hook is applied.
         /// </summary>
         void OnContentLoaded();
 
         /// <summary>
-        /// Chamado quando o jogo é pausado.
-        /// ⚠️ NÃO IMPLEMENTADO - Requer hook em Game1.OnDeactivated() ou menu de pausa
+        /// Reserved for when the game is paused.
+        /// The current runtime does not raise this event yet.
         /// </summary>
         void OnGamePaused();
 
         /// <summary>
-        /// Chamado quando o jogo está finalizando.
-        /// ⚠️ NÃO IMPLEMENTADO - Requer hook em Game1.OnExiting()
+        /// Reserved for when the game is exiting.
+        /// The current runtime does not raise this event yet.
         /// </summary>
         void OnGameExiting();
     }
