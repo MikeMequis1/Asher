@@ -5,7 +5,7 @@ Builds the public API reference for `Asher.SDK` with DocFX, using the Anarchy To
 ## Prerequisites
 
 - Windows
-- .NET 10 SDK
+- .NET 10 SDK, selected by the root `global.json`
 - .NET Framework 4.7.2 targeting pack
 - access to NuGet (the build restores `Anarchy.Toolkit.Automation.Build` `8.2.1`)
 
@@ -59,9 +59,9 @@ binary content unambiguous.
 
 `.github/workflows/docs-api.yml` builds and validates the reference on Windows Server 2022 for
 pull requests, pushes to `main`, `develop` and `asher-docfx-spike`, manual dispatches and published
-releases. It installs .NET 10, verifies the .NET Framework 4.7.2 targeting pack, builds the host,
-runs `GenerateApiReference`, validates the artifact and uploads `docs/api/site/` as
-`asher-api-docs-<sha>-<run_attempt>` with 14-day retention.
+releases. It installs .NET 10, resolves the SDK through the root `global.json`, verifies the
+.NET Framework 4.7.2 targeting pack, builds the host, runs `GenerateApiReference`, validates the
+artifact and uploads `docs/api/site/` as `asher-api-docs-<sha>-<run_attempt>` with 14-day retention.
 
 The workflow does not publish to Mike's Stash or deploy anything. It requires no secrets, has
 read-only repository contents, and requests `actions: write` only for the artifact upload.

@@ -9,6 +9,7 @@ on:
       - '.fallout/**'
       - 'packages/**'
       - 'Asher.Electron/package.json'
+      - 'global.json'
       - '.github/workflows/docs-api.yml'
   push:
     branches:
@@ -22,6 +23,7 @@ on:
       - '.fallout/**'
       - 'packages/**'
       - 'Asher.Electron/package.json'
+      - 'global.json'
       - '.github/workflows/docs-api.yml'
   workflow_dispatch:
   release:
@@ -61,11 +63,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          Set-Location $env:GITHUB_WORKSPACE
           dotnet --info
+          dotnet --list-sdks
           $sdkVersion = dotnet --version
           if (-not $sdkVersion.StartsWith('10.')) {
             throw "Expected the .NET 10 SDK, found $sdkVersion"
           }
+          Write-Host "Selected SDK: $sdkVersion"
           git --version
           $targetingPack = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2'
           if (-not (Test-Path $targetingPack)) {
