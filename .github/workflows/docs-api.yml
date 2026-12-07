@@ -1,0 +1,182 @@
+name: Docs API
+
+on:
+  pull_request:
+    paths:
+      - 'Asher.SDK/**'
+      - 'build/**'
+      - 'docs/api/**'
+      - '.fallout/**'
+      - 'packages/**'
+      - 'Asher.Electron/package.json'
+      - '.github/workflows/docs-api.yml'
+  push:
+    branches:
+      - main
+      - develop
+      - asher-docfx-spike
+    paths:
+      - 'Asher.SDK/**'
+      - 'build/**'
+      - 'docs/api/**'
+      - '.fallout/**'
+      - 'packages/**'
+      - 'Asher.Electron/package.json'
+      - '.github/workflows/docs-api.yml'
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: docs-api-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  build-api-reference:
+    name: Build and validate Asher API reference
+    runs-on: windows-2022
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Verify toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet --info
+          $sdkVersion = dotnet --version
+          if (-not $sdkVersion.StartsWith('10.')) {
+            throw "Expected the .NET 10 SDK, found $sdkVersion"
+          }
+          git --version
+          $targetingPack = 'C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2'
+          if (-not (Test-Path $targetingPack)) {
+            throw "The .NET Framework 4.7.2 targeting pack was not found at '$targetingPack'. The windows-2022 image is expected to provide it; update the runner or install the targeting pack."
+          }
+          Write-Host "Targeting pack: $targetingPack"
+          Write-Host "HEAD: $(git rev-parse HEAD)"
+
+      - name: Build build host
+        shell: pwsh
+        run: dotnet build build/_build.csproj -c Release
+
+      - name: Generate API reference
+        shell: pwsh
+        run: dotnet run --project build/_build.csproj -- GenerateApiReference
+
+      - name: Validate API artifact
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $site = Join-Path $env:GITHUB_WORKSPACE 'docs/api/site'
+          if (-not (Test-Path $site)) { throw "Missing artifact directory: $site" }
+          $index = Join-Path $site 'index.html'
+          $manifestPath = Join-Path $site 'manifest.json'
+          if (-not (Test-Path $index)) { throw "Missing $index" }
+          if (-not (Test-Path $manifestPath)) { throw "Missing $manifestPath" }
+
+          $apiHtml = @(Get-ChildItem (Join-Path $site 'api') -Filter *.html -File -ErrorAction SilentlyContinue)
+          if ($apiHtml.Count -eq 0) { throw 'No API HTML pages found' }
+
+          foreach ($pattern in @('*.css', '*.js', '*.woff', '*.woff2')) {
+            if (-not (Get-ChildItem (Join-Path $site 'public') -Filter $pattern -File -ErrorAction SilentlyContinue)) {
+              throw "Missing public asset matching $pattern"
+            }
+          }
+          foreach ($required in @('index.json', 'favicon.ico', 'logo.svg')) {
+            if (-not (Test-Path (Join-Path $site $required))) { throw "Missing $required" }
+          }
+
+          $maps = @(Get-ChildItem $site -Recurse -File -Filter *.map)
+          if ($maps.Count -gt 0) { throw "Source maps found: $($maps.FullName -join ', ')" }
+
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+          $requiredFields = @(
+            'schemaVersion', 'product', 'productVersion', 'sourceCommit', 'sourceBranch',
+            'sourceTreeDirty', 'toolkitVersion', 'docfxVersion', 'projects', 'assemblies',
+            'artifactHash', 'generatorCommand'
+          )
+          foreach ($field in $requiredFields) {
+            if ($manifest.PSObject.Properties.Name -notcontains $field) { throw "Missing manifest field: $field" }
+          }
+          if ($manifest.product -ne 'Asher') { throw "Unexpected product: $($manifest.product)" }
+          $productVersion = (Get-Content (Join-Path $env:GITHUB_WORKSPACE 'Asher.Electron/package.json') -Raw | ConvertFrom-Json).version
+          if ($manifest.productVersion -ne $productVersion) {
+            throw "Product version mismatch: $($manifest.productVersion) != $productVersion"
+          }
+          if ($manifest.sourceCommit -ne $env:GITHUB_SHA) {
+            throw "sourceCommit mismatch: $($manifest.sourceCommit) != $env:GITHUB_SHA"
+          }
+          if ([string]::IsNullOrWhiteSpace($manifest.sourceBranch)) { throw 'sourceBranch is empty' }
+          if ($manifest.sourceTreeDirty -ne $false) { throw 'CI checkout is dirty; sourceDiffHash should not be present' }
+          if ($manifest.PSObject.Properties.Name -contains 'sourceDiffHash') {
+            throw 'Unexpected sourceDiffHash in a clean CI checkout'
+          }
+          if ($manifest.toolkitVersion -ne '8.2.1') { throw "Unexpected toolkit version: $($manifest.toolkitVersion)" }
+          if ($manifest.docfxVersion -ne '2.82.0') { throw "Unexpected DocFX version: $($manifest.docfxVersion)" }
+          if (@($manifest.projects) -notcontains 'Asher.SDK') { throw 'Asher.SDK is not in projects' }
+          $assemblies = @($manifest.assemblies)
+          if ($assemblies.Count -ne 1 -or $assemblies[0].name -ne 'Asher.SDK') {
+            throw 'Unexpected assemblies in manifest'
+          }
+          if ($manifest.PSObject.Properties.Name -contains 'docfx_version' -or $manifest.PSObject.Properties.Name -contains 'source_base_path') {
+            throw 'DocFX internal manifest leaked into the artifact'
+          }
+
+          $textExtensions = @('.html', '.css', '.js', '.json', '.yml', '.yaml', '.svg', '.xml', '.txt', '.md')
+          $leaks = Get-ChildItem $site -Recurse -File |
+            Where-Object { $textExtensions -contains $_.Extension.ToLowerInvariant() } |
+            Select-String -Pattern ([regex]::Escape($env:GITHUB_WORKSPACE)), 'C:\\' -List
+          if ($leaks) { throw "Absolute local paths found: $($leaks.Path -join ', ')" }
+
+          $absoluteLinks = Get-ChildItem $site -Recurse -Filter *.html |
+            Select-String -Pattern '(?:href|src)="/' -List
+          if ($absoluteLinks) { throw "Root-absolute links found: $($absoluteLinks.Path -join ', ')" }
+
+          $hash = [System.Security.Cryptography.IncrementalHash]::CreateHash(
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256
+          )
+          $relativePaths = [string[]](Get-ChildItem $site -Recurse -File | Where-Object { $_.Name -ne 'manifest.json' } | ForEach-Object {
+            [IO.Path]::GetRelativePath($site, $_.FullName).Replace('\', '/')
+          })
+          [Array]::Sort($relativePaths, [StringComparer]::Ordinal)
+          foreach ($relative in $relativePaths) {
+            $hash.AppendData([Text.Encoding]::UTF8.GetBytes($relative))
+            $hash.AppendData([byte[]]@(0))
+            $hash.AppendData([IO.File]::ReadAllBytes((Join-Path $site ($relative -replace '/', '\'))))
+          }
+          $computed = [Convert]::ToHexString($hash.GetHashAndReset()).ToLowerInvariant()
+          if ($computed -ne $manifest.artifactHash) {
+            throw "artifactHash mismatch: $computed != $($manifest.artifactHash)"
+          }
+
+          $status = git status --porcelain
+          if ($status) { throw "Generation modified tracked or untracked files: $status" }
+
+          Write-Host "API artifact validated: $($relativePaths.Count) content files, artifactHash=$computed"
+
+      - name: Upload API artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: asher-api-docs-${{ github.sha }}-${{ github.run_attempt }}
+          path: docs/api/site/
+          if-no-files-found: error
+          retention-days: 14

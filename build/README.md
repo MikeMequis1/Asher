@@ -55,6 +55,17 @@ an 8-byte file count, then each path and content as length-prefixed blobs. This 
 binary content unambiguous.
 `artifactHash` is deterministic for the same content; `generatedAtUtc` is intentionally excluded from the hash.
 
+## CI
+
+`.github/workflows/docs-api.yml` builds and validates the reference on Windows Server 2022 for
+pull requests, pushes to `main`, `develop` and `asher-docfx-spike`, manual dispatches and published
+releases. It installs .NET 10, verifies the .NET Framework 4.7.2 targeting pack, builds the host,
+runs `GenerateApiReference`, validates the artifact and uploads `docs/api/site/` as
+`asher-api-docs-<sha>-<run_attempt>` with 14-day retention.
+
+The workflow does not publish to Mike's Stash or deploy anything. It requires no secrets, has
+read-only repository contents, and requests `actions: write` only for the artifact upload.
+
 ## Limitations
 
 - The build requires Windows because `Asher.SDK` targets .NET Framework 4.7.2 and x86.
