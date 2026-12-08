@@ -1,0 +1,8 @@
+/*
+ * Minimal Asher API reference styling. The full visual integration with the site belongs to a later phase;
+ * this file only keeps the default DocFX theme close to the project accent.
+ */
+:root {
+  --bs-link-color: #b45309;
+  --bs-link-hover-color: #92400e;
+}

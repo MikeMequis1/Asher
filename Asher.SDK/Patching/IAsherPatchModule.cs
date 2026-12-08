@@ -5,26 +5,31 @@ using System.Collections.Generic;
 namespace Asher.SDK.Patching
 {
     /// <summary>
-    /// Interface para módulos de patch que utilizam Harmony.
-    /// Implementações devem aplicar patches durante a fase de carregamento.
+    /// Contract for modules that apply Harmony patches to the game.
+    /// The runtime creates implementations and calls <see cref="Apply"/> while loading mods.
     /// </summary>
     public interface IAsherPatchModule
     {
         /// <summary>
-        /// Nome do módulo de patch.
+        /// Module name used in logs and messages.
         /// </summary>
         string Name { get; }
 
         /// <summary>
-        /// Aplica os patches usando a instância Harmony fornecida.
+        /// Applies the patches using the Harmony instance supplied by the runtime.
         /// </summary>
-        /// <param name="harmony">Instância Harmony para aplicar patches</param>
+        /// <param name="harmony">Harmony instance shared by the runtime.</param>
+        /// <remarks>
+        /// If the method throws, the runtime logs the error and does not count the module as applied.
+        /// </remarks>
         void Apply(Harmony harmony);
 
         /// <summary>
-        /// Retorna os tipos que contêm patches Harmony (usando atributos [HarmonyPatch]).
-        /// Retorne Array.Empty se você aplicar patches manualmente via Apply().
+        /// Returns the types that contain Harmony patches decorated with <c>[HarmonyPatch]</c>.
+        /// Return <see cref="Array.Empty{T}"/> when patches are applied manually in <see cref="Apply"/>.
         /// </summary>
+        /// <returns>The module's patch types.</returns>
+        /// <remarks>The current loader calls <see cref="Apply"/> and does not query this method.</remarks>
         IEnumerable<Type> GetPatchTypes();
     }
 }

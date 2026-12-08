@@ -1,19 +1,22 @@
 ﻿namespace Asher.SDK.Patching
 {
     /// <summary>
-    /// Interface para módulos PreInit que executam antes da aplicação de patches.
-    /// Usado para configuração inicial, definir flags, ou preparar estado.
+    /// Contract for modules that run before patches are applied.
+    /// Use it for initial configuration, setting flags or preparing state.
     /// </summary>
+    /// <remarks>
+    /// The runtime runs each module during bootstrap, before loading patch modules.
+    /// Exceptions are logged by the runtime and do not stop the other modules.
+    /// </remarks>
     public interface IAsherPreInitModule
     {
         /// <summary>
-        /// Nome do módulo PreInit.
+        /// Module name used in logs and messages.
         /// </summary>
         string Name { get; }
 
         /// <summary>
-        /// Executa a lógica de pré-inicialização.
-        /// Chamado antes de qualquer patch ser aplicado.
+        /// Runs the pre-initialization logic before any patch is applied.
         /// </summary>
         void Execute();
     }
