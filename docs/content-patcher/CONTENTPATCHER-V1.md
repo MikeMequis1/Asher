@@ -1,11 +1,10 @@
 # ContentPatcher v1
 
-Canonical technical reference for the Asher ContentPatcher. Current state, decisions and
-limitations. Historical investigation records live in `docs/investigations/` (index:
-`docs/investigations/README.md`).
+Canonical technical reference for the Asher ContentPatcher: current state, architecture, decisions
+and limitations.
 
-Status snapshot: **implemented and runtime-validated on Windows/XNA for `Texture2D` replacement**
-(Investigations 007, 022 and 024; the last one validates the post-merge HEAD `b1dfc2b`). Not
+Status snapshot: **implemented and runtime-validated on Windows/XNA for `Texture2D` replacement**,
+including the consolidated post-merge HEAD `b1dfc2b`. Not
 validated on Linux/FNA. Other asset types are not supported.
 
 ## 1. Purpose
@@ -39,7 +38,7 @@ All UI/JSONL/services wiring is unchanged and lives outside the mod.
    - wraps `Game.Content` once (typed assignment), skipping if already wrapped or `RootDirectory`
      is empty.
 
-Evidence: Investigations 001, 010, 018, 022. Runtime log confirms `found=13 wrapped=13` and
+Evidence: shipped-assembly inspection and runtime logs confirm `found=13 wrapped=13` and
 `Game.Content wrapped (root='Content')`.
 
 ## 4. Request flow
@@ -134,19 +133,20 @@ Build: 0 errors; CS8632 nullable warnings are known.
 
 ## 12. Runtime evidence
 
-- 007: instrumented build served `gfx/ui/main_menu`, visual replacement.
-- 016/018: instrumented build exposed Unload (`cache=1 owned=1`), rebuilt after Quit, clean exit.
-- 022 (pre-merge binary `f2ac3aa4…de33`): S1–S4 PASS — load, hooks, 13/13, `Game.Content`,
-  device, Requested/Served, visual, Unload, reconstruction, normal exit. DLL restored afterwards.
-- 024 (post-merge HEAD `b1dfc2b`): S1–S4 PASS with the rebuilt binary — see below.
+- Runtime validation (instrumented build): served `gfx/ui/main_menu` with visual replacement;
+  exposed `Unload` (`cache=1 owned=1`), rebuilt after Quit, clean exit.
+- Pre-merge binary `f2ac3aa4…de33`: S1–S4 PASS — load, hooks, 13/13, `Game.Content`, device,
+  Requested/Served, visual, Unload, reconstruction, normal exit. DLL restored afterwards.
+- Post-merge HEAD `b1dfc2b`: S1–S4 PASS with the rebuilt binary — see below.
 
 ### 12.1 Validation of the consolidated HEAD
 
-Investigation 024, 2026-12-08, decision GO.
+2026-12-08, runtime validation decision GO.
 
 - HEAD: `b1dfc2bee8409bcda426e3407fa21e3d802d1157`
 - Binary: SHA-256 `2f507d3a0890c3b604139e150b4a9f6e544f969bd23453b9ec7f49f1226fe2f1`,
   27.136 bytes, MVID `b02d6c41-5769-413a-bcdb-0295f158dd07`, net472/x86.
+- Game build exercised: `DustAET.real.exe` SHA-256 `2a06ecbc…7e23`, MVID `1349f755…b6b3`.
 
 Sessions `runtime_20261208_153658.log` (functional sequence) and
 `runtime_20261208_160234.log` (visual evidence) confirmed:
@@ -167,7 +167,7 @@ Restoration verified: DLL `94578267…baa19` (23.040 bytes), manifest `679eef86�
 1. Natural cache hit in runtime not observed; only the automated probe covers it.
 2. Replacement through `Game.Content` not exercised.
 3. No memory/timing measurements.
-4. Negative control not repeated in Investigation 024.
+4. Negative control not repeated in the post-merge validation.
 5. FNA/Linux out of scope.
 6. Core/Adapter split out of scope.
 7. `SoundEffect`, `Song`, `SpriteFont` and other asset types are not validated.
@@ -182,8 +182,44 @@ Restoration verified: DLL `94578267…baa19` (23.040 bytes), manifest `679eef86�
 - For FNA, build a separate adapter/binary against FNA; do not assume XNA private-field behavior.
 - Extend asset types only with explicit research + runtime validation per type.
 
+## 15. Game integration facts
+
+- `Dust.Game1` declares 13 static `ContentManager` fields: `DustContent`, `InventoryContent`,
+  `TitleContent`, `MapContent0..3`, `MapBackdropContent`, `DestructionContent`, `LargeContent`,
+  `EnemyContent`, `PortraitContent0`, `PortraitContent1`.
+- They are created and assigned inside `Dust.Game1..ctor` (metadata token `0x060001ba`); no other
+  method writes them. The postfix wraps them immediately after construction, before XNA `Run`.
+- XNA creates `Game.Content` with `RootDirectory` empty; Dust sets it to `"Content"` in `Game1..ctor`.
+  v1 wraps `Game.Content` once at the same postfix, after that configuration.
+- Harmony/MonoMod cannot wrap `ContentManager.Load<T>` here: its generic parameter comes from the
+  GAC XNA assembly (Cecil import limitation). v1 avoids that by subclassing `ContentManager` and by
+  not hooking `Game.get_Content`.
+- Game assembly metadata reports `.NETFramework,Version=v4.0,Profile=Client`; the mod itself builds
+  for net472. XNA references are `Microsoft.Xna.Framework`, `.Game`, `.Graphics` 4.0.0.0,
+  `PublicKeyToken=842cf8be1de50553`.
+- `content.json.Enabled` disables an entry, not the module. No global module toggle exists.
+
+## 16. Diagnostics
+
+Runtime logs: `<game>/Asher/AsherLogs/runtime_*.log`. Useful ContentPatcher lines:
+
+| Line | Meaning |
+|---|---|
+| `Hook installed: Dust.Game1..ctor (token 0x060001BA)` | ctor postfix installed |
+| `Ctor postfix executed` / `found=13 wrapped=13` | wrappers applied |
+| `Game.Content wrapped (root='Content')` | `Game.Content` replaced once |
+| `Requested 'asset\|Type'` | registry matched the asset |
+| `Served '…'` / `Served '…' (cached)` | replacement built / returned from cache |
+| `Unload: cache=X owned=Y` | cache/ownership counts before cleanup |
+| `IGraphicsDeviceService is not registered` / `GraphicsDevice is null` | device unavailable → original content |
+| `Replacement not usable … falling back to original` | unsupported type or failed construction |
+| `Cached replacement … cannot be loaded as …` | type conflict (`ContentLoadException`) |
+
+Common failure causes: missing file/path escape (falls back with warning), no replacement entry
+(original content path), GraphicsDevice unavailable, corrupt image, or type conflict.
+
 ## References
 
-Canonical investigations: 001 (premises), 009/011 (lifecycle), 010 (ownership), 012–014 (cache and
-hardening), 018 (instrumented runtime), 020 (instrumentation removal), 021 (final audit), 022
-(final smoke). Full index: `docs/investigations/README.md`.
+Code: `Patches/Asher.Patching.ContentPatcher/` (`ContentPatcherPatch`, `PatchedContentManager`,
+`ReplacementSession`, `ReplacementCache`, `ReplacementOwnership`, `ContentPatchRegistry`,
+`ContentAssetLoader`), tests in `Asher.Services.Tests/`.
