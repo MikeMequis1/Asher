@@ -31,7 +31,9 @@ Each record states its own scope and decision.
 | 021 | `021-contentpatcher-v1-final-audit.md` | Final static audit; final artifact identity |
 | 022 | `022-contentpatcher-v1-final-runtime-smoke.md` | Final binary runtime smoke S1–S4 PASS |
 | 023 | `023-contentpatcher-v1-repository-consolidation.md` | Repository integration, docs consolidation, commit record |
+| 024 | `024-contentpatcher-v1-post-merge-runtime-smoke.md` | Post-merge HEAD runtime smoke S1–S4 PASS |
 
-Status: v1 runtime-validated on Windows/XNA for `Texture2D` (`gfx/ui/main_menu`). Known gaps:
-natural cache hit, replacements via `Game.Content`, memory/timing metrics, FNA/Linux, other asset
-types.
+Status: v1 runtime-validated on Windows/XNA for `Texture2D` (`gfx/ui/main_menu`) at pre-merge
+`f2ac3aa4…` and at consolidated HEAD `b1dfc2b` (`2f507d3a…`, Investigation 024). Known gaps:
+natural cache hit, replacements via `Game.Content`, memory/timing metrics, negative control on the
+post-merge binary, FNA/Linux/Core-Adapter, other asset types.

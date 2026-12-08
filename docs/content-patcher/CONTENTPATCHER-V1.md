@@ -5,7 +5,8 @@ limitations. Historical investigation records live in `docs/investigations/` (in
 `docs/investigations/README.md`).
 
 Status snapshot: **implemented and runtime-validated on Windows/XNA for `Texture2D` replacement**
-(Investigations 007 and 022). Not validated on Linux/FNA. Other asset types are not supported.
+(Investigations 007, 022 and 024; the last one validates the post-merge HEAD `b1dfc2b`). Not
+validated on Linux/FNA. Other asset types are not supported.
 
 ## 1. Purpose
 
@@ -137,20 +138,40 @@ Build: 0 errors; CS8632 nullable warnings are known.
 - 016/018: instrumented build exposed Unload (`cache=1 owned=1`), rebuilt after Quit, clean exit.
 - 022 (pre-merge binary `f2ac3aa4…de33`): S1–S4 PASS — load, hooks, 13/13, `Game.Content`,
   device, Requested/Served, visual, Unload, reconstruction, normal exit. DLL restored afterwards.
-- After merging `origin/develop` (SDK/build tooling updates), the rebuilt artifact is
-  `2f507d3a…e2f1` (same 27.136 bytes, MVID `b02d6c41…dd07`). It compiles and passes the 101 tests,
-  but **has not been runtime-smoked**; runtime evidence above applies to the pre-merge binary.
+- 024 (post-merge HEAD `b1dfc2b`): S1–S4 PASS with the rebuilt binary — see below.
+
+### 12.1 Validation of the consolidated HEAD
+
+Investigation 024, 2026-12-08, decision GO.
+
+- HEAD: `b1dfc2bee8409bcda426e3407fa21e3d802d1157`
+- Binary: SHA-256 `2f507d3a0890c3b604139e150b4a9f6e544f969bd23453b9ec7f49f1226fe2f1`,
+  27.136 bytes, MVID `b02d6c41-5769-413a-bcdb-0295f158dd07`, net472/x86.
+
+Sessions `runtime_20261208_153658.log` (functional sequence) and
+`runtime_20261208_160234.log` (visual evidence) confirmed:
+
+- module load and `Dust.Game1..ctor` hook;
+- 13/13 ContentManagers, `Game.Content wrapped (root='Content')`;
+- `GraphicsDevice` via `IGraphicsDeviceService`;
+- `gfx/ui/main_menu` `Requested`/`Served` and visible replacement;
+- `Unload: cache=1 owned=1`;
+- a new `Requested`/`Served` after Quit, with the replacement visible again;
+- normal exit, no ContentPatcher errors.
+
+Restoration verified: DLL `94578267…baa19` (23.040 bytes), manifest `679eef86…c87e`, PNG
+`5db30aac…66bdf`.
 
 ## 13. Known limitations
 
-1. Natural cache hit in runtime not observed; only automated probe.
+1. Natural cache hit in runtime not observed; only the automated probe covers it.
 2. Replacement through `Game.Content` not exercised.
 3. No memory/timing measurements.
-4. Negative control not repeated on the final binary.
-5. `Texture2D` only; `SoundEffect`, `Song`, `SpriteFont` etc. unsupported.
-6. FNA/Linux and Core/Adapter split out of scope.
-7. The post-merge artifact (`2f507d3a…`) has not been runtime-smoked; runtime PASS belongs to
-   `f2ac3aa4…`.
+4. Negative control not repeated in Investigation 024.
+5. FNA/Linux out of scope.
+6. Core/Adapter split out of scope.
+7. `SoundEffect`, `Song`, `SpriteFont` and other asset types are not validated.
+8. Runtime validation covers only the `Texture2D` / `gfx/ui/main_menu` path.
 
 ## 14. Decisions for future work
 
