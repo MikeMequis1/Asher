@@ -58,7 +58,7 @@ binary content unambiguous.
 ## CI
 
 `.github/workflows/docs-api.yml` builds and validates the reference on Windows Server 2022 for
-pull requests, pushes to `main`, `develop` and `asher-docfx-spike`, manual dispatches and published
+pull requests, pushes to `develop`, manual dispatches and published
 releases. It installs .NET 10, resolves the SDK through the root `global.json`, verifies the
 .NET Framework 4.7.2 targeting pack, builds the host, runs `GenerateApiReference`, validates the
 artifact and uploads `docs/api/site/` as `asher-api-docs-<sha>-<run_attempt>` with 14-day retention.

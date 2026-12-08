@@ -13,9 +13,7 @@ on:
       - '.github/workflows/docs-api.yml'
   push:
     branches:
-      - main
       - develop
-      - asher-docfx-spike
     paths:
       - 'Asher.SDK/**'
       - 'build/**'
