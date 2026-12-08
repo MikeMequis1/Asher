@@ -41,6 +41,16 @@
       <Private>false</Private>
       <HintPath>$(WINDIR)\Microsoft.NET\assembly\GAC_32\Microsoft.Xna.Framework\v4.0_4.0.0.0__842cf8be1de50553\Microsoft.Xna.Framework.dll</HintPath>
     </Reference>
+    <Reference Include="Microsoft.Xna.Framework.Graphics">
+      <SpecificVersion>False</SpecificVersion>
+      <Private>false</Private>
+      <HintPath>$(WINDIR)\Microsoft.NET\assembly\GAC_32\Microsoft.Xna.Framework.Graphics\v4.0_4.0.0.0__842cf8be1de50553\Microsoft.Xna.Framework.Graphics.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Xna.Framework.Game">
+      <SpecificVersion>False</SpecificVersion>
+      <Private>false</Private>
+      <HintPath>$(WINDIR)\Microsoft.NET\assembly\GAC_32\Microsoft.Xna.Framework.Game\v4.0_4.0.0.0__842cf8be1de50553\Microsoft.Xna.Framework.Game.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Web.Extensions" />
@@ -55,6 +65,9 @@
     <Compile Include="ContentPatcherConfig.cs" />
     <Compile Include="ContentPatcherPatch.cs" />
     <Compile Include="ModInfo.cs" />
+    <Compile Include="ReplacementCache.cs" />
+    <Compile Include="ReplacementOwnership.cs" />
+    <Compile Include="ReplacementSession.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

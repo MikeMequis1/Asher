@@ -49,8 +49,9 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 ## Deferred / out of scope
 
 - Install wizard stepper chrome; desktop shortcut creation after install.
-- Content Patcher: only `Texture2D` replacements are supported today; other asset types fall back
-  to the original content. Real-game validation still pending.
+- Content Patcher: only `Texture2D` replacements are supported; other asset types fall back to the
+  original content. Windows/XNA runtime validated for a `Texture2D` replacement (see
+  `docs/content-patcher/CONTENTPATCHER-V1.md`); FNA/Linux and other asset types remain unvalidated.
 - Linux: external Steam/desktop launch, in-app updater, `.deb`; `mono_thread_attach` timing fix.
 
 ## Canonical locations
@@ -61,6 +62,7 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 | Specialized workflows | `.opencode/skills/` |
 | User & project documentation | website — https://mikesstash.com.br/asher/ |
 | Platform contracts, Linux layout/build/packaging | `docs/Cross-Platform-Architecture.md` |
+| ContentPatcher v1 status, architecture, limitations | `docs/content-patcher/CONTENTPATCHER-V1.md` |
 | Electron manager structure + JSONL contract | `.opencode/skills/asher-electron`, `.opencode/skills/asher-jsonl-protocol` |
 | Native Linux bootstrap | `Asher.Linux/README.md` |
 | Cursor compatibility layer | `.cursor/rules/` (temporary; not the source of truth) |

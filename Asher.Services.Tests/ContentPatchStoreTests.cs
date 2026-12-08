@@ -12,9 +12,68 @@ public sealed class ContentPatchStoreTests
     [InlineData("gfx\\ui\\logo.xnb", "gfx/ui/logo")]
     [InlineData("/gfx/ui/logo", "gfx/ui/logo")]
     [InlineData("gfx/ui/logo", "gfx/ui/logo")]
+    [InlineData("Content\\gfx\\ui\\logo.xnb", "gfx/ui/logo")]
+    [InlineData("content/GFX/UI/Logo.XNB", "GFX/UI/Logo")]
+    [InlineData("  Content/gfx/ui/logo.xnb  ", "gfx/ui/logo")]
     public void NormalizeTarget_StripsPrefixAndExtension(string input, string expected)
     {
         Assert.Equal(expected, ContentPatchStore.NormalizeTarget(input));
+    }
+
+    [Fact]
+    public void NormalizeTarget_EmptyInputReturnsEmpty()
+    {
+        Assert.Equal(string.Empty, ContentPatchStore.NormalizeTarget("   "));
+    }
+
+    [Fact]
+    public void BuildAssetFileName_DefaultsToPngWhenSourceHasNoExtension()
+    {
+        var name = ContentPatchStore.BuildAssetFileName("Content/gfx/ui/logo.xnb", string.Empty);
+        Assert.Equal("gfx_ui_logo.png", name);
+    }
+
+    [Fact]
+    public void ResolveAssetPath_AcceptsNestedPathInsideAssets()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder();
+
+        var resolved = ContentPatchStore.ResolveAssetPath(game, "assets/gfx/ui/logo.png");
+
+        Assert.Equal(
+            Path.Combine(ContentPatchStore.GetPatchesFolder(game), "assets", "gfx", "ui", "logo.png"),
+            resolved);
+    }
+
+    [Fact]
+    public void ResolveAssetPath_RejectsParentTraversal()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder();
+
+        Assert.Throws<InvalidOperationException>(
+            () => ContentPatchStore.ResolveAssetPath(game, "assets/../../escape.png"));
+    }
+
+    [Fact]
+    public void ResolveAssetPath_RejectsEmptyPath()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder();
+
+        Assert.Throws<InvalidOperationException>(
+            () => ContentPatchStore.ResolveAssetPath(game, string.Empty));
+    }
+
+    [Fact]
+    public void ResolveAssetPath_RejectsAbsolutePath()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder();
+
+        Assert.Throws<InvalidOperationException>(
+            () => ContentPatchStore.ResolveAssetPath(game, @"C:\Windows\win.ini"));
     }
 
     [Fact]

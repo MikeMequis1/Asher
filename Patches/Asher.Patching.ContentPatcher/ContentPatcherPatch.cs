@@ -1,10 +1,10 @@
 using Asher.SDK.Logging;
 using Asher.SDK.Patching.Core;
 using HarmonyLib;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
 
 namespace Asher.Patching.ContentPatcher
@@ -18,6 +18,10 @@ namespace Asher.Patching.ContentPatcher
     /// GAC XNA assembly, and Harmony/MonoMod cannot import its generic parameter when building the
     /// detour wrapper (NotImplementedException / NotSupportedException). Subclassing avoids that
     /// entirely — the override is ordinary C#.
+    ///
+    /// Timing: <c>Dust.Game1..ctor</c> creates and assigns all 13 static managers
+    /// (Investigation 001, build 2a06ecbc). A postfix on the constructor therefore wraps every
+    /// manager before the XNA game loop starts; no later method reassigns them.
     /// </summary>
     public sealed class ContentPatcherPatch : BaseAsherPatchModule
     {
@@ -26,12 +30,18 @@ namespace Asher.Patching.ContentPatcher
 
         public static bool Enabled { get; set; }
 
-        private static int _wrappedCount;
+        private static readonly object PostfixLogSync = new object();
+        private static readonly HashSet<string> LoggedPostfixes = new HashSet<string>();
 
         public override void Apply(Harmony harmony)
         {
+            AsherLog.Info($"[ContentPatcher] Apply started (Enabled={Enabled})");
+
             if (!Enabled)
+            {
+                AsherLog.Info("[ContentPatcher] Disabled by config; no hooks installed");
                 return;
+            }
 
             try
             {
@@ -57,104 +67,16 @@ namespace Asher.Patching.ContentPatcher
                     return;
                 }
 
-                // DIAGNOSTIC: dump every Game1 method and its return type once.
-                try
-                {
-                    var names = game1Type
-                        .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                        .Where(m => !m.IsSpecialName)
-                        .Select(m => $"{m.Name}:{m.ReturnType.Name}({m.GetParameters().Length})")
-                        .Distinct()
-                        .OrderBy(n => n);
-                    AsherLog.Info("[ContentPatcher] Game1 methods: " + string.Join(", ", names));
-                }
-                catch (Exception ex)
-                {
-                    AsherLog.Warning($"[ContentPatcher] method dump failed: {ex.Message}");
-                }
-
                 harmony.Patch(
                     ctor,
-                    postfix: new HarmonyMethod(typeof(ContentPatcherPatch), nameof(Game1CtorPostfix)));
-
-                // Content managers are assigned later (SetResources / Initialize / LoadContent).
-                // Hook all of them with the same idempotent wrapper so we replace the managers
-                // before any asset is loaded.
-                var postfix = new HarmonyMethod(typeof(ContentPatcherPatch), nameof(Game1CtorPostfix));
-                var hookedNames = new List<string> { ".ctor" };
-
-                foreach (var methodName in new[] { "SetResources", "Initialize", "LoadInitContent", "LoadContent" })
-                {
-                    var method = game1Type.GetMethod(
-                        methodName,
-                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-                        null,
-                        Type.EmptyTypes,
-                        null);
-
-                    if (method == null)
-                        continue;
-
-                    harmony.Patch(
-                        method,
-                        prefix: new HarmonyMethod(typeof(ContentPatcherPatch), nameof(LoadContentPrefix)),
-                        postfix: postfix);
-                    hookedNames.Add(methodName);
-                }
-
-                // Also intercept any parameterless getter that returns a ContentManager: these
-                // are how Dust hands content managers to the rest of the game, so wrapping the
-                // result guarantees patched managers are used even if fields are set late.
-                var cmType = ResolveType(ContentManagerTypeName);
-                if (cmType != null)
-                {
-                    var getterPostfix = new HarmonyMethod(
-                        typeof(ContentPatcherPatch), nameof(ContentGetterPostfix));
-
-                    foreach (var method in game1Type.GetMethods(
-                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-                    {
-                        if (method.IsGenericMethodDefinition || method.GetParameters().Length != 0)
-                            continue;
-
-                        if (!cmType.IsAssignableFrom(method.ReturnType))
-                            continue;
-
-                        try
-                        {
-                            harmony.Patch(method, postfix: getterPostfix);
-                            hookedNames.Add(method.Name);
-                        }
-                        catch (Exception ex)
-                        {
-                            AsherLog.Warning($"[ContentPatcher] Could not hook getter {method.Name}: {ex.Message}");
-                        }
-                    }
-
-                    // XNA's Game.Content is the primary content manager; Dust uses it for the
-                    // main menu. Patch the declared method on Game (Harmony requires this).
-                    var gameType = ResolveType("Microsoft.Xna.Framework.Game");
-                    var contentGetter = gameType?.GetProperty(
-                        "Content",
-                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetGetMethod(true);
-
-                    if (contentGetter != null)
-                    {
-                        try
-                        {
-                            harmony.Patch(contentGetter, postfix: getterPostfix);
-                            hookedNames.Add($"{gameType!.Name}.get_Content");
-                        }
-                        catch (Exception ex)
-                        {
-                            AsherLog.Warning($"[ContentPatcher] Could not hook Game.Content: {ex.Message}");
-                        }
-                    }
-                }
+                    postfix: new HarmonyMethod(typeof(ContentPatcherPatch), nameof(CtorPostfix)));
 
                 AsherLog.Info(
-                    $"[ContentPatcher] Hooked Dust.Game1 [{string.Join(", ", hookedNames)}] for " +
-                    $"{ContentPatchRegistry.ReplacementCount} replacement(s)");
+                    $"[ContentPatcher] Hook installed: {Game1TypeName}..ctor " +
+                    $"(token 0x{ctor.MetadataToken:X8})");
+
+                AsherLog.Info(
+                    $"[ContentPatcher] Hooks installed for {ContentPatchRegistry.ReplacementCount} replacement(s)");
             }
             catch (Exception ex)
             {
@@ -162,92 +84,88 @@ namespace Asher.Patching.ContentPatcher
             }
         }
 
-        private static void Game1CtorPostfix(object __instance)
+        private static void CtorPostfix(object __instance)
         {
             if (!Enabled || __instance == null)
                 return;
 
+            if (__instance is not Game game)
+            {
+                AsherLog.Error(
+                    $"[ContentPatcher] Ctor postfix instance is '{__instance.GetType().FullName}', not an XNA Game");
+                return;
+            }
+
+            LogPostfixOnce(".ctor");
+
             try
             {
-                _wrappedCount = 0;
+                var wrapped = WrapContentManagers(__instance, out var found, out var alreadyWrapped, out var failed);
+                AsherLog.Info(
+                    $"[ContentPatcher] {__instance.GetType().Name} content managers: " +
+                    $"found={found} wrapped={wrapped} already={alreadyWrapped} failed={failed}");
 
-                if (!_dumpedFields)
-                {
-                    _dumpedFields = true;
-                    var type = __instance.GetType();
-                    var allFields = type.GetFields(
-                        BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-                    AsherLog.Info(
-                        $"[ContentPatcher] __instance type='{type.FullName}' assembly='{type.Assembly.GetName().Name}' " +
-                        $"fieldCount={allFields.Length}");
-                    AsherLog.Info(
-                        "[ContentPatcher] field names: " +
-                        string.Join(", ", allFields.Select(f => f.Name)));
-                }
-
-                var total = WrapContentManagers(__instance);
-                if (_wrappedCount > 0)
-                    AsherLog.Info($"[ContentPatcher] Wrapped {_wrappedCount}/{total} ContentManager field(s)");
+                WrapGameContent(game);
             }
             catch (Exception ex)
             {
-                AsherLog.Error($"[ContentPatcher] Failed to wrap ContentManagers: {ex.Message}");
+                AsherLog.Error($"[ContentPatcher] Ctor postfix failed: {ex.Message}");
             }
         }
 
-        private static bool _dumpedFields;
-
-        /// <summary>Diagnostic prefix: report how many ContentManager fields are already set.</summary>
-        private static void LoadContentPrefix(object __instance)
+        /// <summary>
+        /// Replaces Game.Content once, after the game constructor configured its RootDirectory.
+        /// Dust does not reassign Content later, so the wrapper keeps its identity and cache for the
+        /// whole session. Must run at most once; an existing wrapper is left untouched.
+        /// </summary>
+        private static void WrapGameContent(Game game)
         {
-            if (!Enabled || __instance == null)
+            var current = game.Content;
+            if (current == null)
+            {
+                AsherLog.Warning("[ContentPatcher] Game.Content is null; not wrapped");
                 return;
-
-            try
-            {
-                var fields = __instance.GetType().GetFields(
-                    BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-
-                var contentFields = fields.Where(f => IsContentManagerField(f.FieldType)).ToList();
-                var set = contentFields.Count(f => f.GetValue(__instance) != null);
-                AsherLog.Info($"[ContentPatcher] {__instance.GetType().Name} prefix: {set}/{contentFields.Count} ContentManager fields set");
             }
-            catch
-            {
-                // ignore
-            }
-        }
 
-        private static void ContentGetterPostfix(ref object __result)
-        {
-            if (!Enabled || __result == null || __result is PatchedContentManager)
+            if (current is PatchedContentManager)
+            {
+                AsherLog.Info("[ContentPatcher] Game.Content is already a PatchedContentManager; skipping");
                 return;
+            }
 
-            try
+            var rootDirectory = current.RootDirectory;
+            if (string.IsNullOrEmpty(rootDirectory))
             {
-                var patched = PatchedContentManager.CreateFrom(__result);
-                if (patched != null)
-                    __result = patched;
+                AsherLog.Warning(
+                    "[ContentPatcher] Game.Content.RootDirectory is not configured; not wrapping");
+                return;
             }
-            catch (Exception ex)
+
+            var patched = PatchedContentManager.CreateFrom(current);
+            if (patched == null)
             {
-                AsherLog.Warning($"[ContentPatcher] Could not wrap getter result: {ex.Message}");
+                AsherLog.Warning("[ContentPatcher] Could not wrap Game.Content (reason logged by CreateFrom)");
+                return;
             }
+
+            game.Content = patched;
+            AsherLog.Info($"[ContentPatcher] Game.Content wrapped (root='{rootDirectory}')");
         }
-        private static int WrapContentManagers(object game1)
+
+        private static int WrapContentManagers(
+            object game1,
+            out int found,
+            out int alreadyWrapped,
+            out int failed)
         {
-            var contentManagerType = ResolveType(ContentManagerTypeName);
-            if (contentManagerType == null)
-            {
-                AsherLog.Warning("[ContentPatcher] ContentManager type not found");
-                return 0;
-            }
+            found = 0;
+            alreadyWrapped = 0;
+            failed = 0;
 
             var fields = game1.GetType().GetFields(
                 BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 
-            var candidateCount = 0;
-            var logged = false;
+            var wrapped = 0;
 
             foreach (var field in fields)
             {
@@ -256,32 +174,56 @@ namespace Asher.Patching.ContentPatcher
                 if (!IsContentManagerField(field.FieldType))
                     continue;
 
-                candidateCount++;
+                found++;
 
                 var current = field.GetValue(game1);
-                if (!logged)
+                if (current == null)
                 {
-                    logged = true;
-                    AsherLog.Info(
-                        $"[ContentPatcher] field '{field.Name}' type='{field.FieldType.AssemblyQualifiedName}' " +
-                        $"value={(current == null ? "null" : current.GetType().AssemblyQualifiedName)}");
-                }
-
-                if (current == null || current is PatchedContentManager)
-                    continue;
-
-                var patched = PatchedContentManager.CreateFrom(current);
-                if (patched == null)
-                {
-                    AsherLog.Warning($"[ContentPatcher] Could not wrap field '{field.Name}'");
+                    failed++;
+                    AsherLog.Warning($"[ContentPatcher] Field '{field.Name}' is null; not wrapped");
                     continue;
                 }
 
-                field.SetValue(game1, patched);
-                _wrappedCount++;
+                if (current is PatchedContentManager)
+                {
+                    alreadyWrapped++;
+                    continue;
+                }
+
+                try
+                {
+                    var patched = PatchedContentManager.CreateFrom(current);
+                    if (patched == null)
+                    {
+                        failed++;
+                        AsherLog.Warning(
+                            $"[ContentPatcher] Could not wrap field '{field.Name}' " +
+                            "(reason logged by CreateFrom)");
+                        continue;
+                    }
+
+                    field.SetValue(game1, patched);
+                    wrapped++;
+                }
+                catch (Exception ex)
+                {
+                    failed++;
+                    AsherLog.Warning($"[ContentPatcher] Failed to wrap field '{field.Name}': {ex.Message}");
+                }
             }
 
-            return candidateCount;
+            return wrapped;
+        }
+
+        private static void LogPostfixOnce(string methodName)
+        {
+            lock (PostfixLogSync)
+            {
+                if (!LoggedPostfixes.Add(methodName))
+                    return;
+            }
+
+            AsherLog.Info($"[ContentPatcher] Ctor postfix executed: {Game1TypeName}{methodName}");
         }
 
         private static bool IsContentManagerField(Type fieldType)

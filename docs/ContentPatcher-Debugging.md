@@ -5,7 +5,8 @@ Investigation log for the `Asher.Patching.ContentPatcher` runtime mod (branch
 conclusion or fix. Keep this as an experiment record; the shipped design is what survives at the end.
 
 > Source of truth for the current implementation is the code. This file documents attempts and
-> why alternatives were rejected.
+> why alternatives were rejected. Current status, architecture and limitations:
+> [`docs/content-patcher/CONTENTPATCHER-V1.md`](content-patcher/CONTENTPATCHER-V1.md).
 
 ## Goal
 
@@ -120,6 +121,27 @@ fields on `Dust.Game1`**. With the static flag they are visible and can be wrapp
   `<game>/Asher/Mods/` (full reinstall is only needed for a clean `DefaultMods` deploy).
 - Game logs: `<game>/Asher/AsherLogs/runtime_*.log` (`[ContentPatcher]` lines).
 - Metadata probes: temporary `MetadataLoadContext` tool with GAC XNA DLLs in the resolver.
+
+## Correção pós-Investigação 001 (2026-12-08)
+
+Reanálise do mesmo assembly com REA (`inspect_managed_artifact` / `inspect_managed_members`) mudou
+duas conclusões deste registro. Evidência: SHA-256 `2a06ecbc…7e23`, MVID
+`1349f755-b660-4de1-a1ac-6de51e79b6b3`; detalhes em
+`docs/investigations/001-contentpatcher-premise-validation.md`.
+
+- Os 13 campos `ContentManager` são `static` (flags 17/22) e **não** têm `InitOnly`.
+- Eles são criados e atribuídos **dentro de `Dust.Game1..ctor`** (13 `stsfld`, IL 101–473), e nenhum
+  outro método escreve neles. A hipótese de "atribuição tardia em `SetResources`/`Initialize`/
+  `LoadContent`" está superada; o postfix do construtor já vê os campos preenchidos.
+- O `Wrapped 0` do Attempt 4a vinha dos `BindingFlags.Instance` sem `Static` (como o 4e concluiu), não
+  de campos nulos no construtor.
+- `SetResources` é `public static` e apenas ajusta cultures de resources; não toca nos
+  `ContentManager`. O hook nele nunca foi instalado (busca `Instance`) e foi removido na Investigação
+  002.
+- Os getters `Get*Content` são `static`; o laço que os patcheava era código morto e foi removido. Os
+  campos envolvidos no construtor cobrem esses getters.
+- Divergência em aberto: o `TargetFrameworkAttribute` do assembly diz `.NETFramework,Version=v4.0,
+  Profile=Client`; a versão efetiva do runtime do processo não foi medida.
 
 ## Known limitations (current)
 

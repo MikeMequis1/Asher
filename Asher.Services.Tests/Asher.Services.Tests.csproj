@@ -20,4 +20,15 @@
     <ProjectReference Include="..\Asher.Services\Asher.Services.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Framework-agnostic ownership helper from the net472 mod; linked so its exact algorithm is
+         covered by the net8 test runner without referencing XNA or adding a net472 test project. -->
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\ReplacementCache.cs"
+             Link="ContentPatcher\ReplacementCache.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\ReplacementOwnership.cs"
+             Link="ContentPatcher\ReplacementOwnership.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\ReplacementSession.cs"
+             Link="ContentPatcher\ReplacementSession.cs" />
+  </ItemGroup>
+
 </Project>

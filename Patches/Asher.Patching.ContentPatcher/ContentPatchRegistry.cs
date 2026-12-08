@@ -13,6 +13,7 @@ namespace Asher.Patching.ContentPatcher
     {
         private static readonly object Sync = new object();
         private static string _gameFolder = string.Empty;
+        private static readonly HashSet<string> _missingAssetWarnings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static IReadOnlyDictionary<string, RuntimeContentPatchEntry> _replacements =
             new Dictionary<string, RuntimeContentPatchEntry>(StringComparer.OrdinalIgnoreCase);
 
@@ -63,10 +64,31 @@ namespace Asher.Patching.ContentPatcher
                 if (!_replacements.TryGetValue(target, out entry))
                     return false;
 
-                assetPath = RuntimeContentPatchLoader.ResolveAssetPath(_gameFolder, entry.FromFile);
+                try
+                {
+                    assetPath = RuntimeContentPatchLoader.ResolveAssetPath(_gameFolder, entry.FromFile);
+                }
+                catch (Exception ex) when (
+                    ex is InvalidOperationException ||
+                    ex is ArgumentException ||
+                    ex is NotSupportedException ||
+                    ex is IOException)
+                {
+                    assetPath = string.Empty;
+                    if (_missingAssetWarnings.Add("resolve|" + assetName))
+                    {
+                        AsherLog.Warning(
+                            $"[ContentPatcher] Cannot resolve replacement path for '{assetName}' " +
+                            $"(FromFile='{entry.FromFile}'): {ex.Message}");
+                    }
+
+                    return false;
+                }
+
                 if (!File.Exists(assetPath))
                 {
-                    AsherLog.Warning($"[ContentPatcher] Replacement file missing: {assetPath}");
+                    if (_missingAssetWarnings.Add(assetPath))
+                        AsherLog.Warning($"[ContentPatcher] Replacement file missing: {assetPath}");
                     return false;
                 }
 

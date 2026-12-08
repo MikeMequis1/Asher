@@ -1,7 +1,10 @@
 using Asher.SDK.Logging;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.IO;
 using System.Reflection;
+using System.Threading;
 
 namespace Asher.Patching.ContentPatcher
 {
@@ -12,6 +15,8 @@ namespace Asher.Patching.ContentPatcher
     internal static class ContentAssetLoader
     {
         private const string Texture2DTypeName = "Microsoft.Xna.Framework.Graphics.Texture2D";
+
+        private static int _deviceResolvedLogged;
 
         public static object? TryLoadReplacement(object contentManager, Type assetType, string filePath)
         {
@@ -50,35 +55,76 @@ namespace Asher.Patching.ContentPatcher
                 return null;
             }
 
-            using var stream = File.OpenRead(filePath);
-            return fromStreamMethod.Invoke(null, new[] { graphicsDevice, (object)stream });
+            try
+            {
+                using var stream = File.OpenRead(filePath);
+                return fromStreamMethod.Invoke(null, new[] { graphicsDevice, (object)stream });
+            }
+            catch (TargetInvocationException ex)
+            {
+                AsherLog.Warning(
+                    $"[ContentPatcher] Failed to decode replacement texture '{filePath}': " +
+                    $"{ex.InnerException?.Message ?? ex.Message}");
+                return null;
+            }
+            catch (Exception ex) when (
+                ex is IOException ||
+                ex is UnauthorizedAccessException ||
+                ex is NotSupportedException ||
+                ex is ArgumentException)
+            {
+                AsherLog.Warning(
+                    $"[ContentPatcher] Failed to open replacement texture '{filePath}': {ex.Message}");
+                return null;
+            }
         }
 
         private static object? GetGraphicsDevice(object contentManager)
         {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-            var managerType = contentManager.GetType();
-
-            foreach (var propertyName in new[] { "GraphicsDevice", "graphicsDevice" })
+            var serviceProvider = (contentManager as ContentManager)?.ServiceProvider;
+            if (serviceProvider == null)
             {
-                var property = managerType.GetProperty(propertyName, flags);
-                var device = property?.GetValue(contentManager);
-                if (device != null)
-                    return device;
+                AsherLog.Warning(
+                    "[ContentPatcher] GraphicsDevice unavailable: ContentManager service provider not found");
+                return null;
             }
 
-            foreach (var fieldName in new[] { "serviceProvider", "_serviceProvider" })
+            var service = serviceProvider.GetService(typeof(IGraphicsDeviceService));
+            if (service == null)
             {
-                var serviceProviderField = managerType.GetField(fieldName, flags);
-                if (serviceProviderField?.GetValue(contentManager) is IServiceProvider serviceProvider)
-                {
-                    var graphicsDeviceType = FindLoadedType("Microsoft.Xna.Framework.Graphics.GraphicsDevice");
-                    if (graphicsDeviceType != null && serviceProvider.GetService(graphicsDeviceType) is object device)
-                        return device;
-                }
+                AsherLog.Warning(
+                    "[ContentPatcher] GraphicsDevice unavailable: IGraphicsDeviceService is not registered");
+                return null;
             }
 
-            return null;
+            if (service is not IGraphicsDeviceService deviceService)
+            {
+                AsherLog.Warning(
+                    $"[ContentPatcher] GraphicsDevice unavailable: service '{service.GetType().FullName}' " +
+                    "does not implement IGraphicsDeviceService");
+                return null;
+            }
+
+            var device = deviceService.GraphicsDevice;
+            if (device == null)
+            {
+                AsherLog.Warning(
+                    "[ContentPatcher] GraphicsDevice unavailable: IGraphicsDeviceService.GraphicsDevice is null");
+                return null;
+            }
+
+            LogDeviceResolvedOnce(device);
+            return device;
+        }
+
+        private static void LogDeviceResolvedOnce(object device)
+        {
+            if (Interlocked.Exchange(ref _deviceResolvedLogged, 1) != 0)
+                return;
+
+            AsherLog.Info(
+                $"[ContentPatcher] GraphicsDevice resolved via IGraphicsDeviceService: " +
+                $"'{device.GetType().FullName}'");
         }
 
         private static Type? FindLoadedType(string typeName)
