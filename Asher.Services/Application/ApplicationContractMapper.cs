@@ -30,7 +30,11 @@ namespace Asher.Services.Application
             AutoLaunchEnabled = settings.AutoLaunchEnabled,
             BackupEnabled = settings.BackupEnabled,
             Theme = settings.Theme,
-            CheckForUpdatesEnabled = settings.CheckForUpdatesEnabled
+            CheckForUpdatesEnabled = settings.CheckForUpdatesEnabled,
+            GameLanguage = settings.GameLanguage,
+            GameLanguageEnabled = settings.GameLanguageEnabled,
+            FullscreenShortcut = settings.FullscreenShortcut,
+            FullscreenShortcutEnabled = settings.FullscreenShortcutEnabled
         };
 
         public static AsherSettings ToCore(ApplicationSettingsDto dto) => new()
@@ -44,7 +48,11 @@ namespace Asher.Services.Application
             AutoLaunchEnabled = dto.AutoLaunchEnabled,
             BackupEnabled = dto.BackupEnabled,
             Theme = dto.Theme,
-            CheckForUpdatesEnabled = dto.CheckForUpdatesEnabled
+            CheckForUpdatesEnabled = dto.CheckForUpdatesEnabled,
+            GameLanguage = dto.GameLanguage,
+            GameLanguageEnabled = dto.GameLanguageEnabled,
+            FullscreenShortcut = dto.FullscreenShortcut,
+            FullscreenShortcutEnabled = dto.FullscreenShortcutEnabled
         };
 
         public static GameFolderDto ToDto(GameFolderInfo info) => new()

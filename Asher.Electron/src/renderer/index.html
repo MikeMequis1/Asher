@@ -338,6 +338,33 @@
               <p id="settings-update-status" class="field-hint" hidden></p>
             </div>
 
+            <div class="settings-card">
+              <h3 class="settings-card-title" data-i18n="settings.gameMods">Game mods</h3>
+
+              <label class="toggle-row" for="settings-game-language-enabled">
+                <input id="settings-game-language-enabled" type="checkbox" />
+                <span data-i18n="settings.gameLanguage">Game language</span>
+              </label>
+              <p class="field-hint" data-i18n="settings.gameLanguageHint">Forces the language used by the game instead of the system language.</p>
+              <select id="settings-game-language" class="field-select">
+                <option value="" data-i18n="settings.gameLanguageSystem">System language</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+                <option value="ja">日本語</option>
+              </select>
+
+              <label class="toggle-row" for="settings-fullscreen-shortcut-enabled">
+                <input id="settings-fullscreen-shortcut-enabled" type="checkbox" />
+                <span data-i18n="settings.fullscreenShortcut">Fullscreen shortcut</span>
+              </label>
+              <p class="field-hint" data-i18n="settings.fullscreenShortcutHint">Press the shortcut in game to switch between fullscreen and window mode.</p>
+              <input id="settings-fullscreen-shortcut" class="field-select" type="text" readonly
+                     aria-label="Shortcut" />
+            </div>
+
             <div id="settings-uninstall-card" class="settings-card settings-card-danger" hidden>
               <h3 class="settings-card-title" data-i18n="settings.removal">Removal</h3>
 

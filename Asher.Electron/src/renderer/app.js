@@ -187,6 +187,10 @@ const settingsCheckUpdatesButton = document.getElementById('settings-check-updat
 const settingsApplyUpdateButton = document.getElementById('settings-apply-update');
 const settingsOpenReleaseButton = document.getElementById('settings-open-release');
 const settingsUpdateStatus = document.getElementById('settings-update-status');
+const settingsGameLanguageEnabled = document.getElementById('settings-game-language-enabled');
+const settingsGameLanguage = document.getElementById('settings-game-language');
+const settingsFullscreenShortcutEnabled = document.getElementById('settings-fullscreen-shortcut-enabled');
+const settingsFullscreenShortcut = document.getElementById('settings-fullscreen-shortcut');
 
 /** @type {{ status?: string, version?: string, downloadUrl?: string, releaseUrl?: string, canApplyInPlace?: boolean, message?: string } | null} */
 let latestUpdateInfo = null;
@@ -1247,6 +1251,12 @@ function syncSettingsForm() {
   settingsGamePath.value = draft.gameFolderPath ?? '';
   settingsLanguage.value = draft.language ?? 'en-US';
   settingsTheme.value = draft.theme ?? 'Light';
+  settingsGameLanguageEnabled.checked = Boolean(draft.gameLanguageEnabled);
+  settingsGameLanguage.value = draft.gameLanguage ?? '';
+  settingsFullscreenShortcutEnabled.checked = draft.fullscreenShortcutEnabled !== false;
+  settingsFullscreenShortcut.value = draft.fullscreenShortcut || 'Alt+Enter';
+  settingsGameLanguage.disabled = !settingsGameLanguageEnabled.checked;
+  settingsFullscreenShortcut.disabled = !settingsFullscreenShortcutEnabled.checked;
   settingsUninstallCard.hidden = !shell.canUninstall;
   applyThemeFromSettings(draft);
 }
@@ -1260,6 +1270,11 @@ function renderSettings() {
   settingsBrowse.disabled = settings.state === 'saving' || settings.state === 'loading';
   settingsLanguage.disabled = settings.state === 'saving' || settings.state === 'loading';
   settingsTheme.disabled = settings.state === 'saving' || settings.state === 'loading';
+  const settingsBusy = settings.state === 'saving' || settings.state === 'loading';
+  settingsGameLanguageEnabled.disabled = settingsBusy;
+  settingsFullscreenShortcutEnabled.disabled = settingsBusy;
+  settingsGameLanguage.disabled = settingsBusy || !settingsGameLanguageEnabled.checked;
+  settingsFullscreenShortcut.disabled = settingsBusy || !settingsFullscreenShortcutEnabled.checked;
   if (settingsSafeUninstallButton) {
     settingsSafeUninstallButton.disabled = settings.state === 'saving' || settings.state === 'loading';
   }
@@ -1605,6 +1620,90 @@ settingsTheme.addEventListener('change', async () => {
   applyTheme(settingsTheme.value === 'Dark' ? 'Dark' : 'Light');
   await persistSettings({ showToast: false });
 });
+const SHORTCUT_MODIFIER_KEYS = new Set(['Control', 'Alt', 'Shift', 'Meta']);
+
+/** Maps a DOM keydown to the canonical key token understood by the Fullscreen Switch mod. */
+function normalizeShortcutKey(event) {
+  const key = event.key;
+  if (!key) {
+    return null;
+  }
+  if (key === ' ' || event.code === 'Space') {
+    return 'Space';
+  }
+  if (key.startsWith('Arrow')) {
+    return key.slice(5);
+  }
+  if (key === 'Backspace') {
+    return 'Backspace';
+  }
+  if (key === 'Delete') {
+    return 'Delete';
+  }
+  if (key === 'Tab' || key === 'Enter') {
+    return key;
+  }
+  if (/^F\d{1,2}$/.test(key)) {
+    return key;
+  }
+  if (key.length === 1) {
+    return key.toUpperCase();
+  }
+  return key;
+}
+
+/** @returns {string | null} */
+function shortcutFromEvent(event) {
+  if (SHORTCUT_MODIFIER_KEYS.has(event.key)) {
+    return null;
+  }
+
+  const key = normalizeShortcutKey(event);
+  if (!key) {
+    return null;
+  }
+
+  const parts = [];
+  if (event.ctrlKey) parts.push('Ctrl');
+  if (event.altKey) parts.push('Alt');
+  if (event.shiftKey) parts.push('Shift');
+  parts.push(key);
+  return parts.join('+');
+}
+
+settingsGameLanguageEnabled.addEventListener('change', async () => {
+  settings.updateDraft({ gameLanguageEnabled: settingsGameLanguageEnabled.checked });
+  syncSettingsForm();
+  await persistSettings({ showToast: false });
+});
+settingsGameLanguage.addEventListener('change', async () => {
+  settings.updateDraft({ gameLanguage: settingsGameLanguage.value });
+  await persistSettings({ showToast: false });
+});
+settingsFullscreenShortcutEnabled.addEventListener('change', async () => {
+  settings.updateDraft({ fullscreenShortcutEnabled: settingsFullscreenShortcutEnabled.checked });
+  syncSettingsForm();
+  await persistSettings({ showToast: false });
+});
+settingsFullscreenShortcut.addEventListener('keydown', async (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+
+  if (event.key === 'Escape') {
+    settingsFullscreenShortcut.blur();
+    return;
+  }
+
+  const shortcut = shortcutFromEvent(event);
+  if (!shortcut) {
+    return;
+  }
+
+  settingsFullscreenShortcut.value = shortcut;
+  settings.updateDraft({ fullscreenShortcut: shortcut });
+  await persistSettings({ showToast: false });
+});
+
 settingsResetButton.addEventListener('click', async () => {
   settings.resetDraft();
   syncSettingsForm();

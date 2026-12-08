@@ -7,7 +7,11 @@ namespace Asher.Services.Implementations
     {
         public AsherSettings Load() => AsherSettings.Load();
 
-        public void Save(AsherSettings settings) => settings.Save();
+        public void Save(AsherSettings settings)
+        {
+            settings.Save();
+            GameplayConfigWriter.Write(settings.GameFolderPath, settings);
+        }
 
         public void MarkAsInstalled(string gameFolderPath, string gameVersion)
         {

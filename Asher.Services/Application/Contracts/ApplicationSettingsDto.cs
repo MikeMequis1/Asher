@@ -12,5 +12,9 @@ namespace Asher.Services.Application.Contracts
         public bool BackupEnabled { get; set; } = true;
         public string Theme { get; set; } = "Light";
         public bool CheckForUpdatesEnabled { get; set; } = true;
+        public string GameLanguage { get; set; } = string.Empty;
+        public bool GameLanguageEnabled { get; set; }
+        public string FullscreenShortcut { get; set; } = "Alt+Enter";
+        public bool FullscreenShortcutEnabled { get; set; } = true;
     }
 }

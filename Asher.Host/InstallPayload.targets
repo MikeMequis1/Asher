@@ -61,6 +61,11 @@
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.MuteVoiceActing\bin\x86\$(Configuration)\Asher.Patching.MuteVoiceActing.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.OverheatDisabler\bin\x86\$(Configuration)\Asher.Patching.OverheatDisabler.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.ContentPatcher\bin\x86\$(Configuration)\Asher.Patching.ContentPatcher.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.PrevStateFix\bin\x86\$(Configuration)\Asher.Patching.PrevStateFix.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.SwitchLang\bin\x86\$(Configuration)\Asher.Patching.SwitchLang.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.FullscreenSwitch\bin\x86\$(Configuration)\Asher.Patching.FullscreenSwitch.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableAirSeek\bin\x86\$(Configuration)\Asher.Patching.DisableAirSeek.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableDropDespawn\bin\x86\$(Configuration)\Asher.Patching.DisableDropDespawn.dll" />
       <_ExistingDefaultModDll Include="@(_DefaultModDll)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
 
@@ -107,6 +112,31 @@
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true"
           Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.ContentPatcher.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.ContentPatcher.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.PrevStateFix.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.PrevStateFix.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.PrevStateFix.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.SwitchLang.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.SwitchLang.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.SwitchLang.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.FullscreenSwitch.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.FullscreenSwitch.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.FullscreenSwitch.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DisableAirSeek.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.DisableAirSeek.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.DisableAirSeek.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DisableDropDespawn.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.DisableDropDespawn.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.DisableDropDespawn.dll')" />
 
     <ItemGroup>
       <_StagedModDll Include="$(_InstallPayloadModsDir)\*.dll" />

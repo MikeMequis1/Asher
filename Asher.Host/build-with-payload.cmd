@@ -23,6 +23,21 @@ if errorlevel 1 exit /b 1
 dotnet build "%~dp0..\Asher.Patching.OverheatDisabler\Asher.Patching.OverheatDisabler.csproj" -c %CONFIG% -p:Platform=x86
 if errorlevel 1 exit /b 1
 
+dotnet build "%~dp0..\Asher.Patching.PrevStateFix\Asher.Patching.PrevStateFix.csproj" -c %CONFIG% -p:Platform=x86
+if errorlevel 1 exit /b 1
+
+dotnet build "%~dp0..\Asher.Patching.SwitchLang\Asher.Patching.SwitchLang.csproj" -c %CONFIG% -p:Platform=x86
+if errorlevel 1 exit /b 1
+
+dotnet build "%~dp0..\Asher.Patching.FullscreenSwitch\Asher.Patching.FullscreenSwitch.csproj" -c %CONFIG% -p:Platform=x86
+if errorlevel 1 exit /b 1
+
+dotnet build "%~dp0..\Asher.Patching.DisableAirSeek\Asher.Patching.DisableAirSeek.csproj" -c %CONFIG% -p:Platform=x86
+if errorlevel 1 exit /b 1
+
+dotnet build "%~dp0..\Asher.Patching.DisableDropDespawn\Asher.Patching.DisableDropDespawn.csproj" -c %CONFIG% -p:Platform=x86
+if errorlevel 1 exit /b 1
+
 dotnet build "%~dp0..\Asher.Runtime\Asher.Runtime.csproj" -c %CONFIG% -p:Platform=x86
 if errorlevel 1 exit /b 1
 

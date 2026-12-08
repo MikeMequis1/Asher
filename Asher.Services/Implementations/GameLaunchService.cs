@@ -52,6 +52,10 @@ namespace Asher.Services.Implementations
                 return false;
             }
 
+            // Refresh the mod configuration so direct launches (Steam/desktop) use the current
+            // manager settings even if they were changed without pressing Save.
+            GameplayConfigWriter.Write(gameFolder, AsherSettings.Load());
+
             return _processLauncher.TryStart(executablePath, gameFolder, out errorMessage);
         }
     }

@@ -25,6 +25,18 @@ namespace Asher.Core
         public string Theme { get; set; } = "Light";
         public bool CheckForUpdatesEnabled { get; set; } = true;
 
+        /// <summary>Language forced by the Language Switcher mod (empty = system language).</summary>
+        public string GameLanguage { get; set; } = string.Empty;
+
+        /// <summary>Enables the Language Switcher mod.</summary>
+        public bool GameLanguageEnabled { get; set; }
+
+        /// <summary>Keyboard shortcut handled by the Fullscreen Switch mod, e.g. "Alt+Enter".</summary>
+        public string FullscreenShortcut { get; set; } = "Alt+Enter";
+
+        /// <summary>Enables the Fullscreen Switch shortcut.</summary>
+        public bool FullscreenShortcutEnabled { get; set; } = true;
+
         public static AsherSettings Load()
         {
             foreach (var path in GetSettingsLoadOrder())

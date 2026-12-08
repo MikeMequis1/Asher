@@ -13,13 +13,21 @@ const DEFAULT_SETTINGS = {
   language: 'en-US',
   autoLaunchEnabled: true,
   backupEnabled: true,
-  theme: 'Light'
+  theme: 'Light',
+  gameLanguage: '',
+  gameLanguageEnabled: false,
+  fullscreenShortcut: 'Alt+Enter',
+  fullscreenShortcutEnabled: true
 };
 
 /** Preference fields restored by "Reset to Defaults". */
 const PREFERENCE_DEFAULTS = {
   language: DEFAULT_SETTINGS.language,
-  theme: DEFAULT_SETTINGS.theme
+  theme: DEFAULT_SETTINGS.theme,
+  gameLanguage: DEFAULT_SETTINGS.gameLanguage,
+  gameLanguageEnabled: DEFAULT_SETTINGS.gameLanguageEnabled,
+  fullscreenShortcut: DEFAULT_SETTINGS.fullscreenShortcut,
+  fullscreenShortcutEnabled: DEFAULT_SETTINGS.fullscreenShortcutEnabled
 };
 
 /**
