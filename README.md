@@ -39,13 +39,22 @@ Steam installs of Dust often already place these assemblies on the machine. Linu
 
 ## Included Patches
 
-Five patch modules ship by default. Each is an external mod loaded at runtime from `Asher/Mods/`:
+Eight patch modules ship enabled. Each is an external mod loaded at runtime from `Asher/Mods/`:
 
-- **Debug Menu Enabler** — `Tab` in the pause menu opens the debug menu
-- **Intro Skipper** — skips the ESRB rating, splash screens, and startup videos
-- **Graphics Deprofiler** — bypasses HiDef GPU profile restrictions
-- **Mute Voice Acting** — mutes voice acting while keeping other SFX
-- **Dust Storm Overheat Disabler** — prevents Dust Storm from overheating
+- **Debug Menu Enabler** - `Tab` in the pause menu opens the debug menu
+- **Intro Skipper** - skips the ESRB rating, splash screens, and startup videos
+- **Graphics Deprofiler** - bypasses HiDef GPU profile restrictions
+- **Mute Voice Acting** - mutes voice acting while keeping other SFX
+- **Dust Storm Overheat Disabler** - prevents Dust Storm from overheating
+- **Prev State Fix** - resets the previous input states behind the known `InputKey.IsPressed` crash
+- **Language Switcher** - forces the language selected in Asher Settings
+- **Fullscreen Switch** - toggles fullscreen/window with the shortcut configured in Asher Settings (default `Alt+Enter`)
+
+Two optional gameplay mods are installed **disabled** in `Asher/Mods/disabled/` and can be turned
+on from the manager's mod list:
+
+- **Disable Aerial Dust Storm Seeking** - stops Dust Storm from tracking airborne targets
+- **Disable Drop Despawn** - keeps dropped coins, equipment and materials in the world
 
 ## Build & Distribution
 

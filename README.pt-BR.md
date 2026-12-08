@@ -39,13 +39,21 @@ Instalações Steam do Dust costumam já trazer esses assemblies. No Linux usa-s
 
 ## Patches Incluídos
 
-Cinco patches são criados por padrão. Cada um é um mod externo carregado em tempo de execução de `Asher/Mods/`:
+Oito patches são criados habilitados. Cada um é um mod externo carregado em tempo de execução de `Asher/Mods/`:
 
 - **Debug Menu Enabler** — `Tab` no menu de pausa abre o menu de depuração
 - **Intro Skipper** — pula a classificação ESRB, telas de abertura e vídeos iniciais
 - **Graphics Deprofiler** — contorna restrições de perfil de GPU HiDef
 - **Mute Voice Acting** — silencia a dublagem mantendo outros SFX
 - **Dust Storm Overheat Disabler** — impede o Dust Storm de superaquecer
+- **Prev State Fix** — zera os estados de input anteriores por trás do crash conhecido em `InputKey.IsPressed`
+- **Language Switcher** — força o idioma escolhido nas Configurações do Asher
+- **Fullscreen Switch** — alterna tela cheia/janela com o atalho configurado nas Configurações (padrão `Alt+Enter`)
+
+Dois mods opcionais de gameplay são instalados **desabilitados** em `Asher/Mods/disabled/` e podem ser ligados na lista de mods do gerenciador:
+
+- **Disable Aerial Dust Storm Seeking** - impede o Dust Storm de perseguir alvos no ar
+- **Disable Drop Despawn** — mantém moedas, equipamentos e materiais dropados no chão
 
 ## Build & Distribuição
 
