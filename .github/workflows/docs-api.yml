@@ -29,11 +29,10 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: docs-api-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -44,16 +43,18 @@ jobs:
     name: Build and validate Asher API reference
     runs-on: windows-2022
     timeout-minutes: 30
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.x'
 
@@ -177,9 +178,305 @@ jobs:
           Write-Host "API artifact validated: $($relativePaths.Count) content files, artifactHash=$computed"
 
       - name: Upload API artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: asher-api-docs-${{ github.sha }}-${{ github.run_attempt }}
           path: docs/api/site/
           if-no-files-found: error
           retention-days: 14
+
+  publish-api-reference:
+    name: Publish Asher API reference
+    needs: build-api-reference
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: asher-publish
+    concurrency:
+      group: publish-asher-api
+      cancel-in-progress: false
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download validated artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: asher-api-docs-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/asher-api
+
+      - name: Validate artifact and provenance
+        id: validate
+        shell: bash
+        env:
+          SITE: ${{ runner.temp }}/asher-api
+          EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_BRANCH: develop
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+
+          site = os.environ['SITE']
+          expected_commit = os.environ['EXPECTED_COMMIT']
+          expected_branch = os.environ['EXPECTED_BRANCH']
+
+          index = os.path.join(site, 'index.html')
+          manifest_path = os.path.join(site, 'manifest.json')
+          if not os.path.isfile(index):
+              sys.exit(f'missing {index}')
+          if not os.path.isfile(manifest_path):
+              sys.exit(f'missing {manifest_path}')
+
+          with open(manifest_path, encoding='utf-8-sig') as handle:
+              manifest = json.load(handle)
+
+          required = (
+              'schemaVersion', 'product', 'productVersion', 'sourceCommit', 'sourceBranch',
+              'sourceTreeDirty', 'toolkitVersion', 'docfxVersion', 'projects', 'assemblies',
+              'artifactHash', 'generatorCommand',
+          )
+          for field in required:
+              if field not in manifest:
+                  sys.exit(f'missing manifest field: {field}')
+
+          if manifest['product'] != 'Asher':
+              sys.exit(f"unexpected product: {manifest['product']!r}")
+          if manifest['sourceCommit'] != expected_commit:
+              sys.exit(f"sourceCommit mismatch: {manifest['sourceCommit']} != {expected_commit}")
+          if manifest['sourceBranch'] != expected_branch:
+              sys.exit(f"sourceBranch mismatch: {manifest['sourceBranch']!r} != {expected_branch!r}")
+          if manifest['sourceTreeDirty'] is not False:
+              sys.exit('sourceTreeDirty must be false')
+          if 'sourceDiffHash' in manifest:
+              sys.exit('unexpected sourceDiffHash')
+          if list(manifest['projects']) != ['Asher.SDK']:
+              sys.exit(f"unexpected projects: {manifest['projects']!r}")
+          assemblies = list(manifest['assemblies'])
+          if len(assemblies) != 1 or assemblies[0].get('name') != 'Asher.SDK':
+              sys.exit('unexpected assemblies')
+          if not manifest.get('artifactHash'):
+              sys.exit('missing artifactHash')
+
+          files = []
+          for directory, dirnames, filenames in os.walk(site):
+              for name in dirnames + filenames:
+                  path = os.path.join(directory, name)
+                  if os.path.islink(path):
+                      sys.exit(f'symlink in artifact: {path}')
+              for name in filenames:
+                  relative = os.path.relpath(os.path.join(directory, name), site).replace(os.sep, '/')
+                  if relative == 'manifest.json':
+                      continue
+                  files.append(relative)
+          if not files:
+              sys.exit('artifact has no content files')
+          if any(name.endswith('.map') for name in files):
+              sys.exit('source map found in artifact')
+
+          files.sort()
+          digest = hashlib.sha256()
+          for relative in files:
+              digest.update(relative.encode('utf-8'))
+              digest.update(b'\0')
+              with open(os.path.join(site, relative), 'rb') as handle:
+                  digest.update(handle.read())
+          computed = digest.hexdigest()
+          if computed != manifest['artifactHash']:
+              sys.exit(f"artifactHash mismatch: {computed} != {manifest['artifactHash']}")
+
+          print(f'artifact valid: {len(files)} content files, artifactHash={computed}')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write(f'artifact_hash={computed}\n')
+              output.write(f'content_files={len(files)}\n')
+          PY
+
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ vars.ASHER_PUBLISH_APP_ID }}
+          private-key: ${{ secrets.ASHER_PUBLISH_APP_PRIVATE_KEY }}
+          owner: MikeMequis1
+          repositories: mikesstash
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Publish to Mike's Stash
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          SITE: ${{ runner.temp }}/asher-api
+          SOURCE_SHA: ${{ github.sha }}
+          ARTIFACT_HASH: ${{ steps.validate.outputs.artifact_hash }}
+          CONTENT_FILES: ${{ steps.validate.outputs.content_files }}
+          SOURCE_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DEST_REPO: MikeMequis1/mikesstash
+          DEST_BRANCH: main
+        run: |
+          set -euo pipefail
+
+          BRANCH="automation/asher-api-${SOURCE_SHA}"
+          WORK="${RUNNER_TEMP}/publish"
+          mkdir -p "$WORK"
+          cd "$WORK"
+
+          # Authenticate git through gh's credential helper; the token stays in the environment.
+          gh auth setup-git
+          gh repo clone "$DEST_REPO" dest -- --depth=1 --branch "$DEST_BRANCH"
+          cd dest
+
+          destination_hash=""
+          if [ -f docs/asher-api/manifest.json ]; then
+            destination_hash=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8-sig")).get("artifactHash", ""))' docs/asher-api/manifest.json 2>/dev/null || true)
+          fi
+          if [ "$destination_hash" = "$ARTIFACT_HASH" ]; then
+            echo "Artifact already published; no commit or PR needed."
+            exit 0
+          fi
+
+          create_pr() {
+            local body="$RUNNER_TEMP/pr-body-${SOURCE_SHA}.md"
+            cat > "$body" <<EOF
+          ## Asher SDK API reference update
+
+          - Source: \`MikeMequis1/Asher@${SOURCE_SHA}\` (\`develop\`)
+          - Workflow run: ${SOURCE_RUN}
+          - artifactHash: \`${ARTIFACT_HASH}\`
+          - Content files: ${CONTENT_FILES}
+          - Destination: \`docs/asher-api/\`
+          - Validation: manifest OK, sourceCommit OK, sourceTreeDirty=false, no \`*.map\`, hash recomputed and verified against the committed tree.
+          - This PR is created by the Asher Docs Publisher automation. Merge is a manual decision; no auto-merge is enabled.
+          EOF
+            gh pr create \
+              --repo "$DEST_REPO" \
+              --base "$DEST_BRANCH" \
+              --head "$BRANCH" \
+              --title "docs(asher): update SDK API reference" \
+              --body-file "$body"
+          }
+
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "Automation branch $BRANCH already exists; it must contain this exact artifact."
+            git fetch --depth=1 origin "$BRANCH"
+            branch_hash=$(git show "FETCH_HEAD:docs/asher-api/manifest.json" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("artifactHash", ""))' 2>/dev/null || true)
+            if [ "$branch_hash" != "$ARTIFACT_HASH" ]; then
+              echo "ERROR: $BRANCH contains a different artifact; refusing to force-update it." >&2
+              exit 1
+            fi
+            if existing=$(gh pr list --repo "$DEST_REPO" --head "$BRANCH" --state open --json url --jq '.[0].url // empty') && [ -n "$existing" ]; then
+              echo "PR already exists: $existing"
+            else
+              create_pr
+            fi
+            exit 0
+          fi
+
+          # Reuse an existing open automation PR only when it already carries this exact artifact.
+          prs=$(gh pr list --repo "$DEST_REPO" --state open --json number,headRefName,url --jq '.[] | select(.headRefName | startswith("automation/asher-api-")) | "\(.number)\t\(.headRefName)\t\(.url)"')
+          if [ -n "$prs" ]; then
+            while IFS=$'\t' read -r _ pr_head pr_url; do
+              [ -n "$pr_head" ] || continue
+              if git fetch --depth=1 origin "$pr_head" >/dev/null 2>&1; then
+                pr_hash=$(git show "FETCH_HEAD:docs/asher-api/manifest.json" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("artifactHash", ""))' 2>/dev/null || true)
+                if [ "$pr_hash" = "$ARTIFACT_HASH" ]; then
+                  echo "Open PR already carries this artifact: $pr_url"
+                  exit 0
+                fi
+              fi
+            done <<< "$prs"
+          fi
+
+          git checkout -b "$BRANCH"
+          mkdir -p docs/asher-api
+          rsync -a --delete --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r "$SITE/" docs/asher-api/
+
+          while IFS= read -r line; do
+            path="${line:3}"
+            case "$path" in
+              docs/asher-api/*|docs/asher-api/) ;;
+              *) echo "ERROR: out-of-scope change: $path" >&2; exit 1 ;;
+            esac
+          done < <(git status --porcelain)
+
+          git add -A -- docs/asher-api
+          staged=$(git diff --cached --name-only)
+          if [ -z "$staged" ]; then
+            echo "No content changes after sync; no commit or PR needed."
+            exit 0
+          fi
+          if echo "$staged" | grep -qv '^docs/asher-api/'; then
+            echo "ERROR: staged paths outside docs/asher-api:" >&2
+            echo "$staged" >&2
+            exit 1
+          fi
+
+          working_hash=$(python3 - "$PWD/docs/asher-api" <<'PY'
+          import hashlib, os, sys
+          root = sys.argv[1]
+          files = []
+          for directory, _, filenames in os.walk(root):
+              for name in filenames:
+                  relative = os.path.relpath(os.path.join(directory, name), root).replace(os.sep, '/')
+                  if relative != 'manifest.json':
+                      files.append(relative)
+          files.sort()
+          digest = hashlib.sha256()
+          for relative in files:
+              digest.update(relative.encode('utf-8'))
+              digest.update(b'\0')
+              with open(os.path.join(root, relative), 'rb') as handle:
+                  digest.update(handle.read())
+          print(digest.hexdigest())
+          PY
+          )
+          if [ "$working_hash" != "$ARTIFACT_HASH" ]; then
+            echo "ERROR: synced files hash $working_hash does not match $ARTIFACT_HASH" >&2
+            exit 1
+          fi
+
+          git config user.name "Asher Docs Publisher"
+          git config user.email "asher-docs-publisher@users.noreply.github.com"
+          git commit -m "docs(asher): update SDK API reference from ${SOURCE_SHA:0:7}"
+
+          committed_hash=$(python3 - "$PWD" <<'PY'
+          import hashlib, subprocess, sys
+          repo = sys.argv[1]
+          paths = subprocess.check_output(
+              ['git', '-C', repo, 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'docs/asher-api'],
+              text=True,
+          ).splitlines()
+          files = [path[len('docs/asher-api/'):] for path in paths if path and not path.endswith('/manifest.json')]
+          files.sort()
+          digest = hashlib.sha256()
+          for relative in files:
+              data = subprocess.check_output(
+                  ['git', '-C', repo, 'cat-file', 'blob', f'HEAD:docs/asher-api/{relative}']
+              )
+              digest.update(relative.encode('utf-8'))
+              digest.update(b'\0')
+              digest.update(data)
+          print(digest.hexdigest())
+          PY
+          )
+          if [ "$committed_hash" != "$ARTIFACT_HASH" ]; then
+            echo "ERROR: committed tree hash $committed_hash does not match $ARTIFACT_HASH" >&2
+            exit 1
+          fi
+
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "ERROR: destination worktree is not clean after commit." >&2
+            git status --porcelain >&2
+            exit 1
+          fi
+
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+          if existing=$(gh pr list --repo "$DEST_REPO" --head "$BRANCH" --state open --json url --jq '.[0].url // empty') && [ -n "$existing" ]; then
+            echo "PR already exists after push: $existing"
+          else
+            create_pr
+          fi
