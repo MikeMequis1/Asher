@@ -485,3 +485,12 @@ bootstrap_static_ctor.log
 
 ## Asher Linux bootstrap build output (built locally by build.sh, never committed)
 Asher.Linux/out/
+
+## Generated API reference (source configuration stays under docs/api/)
+docs/api/site/
+docs/api/api/
+docs/api/.docfx.generated.json
+
+## Fallout build logs, temporary files and generated schema
+.fallout/temp/
+.fallout/build.schema.json

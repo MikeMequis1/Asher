@@ -1,32 +1,35 @@
-﻿using Asher.SDK.Logging;
+﻿#nullable enable annotations
+
+using Asher.SDK.Logging;
 using Asher.SDK.Patching;
 using System.Reflection;
 
 namespace Asher.SDK.Patching.Core
 {
     /// <summary>
-    /// Classe base para módulos de lifecycle com comportamento padrão configurável.
+    /// Base class for lifecycle modules, with default event implementations.
     /// </summary>
     public abstract class BaseAsherLifecycle : IAsherLifecycleModule
     {
         /// <summary>
-        /// Nome do módulo. Default: [assembly: AsherMod] on this type's assembly.
+        /// Module name. Defaults to the <see cref="AsherModAttribute.DisplayName"/> of the concrete type's assembly.
         /// </summary>
         public virtual string Name => AsherModMetadata.GetDisplayName(GetType());
 
         /// <summary>
-        /// Tag de log (padrão: nome do módulo entre colchetes).
+        /// Prefix used in log messages. Defaults to the module name in brackets.
         /// </summary>
         protected virtual string LogTag => $"[{Name}]";
 
         /// <summary>
-        /// Se true, loga automaticamente quando eventos são disparados.
-        /// Se false, apenas executa a lógica customizada sem log automático.
+        /// When <see langword="true"/>, event methods automatically write an informational message.
+        /// When <see langword="false"/>, only overridden logic runs. Defaults to <see langword="false"/>.
         /// </summary>
         protected virtual bool EnableAutoLogging => false;
 
         /// <summary>
-        /// Chamado após Game1.Initialize() completar.
+        /// Called after <c>Game1.Initialize()</c> completes, when the corresponding hook is applied.
+        /// The base implementation writes a message only when <see cref="EnableAutoLogging"/> is true.
         /// </summary>
         public virtual void OnGameInitialized()
         {
@@ -35,7 +38,8 @@ namespace Asher.SDK.Patching.Core
         }
 
         /// <summary>
-        /// Chamado após Game1.LoadContent() completar.
+        /// Called after <c>Game1.LoadContent()</c> completes, when the corresponding hook is applied.
+        /// The base implementation writes a message only when <see cref="EnableAutoLogging"/> is true.
         /// </summary>
         public virtual void OnContentLoaded()
         {
@@ -44,8 +48,8 @@ namespace Asher.SDK.Patching.Core
         }
 
         /// <summary>
-        /// Chamado quando o jogo é pausado.
-        /// ⚠️ Hook ainda não implementado no runtime.
+        /// Reserved for when the game is paused. The current runtime does not raise this event yet;
+        /// the base implementation writes a message only when <see cref="EnableAutoLogging"/> is true.
         /// </summary>
         public virtual void OnGamePaused()
         {
@@ -54,8 +58,8 @@ namespace Asher.SDK.Patching.Core
         }
 
         /// <summary>
-        /// Chamado quando o jogo está finalizando.
-        /// ⚠️ Hook ainda não implementado no runtime.
+        /// Reserved for when the game is exiting. The current runtime does not raise this event yet;
+        /// the base implementation writes a message only when <see cref="EnableAutoLogging"/> is true.
         /// </summary>
         public virtual void OnGameExiting()
         {
@@ -65,14 +69,17 @@ namespace Asher.SDK.Patching.Core
     }
 
     /// <summary>
-    /// Classe base para lifecycles que monitoram patches condicionais.
-    /// Fornece helpers para verificar se um patch está ativo.
+    /// Base class for lifecycles that monitor conditional patches.
+    /// Provides helpers to check whether the associated patch is enabled.
     /// </summary>
-    /// <typeparam name="TPatch">Tipo do patch associado (deve ter propriedade Enabled)</typeparam>
+    /// <typeparam name="TPatch">
+    /// Patch type. It must expose a public static <c>Enabled</c> property of type <see cref="bool"/>.
+    /// </typeparam>
     public abstract class BaseAsherPatchLifecycle<TPatch> : BaseAsherLifecycle where TPatch : class
     {
         /// <summary>
-        /// Verifica se o patch associado está habilitado.
+        /// Indicates whether the associated patch is enabled by reading the public static <c>Enabled</c>
+        /// property of <typeparamref name="TPatch"/>. Returns <see langword="false"/> when the property does not exist.
         /// </summary>
         protected bool IsPatchEnabled
         {
@@ -86,9 +93,16 @@ namespace Asher.SDK.Patching.Core
         }
 
         /// <summary>
-        /// Executa uma ação apenas se o patch estiver habilitado.
-        /// Útil para evitar verificações repetitivas.
+        /// Runs <paramref name="action"/> only when the patch is enabled.
+        /// When disabled, writes <paramref name="notEnabledMessage"/> if provided and returns.
         /// </summary>
+        /// <param name="action">Action to run when the patch is enabled.</param>
+        /// <param name="notEnabledMessage">
+        /// Optional message written when the patch is disabled; <see langword="null"/> writes nothing.
+        /// </param>
+        /// <remarks>
+        /// Exceptions thrown by <paramref name="action"/> are logged and not rethrown.
+        /// </remarks>
         protected void ExecuteIfEnabled(System.Action action, string? notEnabledMessage = null)
         {
             if (!IsPatchEnabled)
