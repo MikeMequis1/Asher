@@ -34,15 +34,19 @@ import { normalizePlatform } from './platform.js';
  * @returns {Promise<ApplicationState>}
  */
 export async function fetchApplicationState(client) {
-  const [{ result: modeResult }, { result: settings }, { result: platformResult }] = await Promise.all([
-    client.invoke('getApplicationMode'),
-    client.invoke('getSettings'),
-    client.invoke('getPlatformInfo')
-  ]);
+  const [{ result: modeResult }, { result: settings }, { result: platformResult }, { result: installationResult }] =
+    await Promise.all([
+      client.invoke('getApplicationMode'),
+      client.invoke('getSettings'),
+      client.invoke('getPlatformInfo'),
+      client.invoke('listInstallations')
+    ]);
 
   const mode = modeResult?.mode === 'manager' ? 'manager' : 'installWizard';
   const platform = normalizePlatform(platformResult);
   const savedPath = settings?.gameFolderPath?.trim() ?? '';
+  const installations = Array.isArray(installationResult) ? installationResult : [];
+  const activeInstallation = installations.find((installation) => installation.isActive) ?? null;
 
   let folder = null;
   if (savedPath) {
@@ -50,10 +54,14 @@ export async function fetchApplicationState(client) {
     folder = result ?? null;
   }
 
-  const isConfigured = Boolean(folder?.isValid);
-  const needsInstallation = isConfigured && mode === 'installWizard';
-  const hostReportsInstalled = mode === 'manager';
-  const canLaunchGame = isConfigured && hostReportsInstalled;
+  const activeInstalled = Boolean(activeInstallation?.asherInstalled);
+  const anyAsherInstalled = installations.some((installation) => installation.asherInstalled);
+  const anyValidInstallation = installations.some(
+    (installation) => installation.availability === 'valid'
+  );
+  const isConfigured = anyValidInstallation || Boolean(folder?.isValid);
+  const needsInstallation = Boolean(folder?.isValid) && !activeInstalled;
+  const canLaunchGame = mode === 'manager' && Boolean(folder?.isValid) && activeInstalled;
 
   let installState = null;
   if (savedPath) {
@@ -74,6 +82,10 @@ export async function fetchApplicationState(client) {
     settings: settings ?? {},
     folder,
     platform,
+    installations,
+    activeInstallation,
+    activeInstalled,
+    anyAsherInstalled,
     installState,
     isConfigured,
     needsInstallation,
@@ -87,12 +99,16 @@ export async function fetchApplicationState(client) {
     mode,
     platform: platform.kind,
     savedPath,
+    activeInstallation: activeInstallation?.id,
+    activeInstalled,
+    anyAsherInstalled,
+    installationCount: installations.length,
     installState: installState?.state,
     isConfigured,
     needsInstallation,
     canUninstall,
     canRestore,
-    hostReportsInstalled,
+    hostReportsInstalled: anyAsherInstalled,
     settingsIsInstalled: settings?.isInstalled
   });
 

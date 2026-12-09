@@ -4,6 +4,12 @@ import { bindActionBanner, showActionBanner } from './action-banner.js';
 import { logDiagnostic, refreshDiagnosticLogFooter } from './diagnostic-log.js';
 import { GameSetupController } from './game-setup.js';
 import { InstallationController } from './installation-controller.js';
+import { InstallationsController } from './installations-controller.js';
+import {
+  installationActions,
+  installationBadges,
+  installationTitle
+} from './installation-presentation.js';
 import { LaunchGameController } from './launch-game.js';
 import {
   applyLanguageFromSettings,
@@ -14,6 +20,12 @@ import {
 import { ModManagerController } from './mod-manager.js';
 import { ContentPatcherController } from './content-patcher.js';
 import { supportsRecoveryHelper } from './platform.js';
+import {
+  PRESENCE_DEFAULT_SETTINGS,
+  composePresencePreview,
+  presetFlags,
+  resolvePresenceOptions
+} from './rich-presence-preview.js';
 import { SettingsController } from './settings-controller.js';
 import { applyTheme, applyThemeFromSettings } from './theme.js';
 import { UninstallationController } from './uninstallation-controller.js';
@@ -42,6 +54,7 @@ const client = new ApplicationClient(window.asher);
 const shell = new ApplicationShell(client);
 const setup = new GameSetupController(client);
 const installation = new InstallationController(client);
+const installations = new InstallationsController(client);
 const uninstallation = new UninstallationController(client);
 const manager = new ModManagerController(client);
 const contentPatcher = new ContentPatcherController(client);
@@ -80,8 +93,14 @@ const welcomeBeginButton = document.getElementById('welcome-begin');
 
 const homeView = document.getElementById('home-view');
 const homeLaunchError = document.getElementById('home-launch-error');
+const homeActiveInstallation = document.getElementById('home-active-installation');
+const homeActiveWarning = document.getElementById('home-active-warning');
+const homeActiveWarningText = document.getElementById('home-active-warning-text');
+const homeInstallRow = document.getElementById('home-install-row');
+const homeInstallActive = document.getElementById('home-install-active');
 const homeCardManager = document.getElementById('home-card-manager');
 const homeCardSettings = document.getElementById('home-card-settings');
+const homeCardNewInstallation = document.getElementById('home-card-new-installation');
 const homeCardLaunch = document.getElementById('home-card-launch');
 
 const installView = document.getElementById('install-view');
@@ -170,16 +189,31 @@ const replacementStats = document.getElementById('replacement-stats');
 const replacementActiveCountEl = document.getElementById('replacement-active-count');
 const replacementTotalCountEl = document.getElementById('replacement-total-count');
 
+const replacementEditDialog = document.getElementById('replacement-edit-dialog');
+const editTargetInput = document.getElementById('edit-target-input');
+const editCurrentFile = document.getElementById('edit-current-file');
+const editSourceInput = document.getElementById('edit-source-input');
+const editSourceBrowse = document.getElementById('edit-source-browse');
+const editEnabled = document.getElementById('edit-enabled');
+const editAction = document.getElementById('edit-action');
+const editError = document.getElementById('edit-error');
+const editCancel = document.getElementById('edit-cancel');
+const editSave = document.getElementById('edit-save');
+
+/** @type {string | null} */
+let editingReplacementTarget = null;
+
 const settingsView = document.getElementById('settings-view');
 const settingsError = document.getElementById('settings-error');
-const settingsGamePath = document.getElementById('settings-game-path');
-const settingsBrowse = document.getElementById('settings-browse');
-const settingsPathStatus = document.getElementById('settings-path-status');
+const installationList = document.getElementById('installation-list');
+const installationEmpty = document.getElementById('installation-empty');
+const installationError = document.getElementById('installation-error');
+const installationsScanButton = document.getElementById('installations-scan');
+const installationsAddButton = document.getElementById('installations-add');
 const settingsLanguage = document.getElementById('settings-language');
 const settingsTheme = document.getElementById('settings-theme');
 const settingsHostStatus = document.getElementById('settings-host-status');
 const settingsUninstallCard = document.getElementById('settings-uninstall-card');
-const settingsSafeUninstallButton = document.getElementById('settings-safe-uninstall');
 const settingsTotalExclusionButton = document.getElementById('settings-total-exclusion');
 const settingsResetButton = document.getElementById('settings-reset');
 const settingsAppVersion = document.getElementById('settings-app-version');
@@ -191,6 +225,32 @@ const settingsGameLanguageEnabled = document.getElementById('settings-game-langu
 const settingsGameLanguage = document.getElementById('settings-game-language');
 const settingsFullscreenShortcutEnabled = document.getElementById('settings-fullscreen-shortcut-enabled');
 const settingsFullscreenShortcut = document.getElementById('settings-fullscreen-shortcut');
+const settingsRichPresenceEnabled = document.getElementById('settings-rich-presence-enabled');
+const settingsPresencePreviewMode = document.getElementById('settings-presence-preview-mode');
+const settingsPresencePreviewDetails = document.getElementById('presence-preview-details');
+const settingsPresencePreviewState = document.getElementById('presence-preview-state');
+const settingsPresencePreviewTimer = document.getElementById('presence-preview-timer');
+const settingsPresencePreviewCounter = document.getElementById('presence-preview-counter');
+const settingsPresencePresetRadios = Array.from(
+  document.querySelectorAll('input[name="presence-preset"]')
+);
+const settingsPresenceRegion = document.getElementById('settings-presence-region');
+const settingsPresenceLevel = document.getElementById('settings-presence-level');
+const settingsPresenceProgress = document.getElementById('settings-presence-progress');
+const settingsPresenceGold = document.getElementById('settings-presence-gold');
+const settingsPresenceQuests = document.getElementById('settings-presence-quests');
+const settingsPresenceSaveTime = document.getElementById('settings-presence-save-time');
+const settingsPresenceTimer = document.getElementById('settings-presence-timer');
+const settingsPresenceReset = document.getElementById('settings-presence-reset');
+const settingsShortcutStatus = document.getElementById('settings-shortcut-status');
+const settingsShortcutActions = document.getElementById('settings-shortcut-actions');
+const settingsShortcutConfirm = document.getElementById('settings-shortcut-confirm');
+const settingsShortcutCancel = document.getElementById('settings-shortcut-cancel');
+
+let shortcutEditing = false;
+let shortcutCandidate = null;
+let shortcutPreviousValue = '';
+let shortcutValidationToken = 0;
 
 /** @type {{ status?: string, version?: string, downloadUrl?: string, releaseUrl?: string, canApplyInPlace?: boolean, message?: string } | null} */
 let latestUpdateInfo = null;
@@ -203,10 +263,12 @@ manager.onChange = renderManager;
 contentPatcher.onChange = renderContentPatcher;
 launchGame.onChange = renderHome;
 settings.onChange = renderSettings;
+installations.onChange = renderSettings;
 
 onLanguageChange(() => {
   applyLocalizedText();
   renderShell();
+  updatePresencePreview();
 });
 
 function applyLocalizedText() {
@@ -473,6 +535,7 @@ shell.onEnterScreen = async (screen) => {
 
   if (screen === 'settings') {
     await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
+    await installations.load();
     syncSettingsForm();
     applyThemeFromSettings(settings.draft);
     await loadSettingsAppVersion();
@@ -728,6 +791,28 @@ function renderHome() {
   if (!shell.isApplicationReady || shell.screen !== 'home') {
     return;
   }
+
+  const active = shell.applicationState?.activeInstallation ?? null;
+  homeActiveInstallation.hidden = !active;
+  homeActiveInstallation.textContent = active
+    ? t('home.activeInstallation', {
+        name: active.displayName || active.path,
+        path: active.path
+      })
+    : '';
+
+  const activeMissing = Boolean(active && active.availability !== 'valid');
+  const activeNeedsInstall =
+    Boolean(active) && active.availability === 'valid' && !active.asherInstalled;
+
+  homeActiveWarning.hidden = !activeMissing && !activeNeedsInstall;
+  homeActiveWarningText.textContent = activeMissing
+    ? t('home.activeUnavailable')
+    : activeNeedsInstall
+      ? t('home.activeNeedsInstall')
+      : '';
+  homeInstallRow.hidden = !activeNeedsInstall;
+  homeInstallActive.disabled = !shell.canShowManager;
 
   homeCardLaunch.hidden = !shell.canLaunchGame;
   homeCardLaunch.disabled = !shell.canLaunchGame || launchGame.launching;
@@ -1051,7 +1136,13 @@ function createReplacementItem(replacement) {
   removeButton.dataset.action = 'remove';
   removeButton.textContent = t('contentPatcher.remove');
 
-  actions.append(toggleLabel, removeButton);
+  const editButton = document.createElement('button');
+  editButton.type = 'button';
+  editButton.className = 'secondary';
+  editButton.dataset.action = 'edit';
+  editButton.textContent = t('contentPatcher.edit');
+
+  actions.append(toggleLabel, editButton, removeButton);
   item.append(info, actions);
 
   return item;
@@ -1099,6 +1190,7 @@ function updateReplacementRow(target, item = null) {
   const checkbox = row.querySelector('input[type="checkbox"]');
   const toggleLabel = row.querySelector('.toggle-switch');
   const removeButton = row.querySelector('button[data-action="remove"]');
+  const editButton = row.querySelector('button[data-action="edit"]');
   if (!(checkbox instanceof HTMLInputElement) || !(toggleLabel instanceof HTMLLabelElement)) {
     return;
   }
@@ -1117,6 +1209,10 @@ function updateReplacementRow(target, item = null) {
 
   if (removeButton instanceof HTMLButtonElement) {
     removeButton.disabled = isUpdating;
+  }
+
+  if (editButton instanceof HTMLButtonElement) {
+    editButton.disabled = isUpdating;
   }
 }
 
@@ -1248,17 +1344,72 @@ function updateModRow(fileName, item = null) {
 
 function syncSettingsForm() {
   const draft = settings.draft;
-  settingsGamePath.value = draft.gameFolderPath ?? '';
   settingsLanguage.value = draft.language ?? 'en-US';
   settingsTheme.value = draft.theme ?? 'Light';
   settingsGameLanguageEnabled.checked = Boolean(draft.gameLanguageEnabled);
   settingsGameLanguage.value = draft.gameLanguage ?? '';
   settingsFullscreenShortcutEnabled.checked = draft.fullscreenShortcutEnabled !== false;
-  settingsFullscreenShortcut.value = draft.fullscreenShortcut || 'Alt+Enter';
   settingsGameLanguage.disabled = !settingsGameLanguageEnabled.checked;
   settingsFullscreenShortcut.disabled = !settingsFullscreenShortcutEnabled.checked;
+  settingsRichPresenceEnabled.checked = draft.richPresenceEnabled !== false;
+
+  const presenceOptions = resolvePresenceOptions(draft);
+  const presencePreset = draft.richPresencePreset ?? 'standard';
+  settingsPresencePresetRadios.forEach((radio) => {
+    radio.checked = radio.value === presencePreset;
+  });
+  settingsPresenceRegion.checked = presenceOptions.region;
+  settingsPresenceLevel.checked = presenceOptions.level;
+  settingsPresenceProgress.checked = presenceOptions.progress;
+  settingsPresenceGold.checked = presenceOptions.gold;
+  settingsPresenceQuests.checked = presenceOptions.quests;
+  settingsPresenceTimer.checked = presenceOptions.timer;
+  syncPresenceControlState();
+  updatePresencePreview();
+
+  if (!shortcutEditing) {
+    settingsFullscreenShortcut.value = formatShortcutDisplay(draft.fullscreenShortcut || 'Alt+Enter');
+  }
   settingsUninstallCard.hidden = !shell.canUninstall;
   applyThemeFromSettings(draft);
+}
+
+function syncPresenceControlState() {
+  const busy = settings.state === 'saving' || settings.state === 'loading';
+  const enabled = settings.draft.richPresenceEnabled !== false;
+  const custom = (settings.draft.richPresencePreset ?? 'standard') === 'custom';
+
+  settingsRichPresenceEnabled.disabled = busy;
+  settingsPresencePresetRadios.forEach((radio) => {
+    radio.disabled = busy || !enabled;
+  });
+  [settingsPresenceRegion, settingsPresenceLevel, settingsPresenceProgress, settingsPresenceGold, settingsPresenceQuests].forEach((input) => {
+    input.disabled = busy || !enabled || !custom;
+  });
+  settingsPresenceTimer.disabled = busy || !enabled;
+  settingsPresenceReset.disabled = busy;
+  settingsPresenceSaveTime.disabled = true;
+}
+
+function updatePresencePreview() {
+  const draft = settings.draft;
+  const preview = composePresencePreview({
+    mode: settingsPresencePreviewMode.value || 'game',
+    options: resolvePresenceOptions(draft),
+    t,
+    language: draft.language ?? 'en-US'
+  });
+
+  settingsPresencePreviewDetails.textContent = preview.details;
+  settingsPresencePreviewState.textContent = preview.state;
+  settingsPresencePreviewTimer.hidden = !preview.timer;
+  settingsPresencePreviewTimer.textContent = preview.timer
+    ? t('settings.richPresenceElapsed', { time: preview.timer })
+    : '';
+  settingsPresencePreviewCounter.classList.toggle('over-limit', preview.overLimit);
+  settingsPresencePreviewCounter.textContent = preview.overLimit
+    ? t('settings.richPresenceTruncated', { used: preview.stateLength, limit: preview.limit })
+    : t('settings.richPresenceCounter', { used: preview.stateLength, limit: preview.limit });
 }
 
 function renderSettings() {
@@ -1267,21 +1418,23 @@ function renderSettings() {
   }
 
   settingsResetButton.disabled = settings.state === 'saving' || settings.state === 'loading';
-  settingsBrowse.disabled = settings.state === 'saving' || settings.state === 'loading';
   settingsLanguage.disabled = settings.state === 'saving' || settings.state === 'loading';
   settingsTheme.disabled = settings.state === 'saving' || settings.state === 'loading';
   const settingsBusy = settings.state === 'saving' || settings.state === 'loading';
   settingsGameLanguageEnabled.disabled = settingsBusy;
   settingsFullscreenShortcutEnabled.disabled = settingsBusy;
+  settingsRichPresenceEnabled.disabled = settingsBusy;
   settingsGameLanguage.disabled = settingsBusy || !settingsGameLanguageEnabled.checked;
   settingsFullscreenShortcut.disabled = settingsBusy || !settingsFullscreenShortcutEnabled.checked;
-  if (settingsSafeUninstallButton) {
-    settingsSafeUninstallButton.disabled = settings.state === 'saving' || settings.state === 'loading';
+  if (settingsShortcutConfirm) {
+    settingsShortcutConfirm.disabled = settingsBusy || !shortcutCandidate;
   }
-  if (settingsTotalExclusionButton) {
-    settingsTotalExclusionButton.disabled = settings.state === 'saving' || settings.state === 'loading';
+  if (settingsShortcutCancel) {
+    settingsShortcutCancel.disabled = settingsBusy;
   }
   settingsUninstallCard.hidden = !shell.canUninstall;
+  syncPresenceControlState();
+  updatePresencePreview();
 
   // "Total exclusion" launches the Windows-only Uninstall-Asher.cmd helper.
   const totalExclusionOption = settingsTotalExclusionButton?.closest('.settings-removal-option');
@@ -1292,23 +1445,180 @@ function renderSettings() {
   settingsError.hidden = settings.state !== 'error';
   settingsError.textContent = settings.errorMessage ?? '';
 
-  settingsPathStatus.hidden = settings.pathState === 'idle';
-  if (settings.pathState === 'validating') {
-    settingsPathStatus.textContent = t('settings.pathValidating');
-    settingsPathStatus.className = 'field-hint';
-  } else if (settings.pathState === 'valid') {
-    settingsPathStatus.textContent = t('settings.pathValid');
-    settingsPathStatus.className = 'field-hint valid';
-  } else if (settings.pathState === 'invalid') {
-    settingsPathStatus.textContent = t('settings.pathInvalid');
-    settingsPathStatus.className = 'field-hint invalid';
-  }
+  renderInstallations();
 
   if (settingsHostStatus) {
     const { status, message } = shell.hostStatus;
     settingsHostStatus.textContent =
       status === 'ready' ? message ?? t('host.connected') : message ?? t('host.notConnected');
   }
+}
+
+function renderInstallations() {
+  installationsScanButton.disabled = !shell.isHostReady || installations.isBusy || settings.state === 'loading';
+  installationsAddButton.disabled = !shell.isHostReady || installations.isBusy;
+
+  installationError.hidden = !installations.errorMessage;
+  installationError.textContent = installations.errorMessage ?? '';
+  installationEmpty.hidden = installations.installations.length > 0;
+  installationList.innerHTML = '';
+
+  for (const installation of installations.installations) {
+    installationList.appendChild(createInstallationItem(installation));
+  }
+}
+
+function createInstallationItem(installation) {
+  const item = document.createElement('li');
+  item.className = 'installation-item';
+  item.classList.toggle('is-active', Boolean(installation.isActive));
+  item.dataset.installationId = installation.id;
+
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = 'active-installation';
+  radio.className = 'installation-radio';
+  radio.checked = Boolean(installation.isActive);
+  radio.disabled =
+    installations.isBusy ||
+    installation.availability === 'invalid' ||
+    installation.availability === 'unavailable';
+  radio.setAttribute('aria-label', t('settings.installationsActivate', {
+    name: installation.displayName || installation.path
+  }));
+
+  const main = document.createElement('div');
+  main.className = 'installation-main';
+
+  const title = document.createElement('div');
+  title.className = 'installation-name';
+  title.textContent = installationTitle(installation, t);
+
+  const badges = document.createElement('div');
+  badges.className = 'installation-badges';
+  for (const value of installationBadges(installation, t)) {
+    const badge = document.createElement('span');
+    badge.className = 'installation-badge';
+    badge.textContent = value;
+    badges.appendChild(badge);
+  }
+
+  const path = document.createElement('div');
+  path.className = 'installation-path';
+  path.textContent = installation.path;
+
+  main.append(title, badges, path);
+
+  const actions = document.createElement('div');
+  actions.className = 'installation-actions';
+
+  for (const action of installationActions(installation)) {
+    const definition = INSTALLATION_ACTION_DEFINITIONS[action];
+    actions.appendChild(
+      createInstallationAction(definition.labelKey, definition.className, () =>
+        definition.run(installation)
+      )
+    );
+  }
+
+  item.append(radio, main, actions);
+  return item;
+}
+
+const INSTALLATION_ACTION_DEFINITIONS = {
+  safeUninstall: {
+    labelKey: 'settings.installationsSafeUninstall',
+    className: 'danger',
+    run: safeUninstallInstallation
+  },
+  reinstall: {
+    labelKey: 'settings.installationsReinstall',
+    className: 'secondary',
+    run: reinstallAsher
+  },
+  fullUninstall: {
+    labelKey: 'settings.installationsFullUninstall',
+    className: 'danger',
+    run: removeInstallation
+  },
+  removeRegistration: {
+    labelKey: 'settings.installationsRemoveRegistration',
+    className: 'danger',
+    run: removeInstallation
+  }
+};
+
+function createInstallationAction(labelKey, className, handler) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = t(labelKey);
+  button.disabled = installations.isBusy;
+  button.addEventListener('click', handler);
+  return button;
+}
+
+async function safeUninstallInstallation(installation) {
+  if (!installation.isActive) {
+    const activated = await installations.activate(installation.id);
+    if (!activated) {
+      showActionBanner('error', installations.errorMessage || t('settings.installationsActivateFailed'));
+      return;
+    }
+
+    await shell.refreshApplicationState();
+  }
+
+  await shell.navigateTo('uninstall');
+}
+
+async function reinstallAsher(installation) {
+  if (!installation.isActive) {
+    const activated = await installations.activate(installation.id);
+    if (!activated) {
+      showActionBanner('error', installations.errorMessage || t('settings.installationsActivateFailed'));
+      return;
+    }
+
+    await shell.refreshApplicationState();
+  }
+
+  setup.reset();
+  await shell.navigateTo('setup');
+}
+
+async function removeInstallation(installation) {
+  const name = installation.displayName || installation.path;
+  if (!window.confirm(t('settings.installationsFullUninstallConfirm', { name }))) {
+    return;
+  }
+
+  const removed = await installations.remove(installation.id);
+  if (!removed) {
+    showActionBanner('error', installations.errorMessage || t('settings.installationsRemoveFailed'));
+    return;
+  }
+
+  await shell.refreshApplicationState();
+  await refreshSettingsDraft();
+
+  if (!shell.canShowManager) {
+    await shell.navigateTo('welcome');
+    return;
+  }
+
+  if (shell.needsInstallation) {
+    await shell.navigateTo('setup');
+    return;
+  }
+
+  renderSettings();
+  showActionBanner('info', t('settings.installationsFullUninstallDone', { name }));
+}
+
+async function refreshSettingsDraft() {
+  await settings.loadFromHost({ keepStatus: true });
+  syncSettingsForm();
 }
 
 async function loadSettingsAppVersion() {
@@ -1362,6 +1672,15 @@ welcomeBeginButton.addEventListener('click', () => shell.navigateTo('setup'));
 
 homeCardManager.addEventListener('click', () => shell.navigateTo('manager'));
 homeCardSettings.addEventListener('click', () => shell.navigateTo('settings'));
+homeCardNewInstallation.addEventListener('click', async () => {
+  const selected = await client.pickFolder();
+  if (!selected) {
+    return;
+  }
+
+  await setup.validatePath(selected);
+  await shell.beginSetupEditing();
+});
 homeCardLaunch.addEventListener('click', async () => {
   launchGame.clearMessages();
   await launchGame.launchGame(shell.canLaunchGame);
@@ -1371,6 +1690,8 @@ homeCardLaunch.addEventListener('click', async () => {
     showActionBanner('error', launchGame.errorMessage);
   }
 });
+
+homeInstallActive.addEventListener('click', () => shell.navigateTo('setup'));
 
 beginInstallButton.addEventListener('click', () => runInstall());
 cancelInstallButton.addEventListener('click', () => installation.cancelInstall());
@@ -1406,13 +1727,12 @@ installBackSetupCancelledButton.addEventListener('click', () => {
   shell.navigateTo('setup');
 });
 
-settingsSafeUninstallButton?.addEventListener('click', () => shell.navigateTo('uninstall'));
 settingsTotalExclusionButton?.addEventListener('click', async () => {
   if (!supportsRecoveryHelper(shell.platform)) {
     return;
   }
 
-  if (!window.confirm(t('settings.totalExclusionConfirm'))) {
+  if (!window.confirm(t('settings.emergencyCleanupConfirm'))) {
     return;
   }
 
@@ -1424,13 +1744,13 @@ settingsTotalExclusionButton?.addEventListener('click', async () => {
   if (!result?.ok) {
     const message =
       result?.reason === 'missing'
-        ? t('settings.totalExclusionMissing')
-        : result?.message || t('settings.totalExclusionMissing');
+        ? t('settings.emergencyCleanupMissing')
+        : result?.message || t('settings.emergencyCleanupMissing');
     showActionBanner('error', message);
     return;
   }
 
-  showActionBanner('info', t('settings.totalExclusionStarted'));
+  showActionBanner('info', t('settings.emergencyCleanupStarted'));
   // Quit so Host releases locks on the Asher folder before the emergency script deletes it.
   setTimeout(() => {
     client.quitApp().catch(() => {});
@@ -1539,6 +1859,57 @@ refreshReplacementsButton.addEventListener('click', async () => {
 
 contentTargetInput.addEventListener('input', updateContentAddButtonState);
 
+function openEditReplacement(replacement) {
+  editingReplacementTarget = replacement.target;
+  editTargetInput.value = replacement.target;
+  editCurrentFile.textContent = t('contentPatcher.currentFile', { file: replacement.fromFile });
+  editSourceInput.value = '';
+  editEnabled.checked = replacement.isEnabled;
+  editAction.textContent = 'Load';
+  editError.hidden = true;
+  editError.textContent = '';
+  replacementEditDialog.showModal();
+}
+
+function closeEditReplacement() {
+  editingReplacementTarget = null;
+  replacementEditDialog.close();
+}
+
+async function saveEditReplacement() {
+  if (!editingReplacementTarget) {
+    return;
+  }
+
+  const target = editTargetInput.value.trim();
+  if (!target) {
+    editError.hidden = false;
+    editError.textContent = t('contentPatcher.targetRequired');
+    return;
+  }
+
+  editSave.disabled = true;
+  try {
+    const updated = await contentPatcher.updateReplacement(
+      editingReplacementTarget,
+      target,
+      editSourceInput.value.trim() || null,
+      editEnabled.checked
+    );
+
+    if (!updated) {
+      editError.hidden = false;
+      editError.textContent = contentPatcher.actionError || t('contentPatcher.updateFailed');
+      return;
+    }
+
+    closeEditReplacement();
+    showActionBanner('success', t('contentPatcher.updateSuccess'));
+  } finally {
+    editSave.disabled = false;
+  }
+}
+
 contentBrowseButton.addEventListener('click', async () => {
   const selected = await client.pickFile();
   if (!selected) {
@@ -1586,6 +1957,20 @@ replacementList.addEventListener('click', async (event) => {
     return;
   }
 
+  const editButton = target.closest('button[data-action="edit"]');
+  if (editButton instanceof HTMLButtonElement) {
+    const editRow = editButton.closest('.mod-item');
+    if (editRow instanceof HTMLLIElement && editRow.dataset.target) {
+      const replacement = contentPatcher.replacements.find(
+        (entry) => entry.target === editRow.dataset.target
+      );
+      if (replacement) {
+        openEditReplacement(replacement);
+      }
+    }
+    return;
+  }
+
   const removeButton = target.closest('button[data-action="remove"]');
   if (!(removeButton instanceof HTMLButtonElement)) {
     return;
@@ -1605,11 +1990,132 @@ replacementList.addEventListener('click', async (event) => {
   }
 });
 
-settingsBrowse.addEventListener('click', async () => {
-  await settings.browsePath();
-  if (settings.pathState === 'valid') {
-    await persistSettings({ showToast: false });
+editSourceBrowse.addEventListener('click', async () => {
+  const selected = await client.pickFile();
+  if (selected) {
+    editSourceInput.value = selected;
   }
+});
+editCancel.addEventListener('click', () => closeEditReplacement());
+editSave.addEventListener('click', () => saveEditReplacement());
+replacementEditDialog.addEventListener('close', () => {
+  editingReplacementTarget = null;
+});
+
+installationsScanButton.addEventListener('click', async () => {
+  const before = installations.installations.length;
+  const scanned = await installations.scan();
+  if (!scanned) {
+    showActionBanner('error', installations.errorMessage || t('settings.installationsScanFailed'));
+    return;
+  }
+
+  await shell.refreshApplicationState();
+  await refreshSettingsDraft();
+  renderSettings();
+  const added = Math.max(0, installations.installations.length - before);
+  showActionBanner('info', added > 0
+    ? t('settings.installationsScanAdded', { count: added })
+    : t('settings.installationsScanNone'));
+});
+
+installationsAddButton.addEventListener('click', async () => {
+  const selected = await client.pickFolder();
+  if (!selected) {
+    return;
+  }
+
+  const normalize = (value) => String(value ?? '').replace(/[\\/]+$/, '').toLowerCase();
+  let target = installations.installations.find(
+    (installation) => normalize(installation.path) === normalize(selected)
+  );
+
+  if (target) {
+    if (!target.isActive) {
+      const activated = await installations.activate(target.id);
+      if (!activated) {
+        showActionBanner('error', installations.errorMessage || t('settings.installationsActivateFailed'));
+        return;
+      }
+
+      await shell.refreshApplicationState();
+      target = installations.activeInstallation ?? target;
+    }
+
+    if (target.asherInstalled) {
+      renderSettings();
+      showActionBanner('info', t('settings.installationsAlreadyRegistered', {
+        name: target.displayName || target.path
+      }));
+      return;
+    }
+
+    setup.reset();
+    await shell.navigateTo('setup');
+    return;
+  }
+
+  const added = await installations.add(selected);
+  if (!added) {
+    showActionBanner('error', installations.errorMessage || t('settings.installationsAddFailed'));
+    return;
+  }
+
+  await shell.refreshApplicationState();
+  await refreshSettingsDraft();
+
+  target = installations.installations.find(
+    (installation) => normalize(installation.path) === normalize(selected)
+  );
+
+  if (target && !target.isActive) {
+    const activated = await installations.activate(target.id);
+    if (!activated) {
+      showActionBanner('error', installations.errorMessage || t('settings.installationsActivateFailed'));
+      return;
+    }
+
+    await shell.refreshApplicationState();
+  }
+
+  if (target?.asherInstalled) {
+    renderSettings();
+    showActionBanner('success', t('settings.installationsAddSuccess'));
+    return;
+  }
+
+  setup.reset();
+  await shell.navigateTo('setup');
+});
+
+installationList.addEventListener('change', async (event) => {
+  const radio = event.target;
+  if (!(radio instanceof HTMLInputElement) || radio.type !== 'radio') {
+    return;
+  }
+
+  const item = radio.closest('.installation-item');
+  const installationId = item?.dataset.installationId;
+  if (!installationId) {
+    return;
+  }
+
+  const activated = await installations.activate(installationId);
+  if (!activated) {
+    showActionBanner('error', installations.errorMessage || t('settings.installationsActivateFailed'));
+    await installations.load();
+    return;
+  }
+
+  await shell.refreshApplicationState();
+  if (shell.needsInstallation && !shell.applicationState?.anyAsherInstalled) {
+    await shell.navigateTo('setup');
+    return;
+  }
+
+  await refreshSettingsDraft();
+  renderSettings();
+  showActionBanner('info', t('settings.installationsActivated'));
 });
 settingsLanguage.addEventListener('change', async () => {
   settings.updateDraft({ language: settingsLanguage.value });
@@ -1667,8 +2173,149 @@ function shortcutFromEvent(event) {
   if (event.ctrlKey) parts.push('Ctrl');
   if (event.altKey) parts.push('Alt');
   if (event.shiftKey) parts.push('Shift');
+  if (event.metaKey) parts.push('Win');
   parts.push(key);
   return parts.join('+');
+}
+
+function formatShortcutDisplay(shortcut) {
+  return String(shortcut ?? '')
+    .split('+')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' + ');
+}
+
+function shortcutErrorText(result) {
+  const code = result?.code;
+  if (code) {
+    const key = `settings.shortcutError.${code}`;
+    const localized = t(key);
+    if (localized !== key) {
+      return localized;
+    }
+  }
+
+  return result?.reason || t('settings.shortcutInvalid');
+}
+
+function setShortcutStatus(message, isError) {
+  settingsShortcutStatus.hidden = !message;
+  settingsShortcutStatus.textContent = message ?? '';
+  settingsShortcutStatus.classList.toggle('shortcut-status-error', Boolean(isError));
+}
+
+function enterShortcutEditing() {
+  if (
+    shortcutEditing ||
+    settingsFullscreenShortcut.disabled ||
+    settings.state === 'saving' ||
+    settings.state === 'loading'
+  ) {
+    return;
+  }
+
+  shortcutEditing = true;
+  shortcutCandidate = null;
+  shortcutPreviousValue = settings.draft.fullscreenShortcut || 'Alt+Enter';
+  shortcutValidationToken += 1;
+
+  settingsFullscreenShortcut.readOnly = false;
+  settingsFullscreenShortcut.value = '';
+  settingsFullscreenShortcut.placeholder = t('settings.shortcutWaiting');
+  settingsFullscreenShortcut.classList.add('shortcut-editing');
+  settingsShortcutActions.hidden = false;
+  settingsShortcutConfirm.disabled = true;
+  setShortcutStatus(t('settings.shortcutWaiting'), false);
+  settingsFullscreenShortcut.focus();
+}
+
+function exitShortcutEditing(restoreValue) {
+  shortcutEditing = false;
+  shortcutCandidate = null;
+  shortcutValidationToken += 1;
+
+  settingsFullscreenShortcut.readOnly = true;
+  settingsFullscreenShortcut.placeholder = '';
+  settingsFullscreenShortcut.classList.remove('shortcut-editing', 'shortcut-invalid');
+  settingsShortcutActions.hidden = true;
+  settingsShortcutConfirm.disabled = true;
+  setShortcutStatus('', false);
+
+  if (restoreValue) {
+    settingsFullscreenShortcut.value = formatShortcutDisplay(shortcutPreviousValue);
+  }
+}
+
+async function applyShortcutCandidate(candidate) {
+  const token = ++shortcutValidationToken;
+  settingsFullscreenShortcut.value = formatShortcutDisplay(candidate);
+
+  try {
+    const response = await client.invoke(
+      'validateFullscreenShortcut',
+      { shortcut: candidate },
+      { allowFailure: true }
+    );
+    if (token !== shortcutValidationToken || !shortcutEditing) {
+      return;
+    }
+
+    const result = response?.result;
+    if (result?.isValid) {
+      shortcutCandidate = result.normalized;
+      settingsFullscreenShortcut.value = formatShortcutDisplay(result.normalized);
+      settingsFullscreenShortcut.classList.remove('shortcut-invalid');
+      settingsShortcutConfirm.disabled = false;
+      setShortcutStatus('', false);
+      return;
+    }
+
+    shortcutCandidate = null;
+    settingsShortcutConfirm.disabled = true;
+    settingsFullscreenShortcut.classList.add('shortcut-invalid');
+    setShortcutStatus(shortcutErrorText(result), true);
+  } catch (err) {
+    if (token !== shortcutValidationToken || !shortcutEditing) {
+      return;
+    }
+
+    shortcutCandidate = null;
+    settingsShortcutConfirm.disabled = true;
+    settingsFullscreenShortcut.classList.add('shortcut-invalid');
+    setShortcutStatus(classifyError(err).message, true);
+  }
+}
+
+async function confirmShortcutEditing() {
+  if (!shortcutEditing || !shortcutCandidate) {
+    return;
+  }
+
+  const shortcut = shortcutCandidate;
+  settings.updateDraft({ fullscreenShortcut: shortcut });
+  const saved = await persistSettings({ showToast: false });
+
+  if (!saved) {
+    await settings.loadFromHost({ keepStatus: true });
+    exitShortcutEditing(true);
+    syncSettingsForm();
+    return;
+  }
+
+  exitShortcutEditing(false);
+  syncSettingsForm();
+  showActionBanner('success', t('settings.shortcutSaved', {
+    shortcut: formatShortcutDisplay(shortcut)
+  }));
+}
+
+function cancelShortcutEditing() {
+  if (!shortcutEditing) {
+    return;
+  }
+
+  exitShortcutEditing(true);
 }
 
 settingsGameLanguageEnabled.addEventListener('change', async () => {
@@ -1681,28 +2328,97 @@ settingsGameLanguage.addEventListener('change', async () => {
   await persistSettings({ showToast: false });
 });
 settingsFullscreenShortcutEnabled.addEventListener('change', async () => {
+  if (!settingsFullscreenShortcutEnabled.checked) {
+    cancelShortcutEditing();
+  }
+
   settings.updateDraft({ fullscreenShortcutEnabled: settingsFullscreenShortcutEnabled.checked });
   syncSettingsForm();
   await persistSettings({ showToast: false });
 });
-settingsFullscreenShortcut.addEventListener('keydown', async (event) => {
+settingsRichPresenceEnabled.addEventListener('change', async () => {
+  settings.updateDraft({ richPresenceEnabled: settingsRichPresenceEnabled.checked });
+  syncSettingsForm();
+  await persistSettings({ showToast: false });
+});
+
+settingsPresencePreviewMode.addEventListener('change', () => updatePresencePreview());
+
+settingsPresencePresetRadios.forEach((radio) => {
+  radio.addEventListener('change', async () => {
+    if (!radio.checked) {
+      return;
+    }
+
+    const changes = { richPresencePreset: radio.value };
+    if (radio.value !== 'custom') {
+      const flags = presetFlags(radio.value);
+      changes.richPresenceShowRegion = flags.region;
+      changes.richPresenceShowLevel = flags.level;
+      changes.richPresenceShowProgress = flags.progress;
+      changes.richPresenceShowGold = flags.gold;
+      changes.richPresenceShowQuests = flags.quests;
+    }
+
+    settings.updateDraft(changes);
+    syncSettingsForm();
+    await persistSettings({ showToast: false });
+  });
+});
+
+function bindPresenceToken(input, key) {
+  input.addEventListener('change', async () => {
+    settings.updateDraft({ richPresencePreset: 'custom', [key]: input.checked });
+    syncSettingsForm();
+    await persistSettings({ showToast: false });
+  });
+}
+
+bindPresenceToken(settingsPresenceRegion, 'richPresenceShowRegion');
+bindPresenceToken(settingsPresenceLevel, 'richPresenceShowLevel');
+bindPresenceToken(settingsPresenceProgress, 'richPresenceShowProgress');
+bindPresenceToken(settingsPresenceGold, 'richPresenceShowGold');
+bindPresenceToken(settingsPresenceQuests, 'richPresenceShowQuests');
+
+settingsPresenceTimer.addEventListener('change', async () => {
+  settings.updateDraft({ richPresenceShowTimer: settingsPresenceTimer.checked });
+  syncSettingsForm();
+  await persistSettings({ showToast: false });
+});
+
+settingsPresenceReset.addEventListener('click', async () => {
+  settings.updateDraft({ ...PRESENCE_DEFAULT_SETTINGS });
+  syncSettingsForm();
+  await persistSettings({ toastKind: 'info', successMessage: t('settings.richPresenceResetDone') });
+});
+settingsFullscreenShortcut.addEventListener('dblclick', () => enterShortcutEditing());
+settingsFullscreenShortcut.addEventListener('keydown', (event) => {
+  if (!shortcutEditing) {
+    return;
+  }
+
   event.preventDefault();
   event.stopPropagation();
 
   if (event.key === 'Escape') {
-    settingsFullscreenShortcut.blur();
+    cancelShortcutEditing();
     return;
   }
 
-  const shortcut = shortcutFromEvent(event);
-  if (!shortcut) {
+  if (SHORTCUT_MODIFIER_KEYS.has(event.key)) {
+    setShortcutStatus(t('settings.shortcutWaiting'), false);
     return;
   }
 
-  settingsFullscreenShortcut.value = shortcut;
-  settings.updateDraft({ fullscreenShortcut: shortcut });
-  await persistSettings({ showToast: false });
+  const candidate = shortcutFromEvent(event);
+  if (!candidate) {
+    return;
+  }
+
+  void applyShortcutCandidate(candidate);
 });
+settingsShortcutConfirm.addEventListener('click', () => confirmShortcutEditing());
+settingsShortcutCancel.addEventListener('click', () => cancelShortcutEditing());
 
 settingsResetButton.addEventListener('click', async () => {
   settings.resetDraft();

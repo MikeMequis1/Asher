@@ -45,7 +45,10 @@ function broadcastHostStatus() {
 const LOG_RELOCATE_METHODS = new Set([
   'saveSettings',
   'markInstalled',
-  'markUninstalled'
+  'markUninstalled',
+  'addInstallation',
+  'removeInstallation',
+  'setActiveInstallation'
 ]);
 
 async function relocateLogsFromHost() {

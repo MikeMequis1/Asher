@@ -178,6 +178,42 @@ export class ContentPatcherController {
   }
 
   /**
+   * @param {string} originalTarget
+   * @param {string} target
+   * @param {string | null} sourceFilePath
+   * @param {boolean} enabled
+   * @returns {Promise<boolean>}
+   */
+  async updateReplacement(originalTarget, target, sourceFilePath, enabled) {
+    this.#actionError = null;
+    this.#busyTarget = originalTarget;
+    this.#notify({ scope: 'chrome', target: originalTarget });
+
+    try {
+      const { result } = await this.client.invoke('updateContentReplacement', {
+        originalTarget,
+        target,
+        sourceFilePath: sourceFilePath || undefined,
+        enabled
+      });
+
+      if (!result?.success) {
+        this.#actionError = result?.errorMessage ?? 'Failed to update the replacement.';
+        return false;
+      }
+
+      await this.loadReplacements();
+      return true;
+    } catch (err) {
+      this.#actionError = classifyError(err).message;
+      return false;
+    } finally {
+      this.#busyTarget = null;
+      this.#notify({ scope: 'chrome', target: originalTarget });
+    }
+  }
+
+  /**
    * @param {string} target
    * @param {boolean} enabled
    * @returns {Promise<boolean>}

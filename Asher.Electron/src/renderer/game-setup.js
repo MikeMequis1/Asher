@@ -102,24 +102,37 @@ export class GameSetupController {
     this.#setState('saving');
 
     try {
-      const { result: settings } = await this.client.invoke('getSettings');
-      const { result: installed } = await this.client.invoke('isGameInstalled', {
-        gameFolderPath: this.#validatedFolder.path
-      });
-      logDiagnostic('info', 'setup', 'saveConfiguration isGameInstalled', {
-        path: this.#validatedFolder.path,
-        installed: installed?.installed,
-        markers: installed?.markers,
-        previousSettingsIsInstalled: settings?.isInstalled
-      });
-      const updated = {
-        ...settings,
-        gameFolderPath: this.#validatedFolder.path,
-        gameVersion: this.#validatedFolder.version ?? settings.gameVersion ?? '',
-        isInstalled: Boolean(installed?.installed)
-      };
+      const { result } = await this.client.invoke(
+        'addInstallation',
+        { folderPath: this.#validatedFolder.path },
+        { allowFailure: true }
+      );
 
-      await this.client.invoke('saveSettings', updated);
+      logDiagnostic('info', 'setup', 'saveConfiguration addInstallation', {
+        path: this.#validatedFolder.path,
+        error: result?.error?.message ?? null
+      });
+
+      if (result?.error) {
+        this.#errorMessage = result.error.message ?? 'Could not register this installation.';
+        this.#setState('error');
+        return false;
+      }
+
+      const { result: installations } = await this.client.invoke('listInstallations');
+      const normalize = (value) => String(value ?? '').replace(/[\\/]+$/, '');
+      const target = normalize(this.#validatedFolder.path);
+      const entry = Array.isArray(installations)
+        ? installations.find((installation) => normalize(installation.path) === target)
+        : null;
+
+      if (entry && !entry.isActive) {
+        await this.client.invoke(
+          'setActiveInstallation',
+          { installationId: entry.id },
+          { allowFailure: true }
+        );
+      }
 
       this.#setState('idle');
       return true;

@@ -51,6 +51,24 @@ async function main() {
   }
 
   try {
+    const valid = await client.request('validateFullscreenShortcut', { shortcut: 'shift + ctrl + f' });
+    if (valid?.isValid === true && valid.normalized === 'Ctrl+Shift+F') {
+      pass('validateFullscreenShortcut valid');
+    } else {
+      fail('validateFullscreenShortcut returned unexpected result');
+    }
+
+    const invalid = await client.request('validateFullscreenShortcut', { shortcut: 'Alt+F4' });
+    if (invalid?.isValid === false && invalid.code === 'reserved') {
+      pass('validateFullscreenShortcut rejects Alt+F4');
+    } else {
+      fail('validateFullscreenShortcut accepted Alt+F4');
+    }
+  } catch (err) {
+    fail(`validateFullscreenShortcut: ${err.message}`);
+  }
+
+  try {
     const detection = await client.request('detectGameFolder');
     if (!detection || typeof detection !== 'object') {
       fail('detectGameFolder returned unexpected result');

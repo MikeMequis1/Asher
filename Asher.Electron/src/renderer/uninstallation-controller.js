@@ -189,8 +189,7 @@ export class UninstallationController {
         return 'failed';
       }
 
-      await this.#markUninstalled();
-      logDiagnostic('info', 'uninstall', 'startUninstall markUninstalled complete');
+      // The host marks the installation as no longer managed as part of uninstall.
       this.#setState('completed');
       return 'completed';
     } catch (err) {
@@ -207,10 +206,6 @@ export class UninstallationController {
     } finally {
       this.#requestId = null;
     }
-  }
-
-  async #markUninstalled() {
-    await this.client.invoke('markUninstalled');
   }
 
   async cancelUninstall() {

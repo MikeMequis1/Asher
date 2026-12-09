@@ -75,10 +75,12 @@ async function main() {
     await client.request('saveSettings', updated);
     const loaded = await client.request('getSettings');
 
-    if (loaded?.gameFolderPath !== probePath) {
-      fail('saveSettings persistence mismatch');
+    // The active installation is owned by listInstallations/setActiveInstallation; the legacy
+    // saveSettings path must not re-activate an installation.
+    if (loaded?.gameFolderPath === probePath) {
+      fail('saveSettings changed the active installation through the legacy path');
     } else {
-      pass('saveSettings persistence');
+      pass('saveSettings ignores legacy gameFolderPath');
     }
 
     await client.request('saveSettings', originalSettings);

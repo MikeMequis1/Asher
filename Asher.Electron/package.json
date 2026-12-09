@@ -26,6 +26,7 @@
     "publish": "node scripts/load-gh-token.mjs npm run dist:publish",
     "dist:publish": "npm run clean:dist && npm run build:host && electron-builder --win dir zip nsis --ia32 --publish always && npm run sync:distribution",
     "smoke": "node scripts/smoke-test.mjs",
+    "test:ui": "node --test scripts/installation-presentation-test.mjs scripts/rich-presence-preview-test.mjs",
     "smoke:setup": "node scripts/setup-smoke-test.mjs",
     "smoke:manager": "node scripts/manager-smoke-test.mjs",
     "smoke:content-patcher": "node scripts/content-patcher-smoke-test.mjs",
