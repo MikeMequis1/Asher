@@ -36,7 +36,7 @@ Behavior (`Asher.Services.Interfaces`, one implementation per OS under `Asher.Se
 
 | Contract | Platform-dependent operation | Windows impl | Linux impl |
 |----------|------------------------------|--------------|------------|
-| `IGameFolderDiscovery` | game path discovery | `WindowsGameFolderDiscovery` (Steam/GOG/Humble/vdf/search) | `LinuxGameFolderDiscovery` (XDG Steam roots + vdf libraries, best-effort Heroic/Lutris, Home) |
+| `IGameFolderDiscovery` | game path discovery (all matches) | `WindowsGameFolderDiscovery` (Steam/GOG/Humble/vdf/search) | `LinuxGameFolderDiscovery` (XDG Steam roots + vdf libraries, best-effort Heroic/Lutris, Home) |
 | `IGameExecutableLayout` | executable slot: install/uninstall, backup/restore, install marker, recovery helper | `WindowsGameExecutableLayout` (rename `DustAET.exe` → `.real.exe`, copy launcher) | `LinuxGameExecutableLayout` (no swap; marker = `libasher_bootstrap.so`) |
 | `IRuntimeDeployment` | runtime/bootstrap + default mods deployment/cleanup | `WindowsRuntimeDeployment` (3 managed files) | `LinuxRuntimeDeployment` (+ `libasher_bootstrap.so`, `install.json`) |
 | `IGameProcessLauncher` | launching the game process | `WindowsGameProcessLauncher` (shell start) | `LinuxGameProcessLauncher` (`LD_PRELOAD`, `ASHER_*`, `MONO_PATH`) |
@@ -47,6 +47,8 @@ branch on the OS.
 ### Shared (platform-independent)
 
 - `GameInstallationService`: validation, progress, folder structure, payload discovery, verification.
+- `InstallationCatalogService` + `InstallationCatalog`: registered installations, active selection and persistence.
+- `OperationGate`: single-slot guard shared by install/uninstall and catalog mutations.
 - `RuntimeDeploymentBase`: file copy, runtime checks, cleanup (backup/logs preserved).
 - `AsherPaths`: game-relative, Asher-installation-relative and user-data-relative paths.
 - `SteamLibraryVdf`: shared `libraryfolders.vdf` reading; each platform filters for its own path shape.
@@ -57,7 +59,7 @@ branch on the OS.
 |----------|----------|
 | Game-relative | `Asher/`, `Mods/`, `Mods/disabled/`, `Asher.Backup/`, `AsherLogs/`, `patches/` |
 | Asher-installation-relative | `DefaultMods/`, `install-payload/`, `InstallPayload/`, `Asher.Launcher.exe` |
-| User/application-data-relative | `settings.json` (under `IPlatformInfo.UserSettingsDirectory`); portable marker via `WritesPortableSettings` / `portable` file |
+| User/application-data-relative | `settings.json` (under `IPlatformInfo.UserSettingsDirectory`); installations + active id; portable marker via `WritesPortableSettings` / `portable` file |
 | Platform-specific | `DustAET.exe` / `DustAET`, `DustAET.real.exe`, `Asher.Launcher.exe`, `libasher_bootstrap.so`, `Uninstall-Asher.cmd/.ps1` |
 
 ## Platform contract to the frontend

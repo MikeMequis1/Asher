@@ -48,7 +48,7 @@ Oito patches são criados habilitados. Cada um é um mod externo carregado em te
 - **Dust Storm Overheat Disabler** — impede o Dust Storm de superaquecer
 - **Prev State Fix** — zera os estados de input anteriores por trás do crash conhecido em `InputKey.IsPressed`
 - **Language Switcher** — força o idioma escolhido nas Configurações do Asher
-- **Fullscreen Switch** — alterna tela cheia/janela com o atalho configurado nas Configurações (padrão `Alt+Enter`)
+- **Fullscreen Switch** — alterna tela cheia/janela com o atalho configurado nas Configurações (padrão `Alt+Enter`; clique duas vezes no campo para gravar uma nova combinação; combinações reservadas do Windows são recusadas)
 
 Dois mods opcionais de gameplay são instalados **desabilitados** em `Asher/Mods/disabled/` e podem ser ligados na lista de mods do gerenciador:
 

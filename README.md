@@ -48,7 +48,7 @@ Eight patch modules ship enabled. Each is an external mod loaded at runtime from
 - **Dust Storm Overheat Disabler** - prevents Dust Storm from overheating
 - **Prev State Fix** - resets the previous input states behind the known `InputKey.IsPressed` crash
 - **Language Switcher** - forces the language selected in Asher Settings
-- **Fullscreen Switch** - toggles fullscreen/window with the shortcut configured in Asher Settings (default `Alt+Enter`)
+- **Fullscreen Switch** - toggles fullscreen/window with the shortcut configured in Asher Settings (default `Alt+Enter`; double-click the field to record a new combination, reserved Windows chords are rejected)
 
 Two optional gameplay mods are installed **disabled** in `Asher/Mods/disabled/` and can be turned
 on from the manager's mod list:

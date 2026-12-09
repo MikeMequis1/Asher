@@ -16,7 +16,7 @@ replacement, with an Electron manager UI and a C# backend. Windows and Linux are
 | SDK | `Asher.SDK` | Patching API consumed by mod DLLs |
 | Launcher | `Asher.Launcher` | Windows game-executable replacement (launcher swap); loads the runtime |
 | Runtime | `Asher.Runtime` | In-game Harmony patch + lifecycle orchestration |
-| Patching | `Patches/Asher.Patching.*` | Individual mod assemblies (6 canonical mods) |
+| Patching | `Patches/Asher.Patching.*` | Individual mod assemblies (default and optional) |
 
 Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attaches through
 `libasher_bootstrap.so` (`LD_PRELOAD`). Details: `docs/Cross-Platform-Architecture.md`.
@@ -63,6 +63,10 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 | User & project documentation | website — https://mikesstash.com.br/asher/ |
 | Platform contracts, Linux layout/build/packaging | `docs/Cross-Platform-Architecture.md` |
 | ContentPatcher v1 status, architecture, limitations | `docs/content-patcher/CONTENTPATCHER-V1.md` |
+| Discord Rich Presence: architecture, investigation, settings, limitations | `docs/Rich-Presence.md` |
+| Fullscreen shortcut editing, validation policy, runtime path | `docs/Fullscreen-Shortcut.md` |
+| Session state provider architecture, model, hook, limitations | `docs/Session-State-Provider.md` |
+| Multiple installations: model, detection, selection, isolation | `docs/Multi-Installation.md` |
 | Electron manager structure + JSONL contract | `.opencode/skills/asher-electron`, `.opencode/skills/asher-jsonl-protocol` |
 | Native Linux bootstrap | `Asher.Linux/README.md` |
 | Cursor compatibility layer | `.cursor/rules/` (temporary; not the source of truth) |

@@ -28,7 +28,7 @@ patching logic live in C# behind the headless `Asher.Host` over JSONL. Persisten
 | `installation-controller.js` | Install flow state machine |
 | `uninstallation-controller.js` | Uninstall flow state machine |
 | `mod-manager.js` | Mod list + toggle state |
-| `content-patcher.js` | Content replacement list, add/remove/toggle state |
+| `content-patcher.js` | Content replacement list, add/edit/remove/toggle state |
 | `settings-controller.js` | Settings draft, validate, persist |
 | `launch-game.js` | Launch game action |
 | `action-banner.js` | Toast notification stack |

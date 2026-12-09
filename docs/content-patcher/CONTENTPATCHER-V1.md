@@ -115,6 +115,19 @@ second object.
 module/hooks active. There is no supported global module switch yet; removing the DLL is the only
 disable path.
 
+### Manager editing
+
+The manager exposes `updateContentReplacement` (`originalTarget`, `target`, optional
+`sourceFilePath`, `enabled`). It updates the existing entry in place and rejects a target already
+used by another entry. `Action` remains `Load` (the only supported action).
+
+- A source file already under `assets/` is referenced directly as `assets/<name>`; it is never
+  copied onto itself.
+- A source outside `assets/` is copied to a target-based name; a different name is chosen when the
+  destination is referenced by another entry.
+- Replacing a source deletes the previous asset only when no entry references it any more.
+- Removing an entry removes its asset only when it is no longer shared.
+
 ## 10. Compatibility
 
 - net472, x86; Harmony 2.4.2; XNA 4.0 GAC (`842cf8be1de50553`) — `Microsoft.Xna.Framework`,
@@ -161,6 +174,31 @@ Sessions `runtime_20261208_153658.log` (functional sequence) and
 
 Restoration verified: DLL `94578267…baa19` (23.040 bytes), manifest `679eef86…c87e`, PNG
 `5db30aac…66bdf`.
+
+### 12.2 Validation of the current source build (2026-12-09)
+
+A 2048×2048 PNG fixture (`C1-2048`, SHA-256 `3A743B4B…DC58`) replaced
+`gfx/ui/main_menu` through `addContentReplacement` on the Steam installation.
+
+- Installed legacy DLL (restored after the test): SHA-256 `94578267…BAA19`, 23.040 bytes.
+  Logs show `Hook installed: Microsoft.Xna.Framework.Game.get_Content`; this binary predates the
+  `ReplacementSession` refactor.
+- Current source/payload DLL: SHA-256 `D5CEA793…EB684`, 27.136 bytes. Logs show only the
+  `Dust.Game1..ctor` hook and `Game.Content wrapped (root='Content')`, matching the current
+  architecture above.
+- Both binaries served the fixture; the title screen showed the magenta/cyan checker and green
+  diagonals. Source checker cells (256 px) measured ~256 px on screen, so the texture is drawn at
+  native 2048 resolution; the 1280×720 viewport crops it and the game's title reflection mirrors
+  part of it. No black screen, corruption, missing texture or ContentPatcher error.
+- Logs: `Loaded 1 replacement(s)`, `found=13 wrapped=13`, `Requested`, `Served`, clean exit.
+  `Unload: cache=0 owned=0` was observed for the manager unloaded at shutdown; a natural cache hit
+  was not observed (same limitation as 13.1).
+- Divergence: this document previously recorded a post-merge binary hash
+  `2f507d3a…fe2f1`; the current Debug payload build is `D5CEA793…EB684`. Hashes are build-local.
+- Bug found and fixed: adding a replacement for a target whose entry already pointed at the same
+  generated asset deleted the freshly copied file (`RemoveOrphanedAsset` ran on the new path).
+  `ContentPatcherService` now updates the entry first and only removes a genuinely different old
+  asset.
 
 ## 13. Known limitations
 
