@@ -1,4 +1,5 @@
 using Asher.Services.Implementations;
+using Asher.Services.Installations;
 using Asher.Services.Interfaces;
 using Asher.Services.Platform;
 
@@ -13,6 +14,8 @@ namespace Asher.Services.Hosting
         public ISettingsService Settings { get; }
         public IGameInstallationService Installation { get; }
         public IGameFolderService GameFolders { get; }
+        public IInstallationCatalogService Installations { get; }
+        public OperationGate OperationGate { get; }
         public IGameLaunchService Launch { get; }
         public IPatchManagerService Patches { get; }
         public IContentPatcherService ContentPatcher { get; }
@@ -22,6 +25,8 @@ namespace Asher.Services.Hosting
             ISettingsService settings,
             IGameInstallationService installation,
             IGameFolderService gameFolders,
+            IInstallationCatalogService installations,
+            OperationGate operationGate,
             IGameLaunchService launch,
             IPatchManagerService patches,
             IContentPatcherService contentPatcher,
@@ -30,6 +35,8 @@ namespace Asher.Services.Hosting
             Settings = settings;
             Installation = installation;
             GameFolders = gameFolders;
+            Installations = installations;
+            OperationGate = operationGate;
             Launch = launch;
             Patches = patches;
             ContentPatcher = contentPatcher;
@@ -46,7 +53,18 @@ namespace Asher.Services.Hosting
                 platform.RuntimeDeployment,
                 platform.Info);
             var gameFolders = new GameFolderService(platform.GameFolderDiscovery);
-            var launch = new GameLaunchService(gameFolders, installation, platform.ProcessLauncher);
+            var operationGate = new OperationGate();
+            var installations = new InstallationCatalogService(
+                settings,
+                gameFolders,
+                installation,
+                platform.Info,
+                operationGate);
+            var launch = new GameLaunchService(
+                installations,
+                gameFolders,
+                installation,
+                platform.ProcessLauncher);
             var patches = new PatchManagerService(launch);
             var contentPatcher = new ContentPatcherService(launch);
 
@@ -54,6 +72,8 @@ namespace Asher.Services.Hosting
                 settings,
                 installation,
                 gameFolders,
+                installations,
+                operationGate,
                 launch,
                 patches,
                 contentPatcher,

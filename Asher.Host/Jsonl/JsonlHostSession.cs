@@ -147,13 +147,43 @@ namespace Asher.Host.Jsonl
                         return;
                     }
 
-                    _application.SaveSettings(settings);
+                    try
+                    {
+                        _application.SaveSettings(settings);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                        {
+                            Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                            Message = ex.Message
+                        });
+                        return;
+                    }
+
                     await WriteResponseAsync(request.RequestId, true, new { saved = true }, null);
                     return;
                 }
 
-                case JsonlProtocol.Methods.GetApplicationMode:
-                    await WriteResponseAsync(request.RequestId, true, new
+                case JsonlProtocol.Methods.ValidateFullscreenShortcut:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("shortcut", out var shortcutElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "validateFullscreenShortcut requires params.shortcut.");
+                        return;
+                    }
+
+                    var shortcut = shortcutElement.GetString() ?? string.Empty;
+                    await WriteResponseAsync(
+                        request.RequestId,
+                        true,
+                        _application.ValidateFullscreenShortcut(shortcut),
+                        null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.GetApplicationMode:                    await WriteResponseAsync(request.RequestId, true, new
                     {
                         mode = _application.GetApplicationMode()
                     }, null);
@@ -183,6 +213,107 @@ namespace Asher.Host.Jsonl
                     }
 
                     await WriteResponseAsync(request.RequestId, true, _application.GetGameFolderInfo(folderPath), null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.GetInstallations:
+                    await WriteResponseAsync(request.RequestId, true, _application.GetInstallations(), null);
+                    return;
+
+                case JsonlProtocol.Methods.ScanInstallations:
+                    await WriteResponseAsync(request.RequestId, true, _application.ScanInstallations(), null);
+                    return;
+
+                case JsonlProtocol.Methods.AddInstallation:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("folderPath", out var folderPathElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "addInstallation requires params.folderPath.");
+                        return;
+                    }
+
+                    var folderPath = folderPathElement.GetString();
+                    if (string.IsNullOrWhiteSpace(folderPath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.folderPath must be a non-empty string.");
+                        return;
+                    }
+
+                    var result = _application.AddInstallation(folderPath);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { added = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = result.ErrorMessage ?? "Installation could not be added."
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveInstallation:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var idElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "removeInstallation requires params.installationId.");
+                        return;
+                    }
+
+                    var installationId = idElement.GetString();
+                    if (string.IsNullOrWhiteSpace(installationId))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.installationId must be a non-empty string.");
+                        return;
+                    }
+
+                    var result = _application.RemoveInstallation(installationId);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { removed = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = result.ErrorMessage ?? "Installation could not be removed."
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.SetActiveInstallation:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var idElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "setActiveInstallation requires params.installationId.");
+                        return;
+                    }
+
+                    var installationId = idElement.GetString();
+                    if (string.IsNullOrWhiteSpace(installationId))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.installationId must be a non-empty string.");
+                        return;
+                    }
+
+                    var result = _application.SetActiveInstallation(installationId);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { active = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = result.ErrorMessage ?? "Installation could not be activated."
+                    });
                     return;
                 }
 
@@ -306,6 +437,45 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.UpdateContentReplacement:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("originalTarget", out var originalElement)
+                        || !request.Params.TryGetProperty("target", out var targetElement)
+                        || !request.Params.TryGetProperty("enabled", out var enabledElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "updateContentReplacement requires params.originalTarget, params.target and params.enabled.");
+                        return;
+                    }
+
+                    var originalTarget = originalElement.GetString();
+                    var target = targetElement.GetString();
+                    if (string.IsNullOrWhiteSpace(originalTarget) || string.IsNullOrWhiteSpace(target))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.originalTarget and params.target must be non-empty strings.");
+                        return;
+                    }
+
+                    string? sourceFilePath = null;
+                    if (request.Params.TryGetProperty("sourceFilePath", out var sourceElement)
+                        && sourceElement.ValueKind == JsonValueKind.String)
+                    {
+                        sourceFilePath = sourceElement.GetString();
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.UpdateContentReplacementAsync(
+                            originalTarget,
+                            target,
+                            string.IsNullOrWhiteSpace(sourceFilePath) ? null : sourceFilePath,
+                            enabledElement.GetBoolean(),
+                            ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
                 case JsonlProtocol.Methods.RemoveContentReplacement:
                 {
                     if (!request.Params.TryGetProperty("target", out var targetElement))
@@ -421,7 +591,14 @@ namespace Asher.Host.Jsonl
 
                 case JsonlProtocol.Methods.MarkUninstalled:
                 {
-                    _application.MarkUninstalled();
+                    string? path = null;
+                    if (request.Params.ValueKind == JsonValueKind.Object
+                        && request.Params.TryGetProperty("gameFolderPath", out var pathElement))
+                    {
+                        path = pathElement.GetString();
+                    }
+
+                    _application.MarkUninstalled(path);
                     await WriteResponseAsync(request.RequestId, true, new { marked = true }, null);
                     return;
                 }

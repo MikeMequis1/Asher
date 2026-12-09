@@ -64,6 +64,22 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
+    public void Finds_game_folder_with_hyphenated_store_name()
+    {
+        using var temp = new TempDirectory();
+        var home = temp.CreateDirectory("home");
+        var game = temp.CreateGameFolder("home", "Dust - An Elysian Tail");
+
+        var environment = new Dictionary<string, string> { ["HOME"] = home };
+
+        var candidates = Create(environment).EnumerateGameFolderCandidates().ToList();
+        var homeCandidate = FindBySource(candidates, "Home");
+
+        Assert.True(homeCandidate.HasValue);
+        Assert.Equal(game, homeCandidate.Value.Path);
+    }
+
+    [Fact]
     public void Finds_game_in_xdg_data_home_steam_root()
     {
         using var temp = new TempDirectory();
@@ -104,6 +120,33 @@ public class LinuxGameFolderDiscoveryTests
 
         Assert.True(steam.HasValue);
         Assert.Equal(Path.GetFullPath(game), Path.GetFullPath(steam.Value.Path));
+    }
+
+    [Fact]
+    public void Enumerates_all_steam_libraries()
+    {
+        using var temp = new TempDirectory();
+        var home = temp.CreateDirectory("home");
+        var steamRoot = Path.Combine(home, ".steam", "steam");
+        var defaultGame = temp.CreateGameFolder(
+            "home", ".steam", "steam", "steamapps", "common", "Dust An Elysian Tail");
+        var library = temp.CreateDirectory("library2");
+        var libraryGame = temp.CreateGameFolder(
+            "library2", "steamapps", "common", "Dust An Elysian Tail");
+
+        temp.WriteFile(
+            Path.Combine("home", ".steam", "steam", "steamapps", "libraryfolders.vdf"),
+            Vdf(ToForwardSlashes(steamRoot), ToForwardSlashes(library)));
+
+        var environment = new Dictionary<string, string> { ["HOME"] = home };
+        var steamPaths = Create(environment)
+            .EnumerateGameFolderCandidates()
+            .Where(candidate => candidate.Source == "Steam")
+            .Select(candidate => Path.GetFullPath(candidate.Path))
+            .ToList();
+
+        Assert.Contains(Path.GetFullPath(defaultGame), steamPaths);
+        Assert.Contains(Path.GetFullPath(libraryGame), steamPaths);
     }
 
     [Fact]

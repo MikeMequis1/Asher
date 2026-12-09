@@ -34,7 +34,15 @@ namespace Asher.Services.Application
             GameLanguage = settings.GameLanguage,
             GameLanguageEnabled = settings.GameLanguageEnabled,
             FullscreenShortcut = settings.FullscreenShortcut,
-            FullscreenShortcutEnabled = settings.FullscreenShortcutEnabled
+            FullscreenShortcutEnabled = settings.FullscreenShortcutEnabled,
+            RichPresenceEnabled = settings.RichPresenceEnabled,
+            RichPresencePreset = settings.RichPresencePreset,
+            RichPresenceShowRegion = settings.RichPresenceShowRegion,
+            RichPresenceShowLevel = settings.RichPresenceShowLevel,
+            RichPresenceShowProgress = settings.RichPresenceShowProgress,
+            RichPresenceShowGold = settings.RichPresenceShowGold,
+            RichPresenceShowQuests = settings.RichPresenceShowQuests,
+            RichPresenceShowTimer = settings.RichPresenceShowTimer
         };
 
         public static AsherSettings ToCore(ApplicationSettingsDto dto) => new()
@@ -52,7 +60,15 @@ namespace Asher.Services.Application
             GameLanguage = dto.GameLanguage,
             GameLanguageEnabled = dto.GameLanguageEnabled,
             FullscreenShortcut = dto.FullscreenShortcut,
-            FullscreenShortcutEnabled = dto.FullscreenShortcutEnabled
+            FullscreenShortcutEnabled = dto.FullscreenShortcutEnabled,
+            RichPresenceEnabled = dto.RichPresenceEnabled,
+            RichPresencePreset = dto.RichPresencePreset,
+            RichPresenceShowRegion = dto.RichPresenceShowRegion,
+            RichPresenceShowLevel = dto.RichPresenceShowLevel,
+            RichPresenceShowProgress = dto.RichPresenceShowProgress,
+            RichPresenceShowGold = dto.RichPresenceShowGold,
+            RichPresenceShowQuests = dto.RichPresenceShowQuests,
+            RichPresenceShowTimer = dto.RichPresenceShowTimer
         };
 
         public static GameFolderDto ToDto(GameFolderInfo info) => new()
@@ -69,6 +85,21 @@ namespace Asher.Services.Application
             Version = dto.Version,
             IsValid = dto.IsValid,
             Source = dto.Source
+        };
+
+        public static GameInstallationDto ToDto(GameInstallationInfo info) => new()
+        {
+            Id = info.Installation.Id,
+            DisplayName = info.Installation.DisplayName,
+            Path = info.Installation.Path,
+            Distribution = info.Installation.Distribution,
+            Version = info.Installation.Version,
+            AddedAtUtc = info.Installation.AddedAtUtc,
+            IsActive = info.IsActive,
+            Availability = ToCamelCase(info.Availability.ToString()),
+            AsherInstalled = info.AsherInstalled,
+            AsherState = info.Installation.AsherState ?? "notInstalled",
+            AsherVersion = info.Installation.AsherVersion ?? string.Empty
         };
 
         public static ManagedModDto ToDto(ManagedModInfo mod) => new()

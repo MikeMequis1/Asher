@@ -27,10 +27,16 @@ namespace Asher.Host.Jsonl
             public const string GetSettings = "getSettings";
             public const string GetManagerLogDirectory = "getManagerLogDirectory";
             public const string SaveSettings = "saveSettings";
+            public const string ValidateFullscreenShortcut = "validateFullscreenShortcut";
             public const string GetApplicationMode = "getApplicationMode";
             public const string GetPlatformInfo = "getPlatformInfo";
             public const string DetectGameFolder = "detectGameFolder";
             public const string GetGameFolderInfo = "getGameFolderInfo";
+            public const string GetInstallations = "listInstallations";
+            public const string ScanInstallations = "scanInstallations";
+            public const string AddInstallation = "addInstallation";
+            public const string RemoveInstallation = "removeInstallation";
+            public const string SetActiveInstallation = "setActiveInstallation";
             public const string ResolveGameFolderPath = "resolveGameFolderPath";
             public const string IsGameInstalled = "isGameInstalled";
             public const string HasRestorableBackup = "hasRestorableBackup";
@@ -39,6 +45,7 @@ namespace Asher.Host.Jsonl
             public const string SetModEnabled = "setModEnabled";
             public const string GetContentReplacements = "getContentReplacements";
             public const string AddContentReplacement = "addContentReplacement";
+            public const string UpdateContentReplacement = "updateContentReplacement";
             public const string RemoveContentReplacement = "removeContentReplacement";
             public const string SetContentReplacementEnabled = "setContentReplacementEnabled";
             public const string Install = "install";

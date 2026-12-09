@@ -29,6 +29,42 @@
              Link="ContentPatcher\ReplacementOwnership.cs" />
     <Compile Include="..\Patches\Asher.Patching.ContentPatcher\ReplacementSession.cs"
              Link="ContentPatcher\ReplacementSession.cs" />
+    <!-- Framework-agnostic session provider logic, linked so net8 tests exercise the same code. -->
+    <Compile Include="..\Asher.SDK\Session\ISessionStateSource.cs" Link="Session\ISessionStateSource.cs" />
+    <Compile Include="..\Asher.SDK\Session\SessionGameMode.cs" Link="Session\SessionGameMode.cs" />
+    <Compile Include="..\Asher.SDK\Session\SessionSnapshot.cs" Link="Session\SessionSnapshot.cs" />
+    <Compile Include="..\Asher.SDK\Session\SessionStateHub.cs" Link="Session\SessionStateHub.cs" />
+    <Compile Include="..\Patches\Asher.Patching.SessionState\ReflectionSessionStateReader.cs"
+             Link="Session\ReflectionSessionStateReader.cs" />
+    <Compile Include="..\Patches\Asher.Patching.SessionState\SessionMemberBinder.cs"
+             Link="Session\SessionMemberBinder.cs" />
+    <Compile Include="..\Patches\Asher.Patching.SessionState\SessionModeMapper.cs"
+             Link="Session\SessionModeMapper.cs" />
+    <Compile Include="..\Patches\Asher.Patching.SessionState\SessionRawState.cs"
+             Link="Session\SessionRawState.cs" />
+    <Compile Include="..\Patches\Asher.Patching.SessionState\SessionStateProvider.cs"
+             Link="Session\SessionStateProvider.cs" />
+    <!-- Platform-agnostic Rich Presence composition and update policy. -->
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\DiscordIpcTransport.cs"
+             Link="RichPresence\DiscordIpcTransport.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\IPresenceTransport.cs"
+             Link="RichPresence\IPresenceTransport.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceActivity.cs"
+             Link="RichPresence\PresenceActivity.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceComposer.cs"
+             Link="RichPresence\PresenceComposer.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceConfig.cs"
+             Link="RichPresence\PresenceConfig.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceModuleRunner.cs"
+             Link="RichPresence\PresenceModuleRunner.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceOptions.cs"
+             Link="RichPresence\PresenceOptions.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceSendResult.cs"
+             Link="RichPresence\PresenceSendResult.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceService.cs"
+             Link="RichPresence\PresenceService.cs" />
+    <Compile Include="..\Patches\Asher.Patching.RichPresence\PresenceText.cs"
+             Link="RichPresence\PresenceText.cs" />
   </ItemGroup>
 
 </Project>

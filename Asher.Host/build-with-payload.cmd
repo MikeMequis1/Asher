@@ -32,6 +32,9 @@ if errorlevel 1 exit /b 1
 dotnet build "%~dp0..\Asher.Patching.FullscreenSwitch\Asher.Patching.FullscreenSwitch.csproj" -c %CONFIG% -p:Platform=x86
 if errorlevel 1 exit /b 1
 
+dotnet build "%~dp0..\Asher.Patching.RichPresence\Asher.Patching.RichPresence.csproj" -c %CONFIG% -p:Platform=x86
+if errorlevel 1 exit /b 1
+
 dotnet build "%~dp0..\Asher.Patching.DisableAirSeek\Asher.Patching.DisableAirSeek.csproj" -c %CONFIG% -p:Platform=x86
 if errorlevel 1 exit /b 1
 

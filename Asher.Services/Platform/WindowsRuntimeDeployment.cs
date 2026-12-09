@@ -24,7 +24,8 @@ namespace Asher.Services.Platform
             "Asher.Patching.OverheatDisabler.dll",
             "Asher.Patching.PrevStateFix.dll",
             "Asher.Patching.SwitchLang.dll",
-            "Asher.Patching.FullscreenSwitch.dll"
+            "Asher.Patching.FullscreenSwitch.dll",
+            "Asher.Patching.SessionState.dll"
         };
 
         public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]

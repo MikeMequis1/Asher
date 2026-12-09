@@ -1,4 +1,5 @@
 using Asher.Core;
+using Asher.Core.Shortcuts;
 using Newtonsoft.Json;
 
 namespace Asher.Services.Implementations
@@ -12,7 +13,7 @@ namespace Asher.Services.Implementations
     {
         public const string ConfigFolderName = "config";
         public const string ConfigFileName = "gameplay.json";
-        public const string DefaultFullscreenShortcut = "Alt+Enter";
+        public const string DefaultFullscreenShortcut = ShortcutPolicy.DefaultShortcut;
 
         public static string GetConfigPath(string gameFolderPath) =>
             Path.Combine(
@@ -36,10 +37,19 @@ namespace Asher.Services.Implementations
                 {
                     LanguageEnabled = settings.GameLanguageEnabled,
                     Language = settings.GameLanguage ?? string.Empty,
+                    UiLanguage = settings.Language ?? "en-US",
                     FullscreenShortcutEnabled = settings.FullscreenShortcutEnabled,
                     FullscreenShortcut = string.IsNullOrWhiteSpace(settings.FullscreenShortcut)
                         ? DefaultFullscreenShortcut
-                        : settings.FullscreenShortcut
+                        : settings.FullscreenShortcut,
+                    RichPresenceEnabled = settings.RichPresenceEnabled,
+                    RichPresencePreset = settings.RichPresencePreset,
+                    RichPresenceShowRegion = settings.RichPresenceShowRegion,
+                    RichPresenceShowLevel = settings.RichPresenceShowLevel,
+                    RichPresenceShowProgress = settings.RichPresenceShowProgress,
+                    RichPresenceShowGold = settings.RichPresenceShowGold,
+                    RichPresenceShowQuests = settings.RichPresenceShowQuests,
+                    RichPresenceShowTimer = settings.RichPresenceShowTimer
                 };
 
                 File.WriteAllText(configPath, JsonConvert.SerializeObject(payload, Formatting.Indented));
@@ -54,8 +64,17 @@ namespace Asher.Services.Implementations
         {
             public bool LanguageEnabled { get; set; }
             public string Language { get; set; } = string.Empty;
+            public string UiLanguage { get; set; } = "en-US";
             public bool FullscreenShortcutEnabled { get; set; }
             public string FullscreenShortcut { get; set; } = DefaultFullscreenShortcut;
+            public bool RichPresenceEnabled { get; set; } = true;
+            public string RichPresencePreset { get; set; } = "standard";
+            public bool RichPresenceShowRegion { get; set; } = true;
+            public bool RichPresenceShowLevel { get; set; } = true;
+            public bool RichPresenceShowProgress { get; set; }
+            public bool RichPresenceShowGold { get; set; }
+            public bool RichPresenceShowQuests { get; set; }
+            public bool RichPresenceShowTimer { get; set; } = true;
         }
     }
 }

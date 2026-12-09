@@ -61,6 +61,8 @@
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.MuteVoiceActing\bin\x86\$(Configuration)\Asher.Patching.MuteVoiceActing.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.OverheatDisabler\bin\x86\$(Configuration)\Asher.Patching.OverheatDisabler.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.ContentPatcher\bin\x86\$(Configuration)\Asher.Patching.ContentPatcher.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.SessionState\bin\x86\$(Configuration)\Asher.Patching.SessionState.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.RichPresence\bin\x86\$(Configuration)\Asher.Patching.RichPresence.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.PrevStateFix\bin\x86\$(Configuration)\Asher.Patching.PrevStateFix.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.SwitchLang\bin\x86\$(Configuration)\Asher.Patching.SwitchLang.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.FullscreenSwitch\bin\x86\$(Configuration)\Asher.Patching.FullscreenSwitch.dll" />

@@ -9,6 +9,7 @@ namespace Asher.Services.Application
     {
         ApplicationSettingsDto GetSettings();
         void SaveSettings(ApplicationSettingsDto settings);
+        ShortcutValidationDto ValidateFullscreenShortcut(string shortcut);
 
         ApplicationMode GetApplicationMode();
 
@@ -19,6 +20,11 @@ namespace Asher.Services.Application
         GameFolderDto DetectGameFolder();
         GameFolderDto GetGameFolderInfo(string folderPath);
         string? ResolveGameFolderPath();
+        IReadOnlyList<GameInstallationDto> GetInstallations();
+        IReadOnlyList<GameInstallationDto> ScanInstallations();
+        OperationResult AddInstallation(string folderPath);
+        OperationResult RemoveInstallation(string installationId);
+        OperationResult SetActiveInstallation(string installationId);
         bool IsGameInstalled(string? gameFolderPath = null);
         bool HasRestorableBackup(string? gameFolderPath = null);
         string DescribeInstallState(string? gameFolderPath = null);
@@ -36,6 +42,13 @@ namespace Asher.Services.Application
         Task<OperationResult> AddContentReplacementAsync(
             string target,
             string sourceFilePath,
+            CancellationToken cancellationToken = default);
+
+        Task<OperationResult> UpdateContentReplacementAsync(
+            string originalTarget,
+            string target,
+            string? sourceFilePath,
+            bool enabled,
             CancellationToken cancellationToken = default);
 
         Task<OperationResult> RemoveContentReplacementAsync(
@@ -61,6 +74,6 @@ namespace Asher.Services.Application
 
         void MarkInstalled(string gameFolderPath, string gameVersion);
 
-        void MarkUninstalled();
+        void MarkUninstalled(string? gameFolderPath = null);
     }
 }

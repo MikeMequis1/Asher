@@ -18,6 +18,8 @@ const REQUIRED_MOD_FILES = [
   'Asher.Patching.PrevStateFix.dll',
   'Asher.Patching.SwitchLang.dll',
   'Asher.Patching.FullscreenSwitch.dll',
+  'Asher.Patching.SessionState.dll',
+  'Asher.Patching.RichPresence.dll',
   'Asher.Patching.DisableAirSeek.dll',
   'Asher.Patching.DisableDropDespawn.dll'
 ];

@@ -60,6 +60,10 @@
     <Compile Include="Patching\IAsherLifecycleModule.cs" />
     <Compile Include="Patching\IAsherPatchModule.cs" />
     <Compile Include="Patching\IAsherPreInitModule.cs" />
+    <Compile Include="Session\ISessionStateSource.cs" />
+    <Compile Include="Session\SessionGameMode.cs" />
+    <Compile Include="Session\SessionSnapshot.cs" />
+    <Compile Include="Session\SessionStateHub.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -10,6 +10,7 @@ namespace Asher.Services.Platform
     /// parsed for additional libraries. Heroic and Lutris are best-effort: only paths found
     /// in their machine-readable configuration are used, and every candidate is verified to
     /// exist. Manual folder selection is handled by the caller and needs no discovery here.
+    /// Every source yields all matches so the manager can register more than one installation.
     /// </summary>
     public sealed class LinuxGameFolderDiscovery : IGameFolderDiscovery
     {
@@ -35,26 +36,32 @@ namespace Asher.Services.Platform
 
         public IEnumerable<GameFolderCandidate> EnumerateGameFolderCandidates()
         {
-            yield return new GameFolderCandidate(FindInSteam() ?? string.Empty, "Steam");
-            yield return new GameFolderCandidate(FindInHeroic() ?? string.Empty, "Heroic");
-            yield return new GameFolderCandidate(FindInLutris() ?? string.Empty, "Lutris");
-            yield return new GameFolderCandidate(FindInstalled() ?? string.Empty, "Installed");
-            yield return new GameFolderCandidate(FindInHome() ?? string.Empty, "Home");
+            foreach (var path in FindInSteam())
+                yield return new GameFolderCandidate(path, "Steam");
+
+            foreach (var path in FindInHeroic())
+                yield return new GameFolderCandidate(path, "Heroic");
+
+            foreach (var path in FindInLutris())
+                yield return new GameFolderCandidate(path, "Lutris");
+
+            foreach (var path in FindInstalled())
+                yield return new GameFolderCandidate(path, "Installed");
+
+            foreach (var path in FindInHome())
+                yield return new GameFolderCandidate(path, "Home");
         }
 
-        private string? FindInSteam()
+        private IEnumerable<string> FindInSteam()
         {
             foreach (var common in EnumerateSteamCommonFolders())
             {
-                var found = FindGameFolder(common);
-                if (found != null)
-                    return found;
+                foreach (var candidate in EnumerateGameFolder(common))
+                    yield return candidate;
             }
-
-            return null;
         }
 
-        private string? FindInstalled()
+        private IEnumerable<string> FindInstalled()
         {
             foreach (var common in EnumerateSteamCommonFolders())
             {
@@ -65,30 +72,25 @@ namespace Asher.Services.Platform
                 {
                     var candidate = Path.Combine(common, name);
                     if (AsherPaths.IsAsherInstalledIn(candidate, _platform))
-                        return candidate;
+                        yield return candidate;
                 }
             }
-
-            return null;
         }
 
-        private string? FindInHome()
+        private IEnumerable<string> FindInHome()
         {
             var home = GetEnvironment("HOME");
             if (string.IsNullOrWhiteSpace(home) || !Directory.Exists(home))
-                return null;
+                yield break;
 
             foreach (var root in new[] { home, Path.Combine(home, "Games"), Path.Combine(home, "GOG Games") })
             {
-                var found = FindGameFolder(root);
-                if (found != null)
-                    return found;
+                foreach (var candidate in EnumerateGameFolder(root))
+                    yield return candidate;
             }
-
-            return null;
         }
 
-        private string? FindInHeroic()
+        private IEnumerable<string> FindInHeroic()
         {
             foreach (var configRoot in EnumerateConfigRoots())
             {
@@ -101,15 +103,13 @@ namespace Asher.Services.Platform
                     foreach (var candidate in CandidateGameFolders(installPath))
                     {
                         if (AsherPaths.IsValidGameFolder(candidate, _platform))
-                            return candidate;
+                            yield return candidate;
                     }
                 }
             }
-
-            return null;
         }
 
-        private string? FindInLutris()
+        private IEnumerable<string> FindInLutris()
         {
             foreach (var configRoot in EnumerateConfigRoots())
             {
@@ -134,13 +134,11 @@ namespace Asher.Services.Platform
                         foreach (var candidate in CandidateGameFolders(basePath))
                         {
                             if (AsherPaths.IsValidGameFolder(candidate, _platform))
-                                return candidate;
+                                yield return candidate;
                         }
                     }
                 }
             }
-
-            return null;
         }
 
         private IEnumerable<string> EnumerateSteamCommonFolders()
@@ -205,36 +203,41 @@ namespace Asher.Services.Platform
                 yield return Path.Combine(home, ".config");
         }
 
-        private string? FindGameFolder(string directory)
+        private IEnumerable<string> EnumerateGameFolder(string directory)
         {
             if (!Directory.Exists(directory))
-                return null;
+                yield break;
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (var name in GameFolderNames())
             {
                 var candidate = Path.Combine(directory, name);
-                if (Directory.Exists(candidate))
-                    return candidate;
+                if (Directory.Exists(candidate) && seen.Add(candidate))
+                    yield return candidate;
             }
 
+            string[] children;
             try
             {
-                foreach (var candidate in Directory.GetDirectories(directory))
-                {
-                    var folderName = Path.GetFileName(candidate);
-                    if (GameFolderNames().Any(name =>
-                            name.Equals(folderName, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        return candidate;
-                    }
-                }
+                children = Directory.GetDirectories(directory);
             }
             catch
             {
                 // Unreadable common folder: skip.
+                yield break;
             }
 
-            return null;
+            foreach (var candidate in children)
+            {
+                var folderName = Path.GetFileName(candidate);
+                if (GameFolderNames().Any(name =>
+                        name.Equals(folderName, StringComparison.OrdinalIgnoreCase))
+                    && seen.Add(candidate))
+                {
+                    yield return candidate;
+                }
+            }
         }
 
         private IEnumerable<string> CandidateGameFolders(string basePath)
@@ -256,6 +259,7 @@ namespace Asher.Services.Platform
             yield return _platform.DefaultGameFolderName;
             yield return "DustAET";
             yield return "Dust: An Elysian Tail";
+            yield return "Dust - An Elysian Tail";
         }
 
         private static IEnumerable<string> ReadHeroicInstallPaths(string configPath)

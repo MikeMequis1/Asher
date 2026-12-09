@@ -10,7 +10,12 @@ namespace Asher.Services.Implementations
         public void Save(AsherSettings settings)
         {
             settings.Save();
-            GameplayConfigWriter.Write(settings.GameFolderPath, settings);
+
+            if (!string.IsNullOrWhiteSpace(settings.GameFolderPath)
+                && AsherPaths.IsAsherInstalledIn(settings.GameFolderPath))
+            {
+                GameplayConfigWriter.Write(settings.GameFolderPath, settings);
+            }
         }
 
         public void MarkAsInstalled(string gameFolderPath, string gameVersion)

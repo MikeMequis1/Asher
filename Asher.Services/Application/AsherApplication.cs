@@ -1,5 +1,6 @@
 using Asher.Core;
 using Asher.Core.Models;
+using Asher.Core.Shortcuts;
 using Asher.Services;
 using Asher.Services.Application.Contracts;
 using Asher.Services.Hosting;
@@ -21,17 +22,53 @@ namespace Asher.Services.Application
         public ApplicationSettingsDto GetSettings() =>
             ApplicationContractMapper.ToDto(_services.Settings.Load());
 
-        public void SaveSettings(ApplicationSettingsDto settings) =>
-            _services.Settings.Save(ApplicationContractMapper.ToCore(settings));
-
-        public ApplicationMode GetApplicationMode()
+        public void SaveSettings(ApplicationSettingsDto settings)
         {
-            var settings = _services.Settings.Load();
-            var candidate = settings.GameFolderPath;
-            var installed = !string.IsNullOrWhiteSpace(candidate)
-                            && _services.Installation.IsInstalled(candidate);
-            return installed ? ApplicationMode.Manager : ApplicationMode.InstallWizard;
+            var current = _services.Settings.Load();
+            var next = ApplicationContractMapper.ToCore(settings);
+            next.Installations = current.Installations;
+            next.ActiveInstallationId = current.ActiveInstallationId;
+
+            var shortcut = ShortcutPolicy.Validate(next.FullscreenShortcut);
+            if (!shortcut.IsValid)
+            {
+                if (string.IsNullOrWhiteSpace(next.FullscreenShortcut) || !next.FullscreenShortcutEnabled)
+                {
+                    next.FullscreenShortcut = ShortcutPolicy.DefaultShortcut;
+                }
+                else
+                {
+                    throw new ArgumentException(shortcut.Reason);
+                }
+            }
+            else
+            {
+                next.FullscreenShortcut = shortcut.Normalized;
+            }
+
+            // The active installation is owned by the catalog. Legacy GameFolderPath is an output
+            // mirror only, so a stale renderer draft can never re-activate or re-add an entry.
+            next.GameFolderPath = current.GameFolderPath;
+
+            _services.Settings.Save(next);
         }
+
+        public ShortcutValidationDto ValidateFullscreenShortcut(string shortcut)
+        {
+            var result = ShortcutPolicy.Validate(shortcut);
+            return new ShortcutValidationDto
+            {
+                IsValid = result.IsValid,
+                Normalized = result.Normalized,
+                Code = result.Code,
+                Reason = result.Reason
+            };
+        }
+
+        public ApplicationMode GetApplicationMode() =>
+            _services.Installations.HasAnyUsableInstallation()
+                ? ApplicationMode.Manager
+                : ApplicationMode.InstallWizard;
 
         public PlatformInfoDto GetPlatformInfo() =>
             ApplicationContractMapper.ToDto(_services.Platform.Info);
@@ -44,10 +81,37 @@ namespace Asher.Services.Application
 
         public string? ResolveGameFolderPath() => _services.Launch.ResolveGameFolderPath();
 
+        public IReadOnlyList<GameInstallationDto> GetInstallations() =>
+            _services.Installations.GetInstallations()
+                .Select(ApplicationContractMapper.ToDto)
+                .ToList();
+
+        public IReadOnlyList<GameInstallationDto> ScanInstallations() =>
+            _services.Installations.ScanInstallations()
+                .Select(ApplicationContractMapper.ToDto)
+                .ToList();
+
+        public OperationResult AddInstallation(string folderPath) =>
+            _services.Installations.AddInstallation(folderPath);
+
+        public OperationResult RemoveInstallation(string installationId) =>
+            _services.Installations.RemoveInstallation(installationId);
+
+        public OperationResult SetActiveInstallation(string installationId) =>
+            _services.Installations.SetActiveInstallation(installationId);
+
+        private GameInstallationInfo? GetActiveInstallation() =>
+            _services.Installations.GetActiveInstallation();
+
+        private string? GetActiveInstallationPath() =>
+            GetActiveInstallation()?.Installation.Path;
+
         public ManagerLogDirectoryDto GetManagerLogDirectory()
         {
-            var gameFolder = _services.Settings.Load().GameFolderPath?.Trim();
-            if (string.IsNullOrWhiteSpace(gameFolder) || !Directory.Exists(gameFolder))
+            var gameFolder = GetActiveInstallationPath() ?? _services.Settings.Load().GameFolderPath?.Trim();
+            if (string.IsNullOrWhiteSpace(gameFolder)
+                || !Directory.Exists(gameFolder)
+                || !_services.Installation.IsInstalled(gameFolder))
             {
                 return new ManagerLogDirectoryDto();
             }
@@ -61,20 +125,20 @@ namespace Asher.Services.Application
 
         public bool IsGameInstalled(string? gameFolderPath = null)
         {
-            var path = gameFolderPath ?? ResolveGameFolderPath();
+            var path = gameFolderPath ?? GetActiveInstallationPath() ?? ResolveGameFolderPath();
             return !string.IsNullOrWhiteSpace(path) && _services.Installation.IsInstalled(path);
         }
 
         public bool HasRestorableBackup(string? gameFolderPath = null)
         {
-            var path = gameFolderPath ?? ResolveGameFolderPath();
+            var path = gameFolderPath ?? GetActiveInstallationPath() ?? ResolveGameFolderPath();
             return !string.IsNullOrWhiteSpace(path)
                    && _services.Installation.HasRestorableBackup(path);
         }
 
         public string DescribeInstallState(string? gameFolderPath = null)
         {
-            var path = gameFolderPath ?? ResolveGameFolderPath();
+            var path = gameFolderPath ?? GetActiveInstallationPath() ?? ResolveGameFolderPath();
             return string.IsNullOrWhiteSpace(path)
                 ? "Nenhum caminho de jogo configurado."
                 : _services.Installation.DescribeInstallState(path);
@@ -82,7 +146,7 @@ namespace Asher.Services.Application
 
         public InstallStateDto GetInstallState(string? gameFolderPath = null)
         {
-            var path = gameFolderPath ?? ResolveGameFolderPath();
+            var path = gameFolderPath ?? GetActiveInstallationPath() ?? ResolveGameFolderPath();
             if (string.IsNullOrWhiteSpace(path))
                 return ApplicationContractMapper.ToDto(new InstallStateInfo());
 
@@ -130,6 +194,27 @@ namespace Asher.Services.Application
             return OperationResult.Failed($"Failed to add content replacement for '{target}'.");
         }
 
+        public async Task<OperationResult> UpdateContentReplacementAsync(
+            string originalTarget,
+            string target,
+            string? sourceFilePath,
+            bool enabled,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (await _services.ContentPatcher.UpdateReplacementAsync(
+                    originalTarget,
+                    target,
+                    sourceFilePath,
+                    enabled))
+            {
+                return OperationResult.Succeeded();
+            }
+
+            return OperationResult.Failed($"Failed to update content replacement for '{originalTarget}'.");
+        }
+
         public async Task<OperationResult> RemoveContentReplacementAsync(
             string target,
             CancellationToken cancellationToken = default)
@@ -162,11 +247,27 @@ namespace Asher.Services.Application
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var result = await _services.Installation.InstallAsync(
-                ApplicationContractMapper.ToCore(gameInfo),
-                CreateProgress(progress));
+            if (!_services.OperationGate.TryEnter())
+            {
+                return new InstallationResultDto
+                {
+                    Success = false,
+                    Message = "Another installation operation is already running."
+                };
+            }
 
-            return ApplicationContractMapper.ToDto(result);
+            try
+            {
+                var result = await _services.Installation.InstallAsync(
+                    ApplicationContractMapper.ToCore(gameInfo),
+                    CreateProgress(progress));
+
+                return ApplicationContractMapper.ToDto(result);
+            }
+            finally
+            {
+                _services.OperationGate.Exit();
+            }
         }
 
         public async Task<InstallationResultDto> UninstallAsync(
@@ -176,7 +277,7 @@ namespace Asher.Services.Application
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var path = gameFolderPath ?? ResolveGameFolderPath();
+            var path = gameFolderPath ?? GetActiveInstallationPath() ?? ResolveGameFolderPath();
             if (string.IsNullOrWhiteSpace(path))
             {
                 return new InstallationResultDto
@@ -186,8 +287,27 @@ namespace Asher.Services.Application
                 };
             }
 
-            var result = await _services.Installation.UninstallAsync(path, CreateProgress(progress));
-            return ApplicationContractMapper.ToDto(result);
+            if (!_services.OperationGate.TryEnter())
+            {
+                return new InstallationResultDto
+                {
+                    Success = false,
+                    Message = "Another installation operation is already running."
+                };
+            }
+
+            try
+            {
+                var result = await _services.Installation.UninstallAsync(path, CreateProgress(progress));
+                if (result.Success)
+                    _services.Installations.MarkUninstalled(path);
+
+                return ApplicationContractMapper.ToDto(result);
+            }
+            finally
+            {
+                _services.OperationGate.Exit();
+            }
         }
 
         public OperationResult LaunchGame()
@@ -201,13 +321,14 @@ namespace Asher.Services.Application
         public void MarkInstalled(string gameFolderPath, string gameVersion)
         {
             InstallFlowTrace.Log("MarkInstalled", $"path={gameFolderPath} version={gameVersion}");
-            _services.Settings.MarkAsInstalled(gameFolderPath, gameVersion);
+            _services.Installations.MarkInstalled(gameFolderPath, gameVersion);
         }
 
-        public void MarkUninstalled()
+        public void MarkUninstalled(string? gameFolderPath = null)
         {
-            InstallFlowTrace.Log("MarkUninstalled", "settings flag cleared");
-            _services.Settings.MarkAsUninstalled();
+            var path = gameFolderPath ?? GetActiveInstallationPath() ?? string.Empty;
+            InstallFlowTrace.Log("MarkUninstalled", $"path={path}");
+            _services.Installations.MarkUninstalled(path);
         }
 
         private static IProgress<InstallationProgress> CreateProgress(IProgress<InstallationProgressDto>? progress)
