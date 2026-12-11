@@ -29,6 +29,35 @@
              Link="ContentPatcher\ReplacementOwnership.cs" />
     <Compile Include="..\Patches\Asher.Patching.ContentPatcher\ReplacementSession.cs"
              Link="ContentPatcher\ReplacementSession.cs" />
+    <!-- ContentPatcher v2 foundation: manifest/parser/path policy/loader registry (no runtime wiring yet). -->
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\AssetManifestModels.cs"
+             Link="ContentPatcherV2\AssetManifestModels.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\AssetManifestParser.cs"
+             Link="ContentPatcherV2\AssetManifestParser.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\AssetPathPolicy.cs"
+             Link="ContentPatcherV2\AssetPathPolicy.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\AssetReplacementLoader.cs"
+             Link="ContentPatcherV2\AssetReplacementLoader.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\AssetMetadata.cs"
+             Link="ContentPatcherV2\AssetMetadata.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\Texture2DReplacementLoader.cs"
+             Link="ContentPatcherV2\Texture2DReplacementLoader.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\SongAssetContracts.cs"
+             Link="ContentPatcherV2\SongAssetContracts.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\SongAudioSignature.cs"
+             Link="ContentPatcherV2\SongAudioSignature.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\SongReplacementLoader.cs"
+             Link="ContentPatcherV2\SongReplacementLoader.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\EffectAssetContracts.cs"
+             Link="ContentPatcherV2\EffectAssetContracts.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\EffectContainer.cs"
+             Link="ContentPatcherV2\EffectContainer.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\EffectReplacementLoader.cs"
+             Link="ContentPatcherV2\EffectReplacementLoader.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\ContentManagerIdentity.cs"
+             Link="ContentPatcherV2\ContentManagerIdentity.cs" />
+    <Compile Include="..\Patches\Asher.Patching.ContentPatcher\V2\V2ReplacementSession.cs"
+             Link="ContentPatcherV2\V2ReplacementSession.cs" />
     <!-- Framework-agnostic session provider logic, linked so net8 tests exercise the same code. -->
     <Compile Include="..\Asher.SDK\Session\ISessionStateSource.cs" Link="Session\ISessionStateSource.cs" />
     <Compile Include="..\Asher.SDK\Session\SessionGameMode.cs" Link="Session\SessionGameMode.cs" />

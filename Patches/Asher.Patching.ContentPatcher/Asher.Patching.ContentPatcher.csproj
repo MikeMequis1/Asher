@@ -62,6 +62,26 @@
     <Compile Include="PatchedContentManager.cs" />
     <Compile Include="RuntimeContentPatchLoader.cs" />
     <Compile Include="RuntimeContentPatchModels.cs" />
+    <Compile Include="V2\AssetManifestModels.cs" />
+    <Compile Include="V2\AssetManifestParser.cs" />
+    <Compile Include="V2\AssetMetadata.cs" />
+    <Compile Include="V2\AssetPathPolicy.cs" />
+    <Compile Include="V2\AssetReplacementLoader.cs" />
+    <Compile Include="V2\ContentManagerIdentity.cs" />
+    <Compile Include="V2\ContentPatcherV2Runtime.cs" />
+    <Compile Include="V2\EffectAssetContracts.cs" />
+    <Compile Include="V2\EffectContainer.cs" />
+    <Compile Include="V2\EffectReplacementLoader.cs" />
+    <Compile Include="V2\SongAssetContracts.cs" />
+    <Compile Include="V2\SongAudioSignature.cs" />
+    <Compile Include="V2\SongReplacementLoader.cs" />
+    <Compile Include="V2\Texture2DReplacementLoader.cs" />
+    <Compile Include="V2\V2PatchedContentManager.cs" />
+    <Compile Include="V2\V2ReplacementSession.cs" />
+    <Compile Include="V2\XnaEffectAssetFactory.cs" />
+    <Compile Include="V2\XnaEffectMetadata.cs" />
+    <Compile Include="V2\XnaSongAssetFactory.cs" />
+    <Compile Include="V2\XnaSongPlayback.cs" />
     <Compile Include="ContentPatcherConfig.cs" />
     <Compile Include="ContentPatcherPatch.cs" />
     <Compile Include="ModInfo.cs" />
@@ -81,3 +101,4 @@
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
+

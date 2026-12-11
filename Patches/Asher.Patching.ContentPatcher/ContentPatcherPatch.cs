@@ -1,5 +1,6 @@
 using Asher.SDK.Logging;
 using Asher.SDK.Patching.Core;
+using Asher.Patching.ContentPatcher.V2;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -46,7 +47,26 @@ namespace Asher.Patching.ContentPatcher
             try
             {
                 var gameFolder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
-                ContentPatchRegistry.Initialize(gameFolder);
+
+                var v2Status = ContentPatcherV2Runtime.TryActivate(gameFolder);
+                if (v2Status == V2ActivationStatus.Failed)
+                {
+                    AsherLog.Error(
+                        "[ContentPatcher] v2 was requested but is invalid; no hooks installed " +
+                        "(v1 is not used as a fallback)");
+                    return;
+                }
+
+                if (v2Status == V2ActivationStatus.NotRequested)
+                {
+                    ContentPatchRegistry.Initialize(gameFolder);
+                    AsherLog.Info(
+                        $"[ContentPatcher] Loaded {ContentPatchRegistry.ReplacementCount} v1 replacement(s)");
+                }
+                else
+                {
+                    AsherLog.Info("[ContentPatcher] v2 manifest detected; using the v2 loader path");
+                }
 
                 var game1Type = ResolveType(Game1TypeName);
                 if (game1Type == null)
@@ -75,8 +95,12 @@ namespace Asher.Patching.ContentPatcher
                     $"[ContentPatcher] Hook installed: {Game1TypeName}..ctor " +
                     $"(token 0x{ctor.MetadataToken:X8})");
 
+                var replacementCount = v2Status == V2ActivationStatus.Activated
+                    ? ContentPatcherV2Runtime.ReplacementCount
+                    : ContentPatchRegistry.ReplacementCount;
+
                 AsherLog.Info(
-                    $"[ContentPatcher] Hooks installed for {ContentPatchRegistry.ReplacementCount} replacement(s)");
+                    $"[ContentPatcher] Hooks installed for {replacementCount} replacement(s)");
             }
             catch (Exception ex)
             {
@@ -127,9 +151,9 @@ namespace Asher.Patching.ContentPatcher
                 return;
             }
 
-            if (current is PatchedContentManager)
+            if (current is PatchedContentManager || current is V2PatchedContentManager)
             {
-                AsherLog.Info("[ContentPatcher] Game.Content is already a PatchedContentManager; skipping");
+                AsherLog.Info("[ContentPatcher] Game.Content is already wrapped; skipping");
                 return;
             }
 
@@ -141,7 +165,7 @@ namespace Asher.Patching.ContentPatcher
                 return;
             }
 
-            var patched = PatchedContentManager.CreateFrom(current);
+            var patched = WrapManager(current);
             if (patched == null)
             {
                 AsherLog.Warning("[ContentPatcher] Could not wrap Game.Content (reason logged by CreateFrom)");
@@ -184,7 +208,7 @@ namespace Asher.Patching.ContentPatcher
                     continue;
                 }
 
-                if (current is PatchedContentManager)
+                if (current is PatchedContentManager || current is V2PatchedContentManager)
                 {
                     alreadyWrapped++;
                     continue;
@@ -192,7 +216,7 @@ namespace Asher.Patching.ContentPatcher
 
                 try
                 {
-                    var patched = PatchedContentManager.CreateFrom(current);
+                    var patched = WrapManager(current);
                     if (patched == null)
                     {
                         failed++;
@@ -213,6 +237,14 @@ namespace Asher.Patching.ContentPatcher
             }
 
             return wrapped;
+        }
+
+        private static ContentManager WrapManager(object current)
+        {
+            if (ContentPatcherV2Runtime.Active)
+                return V2PatchedContentManager.CreateFrom(current);
+
+            return PatchedContentManager.CreateFrom(current);
         }
 
         private static void LogPostfixOnce(string methodName)

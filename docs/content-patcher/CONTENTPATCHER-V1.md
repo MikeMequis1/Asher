@@ -7,6 +7,11 @@ Status snapshot: **implemented and runtime-validated on Windows/XNA for `Texture
 including the consolidated post-merge HEAD `b1dfc2b`. Not
 validated on Linux/FNA. Other asset types are not supported.
 
+**v2 status (2026-12-11):** v1 remains Texture2D-only and is unchanged; Song and Effect stay outside
+the v1 path. The v2 contract, loader set (Texture2D/Song/Effect), asset inventory and compatibility
+matrix are in `docs/content-patcher/CONTENTPATCHER-V2.md`. v2 is opt-in through
+`<game>/Asher/patches/content-v2.json`; without that file v1 runs exactly as described here.
+
 ## 1. Purpose
 
 Replace game content at runtime from `<game>/Asher/patches/content.json` + `assets/`, without
@@ -260,4 +265,7 @@ Common failure causes: missing file/path escape (falls back with warning), no re
 
 Code: `Patches/Asher.Patching.ContentPatcher/` (`ContentPatcherPatch`, `PatchedContentManager`,
 `ReplacementSession`, `ReplacementCache`, `ReplacementOwnership`, `ContentPatchRegistry`,
-`ContentAssetLoader`), tests in `Asher.Services.Tests/`.
+`ContentAssetLoader`), tests in `Asher.Services.Tests/`. The v2 contract is
+`docs/content-patcher/CONTENTPATCHER-V2.md`; Song/Effect PoCs live under
+`Patches/Asher.Patching.ContentPatcher.{SongPoc,EffectPoc}*` and are not part of the payload.
+

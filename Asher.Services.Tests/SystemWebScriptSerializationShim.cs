@@ -13,6 +13,9 @@ namespace System.Web.Script.Serialization
             PropertyNameCaseInsensitive = true
         };
 
+        public int MaxJsonLength { get; set; } = int.MaxValue;
+
         public T? Deserialize<T>(string input) => JsonSerializer.Deserialize<T>(input, Options);
     }
 }
+

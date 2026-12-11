@@ -49,9 +49,10 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 ## Deferred / out of scope
 
 - Install wizard stepper chrome; desktop shortcut creation after install.
-- Content Patcher: only `Texture2D` replacements are supported; other asset types fall back to the
-  original content. Windows/XNA runtime validated for a `Texture2D` replacement (see
-  `docs/content-patcher/CONTENTPATCHER-V1.md`); FNA/Linux and other asset types remain unvalidated.
+- Content Patcher: v1 (`content.json`) replaces `Texture2D` only. v2 (`content-v2.json`, opt-in) adds
+  `Song` and `Effect` with documented limitations. Windows/XNA runtime-validated;
+  `docs/content-patcher/CONTENTPATCHER-V2.md` is the v2 contract and compatibility matrix. FNA/Linux,
+  `SpriteFont`, `Video` and the `data/` formats remain unimplemented.
 - Linux: external Steam/desktop launch, in-app updater, `.deb`; `mono_thread_attach` timing fix.
 
 ## Canonical locations
@@ -63,6 +64,8 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 | User & project documentation | website — https://mikesstash.com.br/asher/ |
 | Platform contracts, Linux layout/build/packaging | `docs/Cross-Platform-Architecture.md` |
 | ContentPatcher v1 status, architecture, limitations | `docs/content-patcher/CONTENTPATCHER-V1.md` |
+| ContentPatcher v2 contract, asset inventory, observability | `docs/content-patcher/CONTENTPATCHER-V2.md` |
+| ContentPatcher v2 runtime isolation/authorization plan | `docs/content-patcher/RUNTIME-ISOLATION.md` |
 | Discord Rich Presence: architecture, investigation, settings, limitations | `docs/Rich-Presence.md` |
 | Fullscreen shortcut editing, validation policy, runtime path | `docs/Fullscreen-Shortcut.md` |
 | Session state provider architecture, model, hook, limitations | `docs/Session-State-Provider.md` |
