@@ -49,6 +49,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Audio\Music.cs" />
     <Compile Include="Logging\AsherLog.cs" />
     <Compile Include="Logging\IAsherLogger.cs" />
     <Compile Include="Patching\AsherModAttribute.cs" />
