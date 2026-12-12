@@ -67,6 +67,8 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 | ContentPatcher v2 contract, asset inventory, observability | `docs/content-patcher/CONTENTPATCHER-V2.md` |
 | ContentPatcher v2 runtime isolation/authorization plan | `docs/content-patcher/RUNTIME-ISOLATION.md` |
 | Audio replacement (config, SDK API, FAudio distribution) | `docs/Audio-Replacement.md` |
+| Opt-in module installation, lifecycle, payload resolution | `docs/Patch-Manager-Opt-In-Modules.md` |
+| Why audio/Content Patcher look the way they do (investigation history) | `docs/Technical-History.md` |
 | Licensing, third-party notices, non-affiliation | `docs/Licensing.md` |
 | Discord Rich Presence: architecture, investigation, settings, limitations | `docs/Rich-Presence.md` |
 | Fullscreen shortcut editing, validation policy, runtime path | `docs/Fullscreen-Shortcut.md` |

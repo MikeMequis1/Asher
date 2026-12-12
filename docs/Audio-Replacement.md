@@ -5,6 +5,8 @@
 *Validation scope*). Earlier runtime work also ran on Windows 7 SP1 x86; the per-cue and in-game
 evidence for the other 19 cues is static/automated only.
 
+> How this was built, including the abandoned XACT-bank (.xsb2/.xwb2) approach, is recorded in [Technical history and decisions](Technical-History.md#audio-replacement).
+
 The audio module replaces configured Dust music cues with PCM16 WAV assets while the game keeps
 running. Unconfigured cues, `silent`, unknown cues and every failure path stay on the original XACT
 implementation.

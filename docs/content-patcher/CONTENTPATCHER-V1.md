@@ -116,9 +116,16 @@ second object.
 }
 ```
 
-`Enabled` is per entry, **not** a module toggle. Disabling entries empties the registry but keeps the
-module/hooks active. There is no supported global module switch yet; removing the DLL is the only
-disable path.
+`Enabled` is per entry. The **module** itself is enabled or disabled by the Patch Manager, which
+moves the DLL between `Mods/` and `Mods/disabled/`; disabling entries empties the registry but keeps
+the module/hooks active for the rest of the session.
+
+### Installation
+
+The module is **opt-in** and is not part of a standard installation. Install it from the Patch
+Manager's *Available modules* list; the DLL is copied to `Asher/Mods/disabled/` and then enabled with
+the module toggle. The manager never overwrites an existing DLL. Full lifecycle:
+[Opt-in modules](../Patch-Manager-Opt-In-Modules.md).
 
 ### Manager editing
 
@@ -268,4 +275,7 @@ Code: `Patches/Asher.Patching.ContentPatcher/` (`ContentPatcherPatch`, `PatchedC
 `ContentAssetLoader`), tests in `Tests/Unit/Asher.Services.Tests/`. The v2 contract is
 `docs/content-patcher/CONTENTPATCHER-V2.md`; Song/Effect PoCs live under
 `Patches/Asher.Patching.ContentPatcher.{SongPoc,EffectPoc}*` and are not part of the payload.
+
+How the design was reached, the decisions behind the 13-manager wrapping and the module deployment
+gap are recorded in [Technical history and decisions](../Technical-History.md#content-patcher).
 

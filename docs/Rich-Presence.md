@@ -4,6 +4,13 @@ Status: implemented and validated in the isolated GOG staging. Windows-only adap
 provider stays independent of Discord. The live merge with an auto-detected `DustAET.exe` remains
 unproven; see the approval note below.
 
+## Installation
+
+The module ships in the manager payload as an **opt-in** module: a standard installation does not
+deploy it. Open **Patch Manager → Available modules** and choose **Install module**; the DLL is
+copied to `Asher/Mods/disabled/` and must then be enabled with the module toggle. Existing files are
+never overwritten. See [Opt-in modules](Patch-Manager-Opt-In-Modules.md) for the full lifecycle.
+
 ## Architecture
 
 ```
