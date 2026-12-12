@@ -6,6 +6,56 @@ import { classifyError } from './errors.js';
 /**
  * Registered Dust installations: list, scan, manual add, remove and active selection.
  */
+function stagingFixtures() {
+  const states = ['ready', 'outdated', 'incomplete', 'corrupted', 'failed', 'running', 'creating'];
+  const fixtures = [
+    {
+      id: 'fixture-not-created',
+      displayName: 'Dust GOG (no staging)',
+      path: 'C:\\\\Fixtures\\\\Dust GOG (no staging)',
+      distribution: 'GOG',
+      availability: 'valid',
+      asherInstalled: true,
+      isActive: false,
+      staging: null
+    },
+    {
+      id: 'fixture-steam',
+      displayName: 'Dust Steam',
+      path: 'C:\\\\Fixtures\\\\Dust Steam',
+      distribution: 'Steam',
+      availability: 'valid',
+      asherInstalled: true,
+      isActive: false,
+      staging: null
+    }
+  ];
+
+  for (const state of states) {
+    fixtures.push({
+      id: 'fixture-' + state,
+      displayName: 'Dust GOG (' + state + ')',
+      path: 'C:\\\\Fixtures\\\\Dust GOG (' + state + ')',
+      distribution: 'GOG',
+      availability: 'valid',
+      asherInstalled: true,
+      isActive: false,
+      staging: {
+        id: 'fixture-stg-' + state,
+        sourceInstallationId: 'fixture-' + state,
+        status: state,
+        fileCount: 897,
+        byteCount: 1445189652,
+        executionEnabled: false,
+        canLaunch: false,
+        lastError: state === 'failed' ? 'Simulated copy failure.' : ''
+      }
+    });
+  }
+
+  return fixtures;
+}
+
 export class InstallationsController {
   /** @type {InstallationsState} */
   #state = 'idle';
@@ -13,6 +63,7 @@ export class InstallationsController {
   #installations = [];
   /** @type {string | null} */
   #errorMessage = null;
+  #fixtures = false;
 
   /** @param {ApplicationClient} client */
   constructor(client) {
@@ -53,14 +104,97 @@ export class InstallationsController {
     this.#errorMessage = null;
     this.#setState('loading');
 
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('stagingFixtures')) {
+      this.#fixtures = true;
+      this.#installations = stagingFixtures();
+      this.#setState('idle');
+      return;
+    }
+
     try {
       const { result } = await this.client.invoke('listInstallations');
-      this.#installations = Array.isArray(result) ? result : [];
+      const list = Array.isArray(result) ? result : [];
+      const profiles = await this.#loadStagingProfiles();
+      for (const installation of list) {
+        installation.staging = profiles.find(
+          (profile) => profile?.sourceInstallationId === installation.id
+        ) ?? null;
+      }
+      this.#installations = list;
       this.#setState('idle');
     } catch (err) {
       this.#errorMessage = classifyError(err).message;
       this.#setState('error');
     }
+  }
+
+  async #loadStagingProfiles() {
+    try {
+      const { result } = await this.client.invoke('listStagingProfiles');
+      return Array.isArray(result) ? result : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * @param {string} installationId
+   * @param {string} [stagingRoot]
+   */
+  async createStaging(installationId, stagingRoot) {
+    if (this.#fixtures) return false;
+    return this.#run(
+      () => this.client.invoke('createStaging', { installationId, stagingRoot }, { allowFailure: true }),
+      () => {}
+    );
+  }
+
+  /** @param {string} stagingId */
+  async validateStaging(stagingId, full = true) {
+    if (this.#fixtures) return false;
+    return this.#run(
+      () => this.client.invoke('validateStaging', { stagingId, full }, { allowFailure: true }),
+      () => {}
+    );
+  }
+
+  /** @param {string} stagingId */
+  async openStagingFolder(stagingId) {
+    if (this.#fixtures) return { success: false, errorMessage: 'fixture mode' };
+    try {
+      return await window.asher.openStagingFolder(stagingId);
+    } catch (err) {
+      return { success: false, errorMessage: String(err?.message ?? err) };
+    }
+  }
+
+  /** @param {string} stagingId */
+  async refreshStaging(stagingId) {
+    if (this.#fixtures) return false;
+    return this.#run(
+      () => this.client.invoke('refreshStaging', { stagingId }, { allowFailure: true }),
+      () => {}
+    );
+  }
+
+  /** @param {string} stagingId */
+  async removeStaging(stagingId) {
+    if (this.#fixtures) return false;
+    return this.#run(
+      () => this.client.invoke('removeStaging', { stagingId, confirmed: true, preserveSaves: true }, { allowFailure: true }),
+      () => {}
+    );
+  }
+
+  /**
+   * @param {string} stagingId
+   */
+  async rebuildStaging(stagingId) {
+    if (this.#fixtures) return false;
+    return this.#run(
+      () => this.client.invoke('rebuildStaging', { stagingId }, { allowFailure: true }),
+      () => {}
+    );
   }
 
   async scan() {
@@ -137,3 +271,6 @@ export class InstallationsController {
     }
   }
 }
+
+
+

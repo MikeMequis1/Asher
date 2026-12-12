@@ -41,6 +41,14 @@ namespace Asher.Host.Jsonl
             public const string IsGameInstalled = "isGameInstalled";
             public const string HasRestorableBackup = "hasRestorableBackup";
             public const string GetInstallState = "getInstallState";
+            public const string GetStagingProfiles = "listStagingProfiles";
+            public const string CanCreateStaging = "canCreateStaging";
+            public const string CreateStaging = "createStaging";
+            public const string ValidateStaging = "validateStaging";
+            public const string RebuildStaging = "rebuildStaging";
+            public const string RefreshStaging = "refreshStaging";
+            public const string RemoveStaging = "removeStaging";
+            public const string ResolveStagingFolder = "resolveStagingFolder";
             public const string GetMods = "getMods";
             public const string SetModEnabled = "setModEnabled";
             public const string GetContentReplacements = "getContentReplacements";

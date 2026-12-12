@@ -4,6 +4,8 @@ using Asher.Core.Shortcuts;
 using Asher.Services;
 using Asher.Services.Application.Contracts;
 using Asher.Services.Hosting;
+using Asher.Services.Implementations;
+using Asher.Services.Staging;
 
 namespace Asher.Services.Application
 {
@@ -28,6 +30,9 @@ namespace Asher.Services.Application
             var next = ApplicationContractMapper.ToCore(settings);
             next.Installations = current.Installations;
             next.ActiveInstallationId = current.ActiveInstallationId;
+            // Staging profiles are owned by the staging service, not by this settings DTO.
+            // Dropping them here orphans the on-disk copies and loses the registration.
+            next.StagingProfiles = current.StagingProfiles;
 
             var shortcut = ShortcutPolicy.Validate(next.FullscreenShortcut);
             if (!shortcut.IsValid)
@@ -50,7 +55,9 @@ namespace Asher.Services.Application
             // mirror only, so a stale renderer draft can never re-activate or re-add an entry.
             next.GameFolderPath = current.GameFolderPath;
 
-            _services.Settings.Save(next);
+            _services.Settings.Save(
+                next,
+                writeGameplayConfig: GameplayConfigWriter.HasGameplayChanges(current, next));
         }
 
         public ShortcutValidationDto ValidateFullscreenShortcut(string shortcut)
@@ -99,6 +106,36 @@ namespace Asher.Services.Application
 
         public OperationResult SetActiveInstallation(string installationId) =>
             _services.Installations.SetActiveInstallation(installationId);
+
+        public IReadOnlyList<StagingProfileDto> GetStagingProfiles(string? installationId = null) =>
+            _services.Staging.GetProfiles(installationId)
+                .Select(ApplicationContractMapper.ToDto)
+                .ToList();
+
+        public StagingEligibilityDto CanCreateStaging(string installationId) =>
+            ApplicationContractMapper.ToDto(_services.Staging.CanCreate(installationId));
+
+        public StagingProfileDto CreateStaging(string installationId, string? stagingRoot = null) =>
+            ApplicationContractMapper.ToDto(_services.Staging.Create(installationId, stagingRoot));
+
+        public StagingProfileDto RebuildStaging(string stagingId) =>
+            ApplicationContractMapper.ToDto(_services.Staging.Rebuild(stagingId));
+
+        public StagingValidationDto ValidateStaging(string stagingId, bool full = false) =>
+            ApplicationContractMapper.ToDto(_services.Staging.Validate(stagingId, full));
+
+        public StagingFolderDto ResolveStagingFolder(string stagingId)
+        {
+            string path;
+            var result = _services.Staging.ResolveFolder(stagingId, out path);
+            return ApplicationContractMapper.ToDto(result.Success, path, result.ErrorMessage ?? string.Empty);
+        }
+
+        public StagingValidationDto RefreshStaging(string stagingId) =>
+            ApplicationContractMapper.ToDto(_services.Staging.Refresh(stagingId));
+
+        public OperationResult RemoveStaging(string stagingId, bool confirmed, bool preserveSaves) =>
+            _services.Staging.Remove(stagingId, confirmed, preserveSaves);
 
         private GameInstallationInfo? GetActiveInstallation() =>
             _services.Installations.GetActiveInstallation();

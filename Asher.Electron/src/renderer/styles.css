@@ -1344,6 +1344,55 @@ button.danger {
   }
 }
 
+/* Staging (per GOG installation). Text + status attribute, never color alone. */
+.installation-item {
+  flex-wrap: wrap;
+}
+
+.installation-staging {
+  flex-basis: 100%;
+  border-top: 1px solid var(--border);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.installation-staging-title {
+  font-weight: 600;
+}
+
+.installation-staging-status {
+  color: var(--text-muted);
+}
+
+.installation-staging-status[data-status='ready'] {
+  color: var(--success-text);
+}
+
+.installation-staging-status[data-status='outdated'] {
+  color: var(--warning-text, #8a6d00);
+}
+
+.installation-staging-status[data-status='corrupted'],
+.installation-staging-status[data-status='failed'],
+.installation-staging-status[data-status='incomplete'] {
+  color: var(--danger-text, #b42318);
+}
+
+.installation-staging-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.installation-staging-error {
+  color: var(--danger-text, #b42318);
+  font-size: 0.85rem;
+  word-break: break-word;
+}
 /* Audio Manager */
 .audio-overview-grid {
   display: grid;

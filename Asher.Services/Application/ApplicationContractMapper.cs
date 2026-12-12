@@ -71,6 +71,57 @@ namespace Asher.Services.Application
             RichPresenceShowTimer = dto.RichPresenceShowTimer
         };
 
+        public static StagingProfileDto ToDto(StagingProfile profile) => new()
+        {
+            Id = profile.Id,
+            SourceInstallationId = profile.SourceInstallationId,
+            SourcePath = profile.SourcePath,
+            SourceDistribution = profile.SourceDistribution,
+            RootPath = profile.RootPath,
+            WorkingCopyPath = profile.WorkingCopyPath,
+            SavesPath = profile.SavesPath,
+            Status = profile.Status,
+            SourceFingerprint = profile.SourceFingerprint,
+            FileCount = profile.FileCount,
+            ByteCount = profile.ByteCount,
+            CreatedAtUtc = profile.CreatedAtUtc,
+            LastValidatedAtUtc = profile.LastValidatedAtUtc,
+            LastError = profile.LastError,
+            ExecutionEnabled = false,
+            CanLaunch = false,
+            IsActive = profile.IsActive
+        };
+
+        public static StagingEligibilityDto ToDto(StagingEligibility eligibility) => new()
+        {
+            CanCreate = eligibility.CanCreate,
+            ReasonCode = eligibility.ReasonCode,
+            Reason = eligibility.Reason
+        };
+
+        public static StagingValidationDto ToDto(StagingValidation validation) => new()
+        {
+            StagingId = validation.StagingId,
+            Status = validation.Status,
+            SourceChanged = validation.SourceChanged,
+            CopyIntact = validation.CopyIntact,
+            Message = validation.Message,
+            Diagnosis = validation.Diagnosis,
+            CheckedAtUtc = validation.CheckedAtUtc,
+            ExecutionEnabled = false,
+            FullValidation = validation.FullValidation,
+            DurationMs = validation.DurationMs,
+            FilesChecked = validation.FilesChecked,
+            BytesChecked = validation.BytesChecked
+        };
+
+        public static StagingFolderDto ToDto(bool success, string path, string error) => new()
+        {
+            Success = success,
+            Path = path ?? string.Empty,
+            ErrorMessage = error ?? string.Empty
+        };
+
         public static GameFolderDto ToDto(GameFolderInfo info) => new()
         {
             Path = info.Path ?? string.Empty,
@@ -138,3 +189,6 @@ namespace Asher.Services.Application
             string.IsNullOrEmpty(value) ? value : char.ToLowerInvariant(value[0]) + value[1..];
     }
 }
+
+
+

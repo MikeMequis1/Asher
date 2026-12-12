@@ -372,6 +372,150 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.GetStagingProfiles:
+                {
+                    string? installationId = null;
+                    if (request.Params.ValueKind == JsonValueKind.Object
+                        && request.Params.TryGetProperty("installationId", out var installationElement))
+                    {
+                        installationId = installationElement.GetString();
+                    }
+
+                    await WriteResponseAsync(request.RequestId, true, _application.GetStagingProfiles(installationId), null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.CanCreateStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var canCreateId)
+                        || string.IsNullOrWhiteSpace(canCreateId.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "canCreateStaging requires params.installationId.");
+                        return;
+                    }
+
+                    await WriteResponseAsync(
+                        request.RequestId,
+                        true,
+                        _application.CanCreateStaging(canCreateId.GetString()!),
+                        null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.CreateStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var createId)
+                        || string.IsNullOrWhiteSpace(createId.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "createStaging requires params.installationId.");
+                        return;
+                    }
+
+                    string? stagingRoot = null;
+                    if (request.Params.TryGetProperty("stagingRoot", out var rootElement))
+                    {
+                        stagingRoot = rootElement.GetString();
+                    }
+
+                    var profile = _application.CreateStaging(createId.GetString()!, stagingRoot);
+                    await WriteResponseAsync(request.RequestId, true, profile, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.ValidateStaging:
+                case JsonlProtocol.Methods.RefreshStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var stagingIdElement)
+                        || string.IsNullOrWhiteSpace(stagingIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "stagingId is required.");
+                        return;
+                    }
+
+                    var id = stagingIdElement.GetString()!;
+                    var result = request.Method == JsonlProtocol.Methods.RefreshStaging
+                        ? _application.RefreshStaging(id)
+                        : _application.ValidateStaging(
+                            id,
+                            request.Params.TryGetProperty("full", out var fullElement)
+                            && fullElement.ValueKind == JsonValueKind.True);
+                    await WriteResponseAsync(request.RequestId, true, result, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RebuildStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var rebuildIdElement)
+                        || string.IsNullOrWhiteSpace(rebuildIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "rebuildStaging requires params.stagingId.");
+                        return;
+                    }
+
+                    var rebuilt = _application.RebuildStaging(rebuildIdElement.GetString()!);
+                    await WriteResponseAsync(request.RequestId, true, rebuilt, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.ResolveStagingFolder:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var folderIdElement)
+                        || string.IsNullOrWhiteSpace(folderIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "resolveStagingFolder requires params.stagingId.");
+                        return;
+                    }
+
+                    var folder = _application.ResolveStagingFolder(folderIdElement.GetString()!);
+                    if (!folder.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                        {
+                            Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                            Message = folder.ErrorMessage
+                        });
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, true, folder, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var removeIdElement)
+                        || string.IsNullOrWhiteSpace(removeIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "removeStaging requires params.stagingId.");
+                        return;
+                    }
+
+                    var confirmed = request.Params.TryGetProperty("confirmed", out var confirmedElement)
+                                    && confirmedElement.ValueKind == JsonValueKind.True;
+                    var preserveSaves = request.Params.TryGetProperty("preserveSaves", out var preserveElement)
+                                        && preserveElement.ValueKind == JsonValueKind.True;
+
+                    var removal = _application.RemoveStaging(removeIdElement.GetString()!, confirmed, preserveSaves);
+                    if (removal.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { removed = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = removal.ErrorMessage ?? "Staging could not be removed."
+                    });
+                    return;
+                }
+
                 case JsonlProtocol.Methods.GetMods:
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {

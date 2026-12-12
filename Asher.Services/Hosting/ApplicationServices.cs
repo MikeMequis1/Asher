@@ -2,6 +2,7 @@ using Asher.Services.Implementations;
 using Asher.Services.Installations;
 using Asher.Services.Interfaces;
 using Asher.Services.Platform;
+using Asher.Services.Staging;
 
 namespace Asher.Services.Hosting
 {
@@ -20,6 +21,7 @@ namespace Asher.Services.Hosting
         public IPatchManagerService Patches { get; }
         public IContentPatcherService ContentPatcher { get; }
         public IAudioReplacementService Audio { get; }
+        public IStagingService Staging { get; }
         public PlatformServices Platform { get; }
 
         private ApplicationServices(
@@ -32,6 +34,7 @@ namespace Asher.Services.Hosting
             IPatchManagerService patches,
             IContentPatcherService contentPatcher,
             IAudioReplacementService audio,
+            IStagingService staging,
             PlatformServices platform)
         {
             Settings = settings;
@@ -43,6 +46,7 @@ namespace Asher.Services.Hosting
             Patches = patches;
             ContentPatcher = contentPatcher;
             Audio = audio;
+            Staging = staging;
             Platform = platform;
         }
 
@@ -71,6 +75,7 @@ namespace Asher.Services.Hosting
             var patches = new PatchManagerService(launch);
             var contentPatcher = new ContentPatcherService(launch);
             var audio = new AudioReplacementService(launch);
+            var staging = new StagingService(settings, platform.Info);
 
             return new ApplicationServices(
                 settings,
@@ -82,6 +87,7 @@ namespace Asher.Services.Hosting
                 patches,
                 contentPatcher,
                 audio,
+                staging,
                 platform);
         }
     }

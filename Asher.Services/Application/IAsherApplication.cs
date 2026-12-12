@@ -30,6 +30,15 @@ namespace Asher.Services.Application
         string DescribeInstallState(string? gameFolderPath = null);
         InstallStateDto GetInstallState(string? gameFolderPath = null);
 
+        IReadOnlyList<StagingProfileDto> GetStagingProfiles(string? installationId = null);
+        StagingEligibilityDto CanCreateStaging(string installationId);
+        StagingProfileDto CreateStaging(string installationId, string? stagingRoot = null);
+        StagingProfileDto RebuildStaging(string stagingId);
+        StagingValidationDto ValidateStaging(string stagingId, bool full = false);
+        StagingFolderDto ResolveStagingFolder(string stagingId);
+        StagingValidationDto RefreshStaging(string stagingId);
+        OperationResult RemoveStaging(string stagingId, bool confirmed, bool preserveSaves);
+
         Task<IReadOnlyList<ManagedModDto>> GetModsAsync(CancellationToken cancellationToken = default);
         Task<OperationResult> SetModEnabledAsync(
             string modFileName,

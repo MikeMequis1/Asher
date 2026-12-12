@@ -21,6 +21,27 @@ namespace Asher.Services.Implementations
                 ConfigFolderName,
                 ConfigFileName);
 
+        /// <summary>
+        /// True only when a field consumed by the gameplay mods changed. Pure UI preferences
+        /// (language, theme) must not rewrite the active installation gameplay config.
+        /// </summary>
+        public static bool HasGameplayChanges(AsherSettings before, AsherSettings after)
+        {
+            if (before == null || after == null) return false;
+            return before.GameLanguageEnabled != after.GameLanguageEnabled
+                || !string.Equals(before.GameLanguage, after.GameLanguage, StringComparison.Ordinal)
+                || before.FullscreenShortcutEnabled != after.FullscreenShortcutEnabled
+                || !string.Equals(before.FullscreenShortcut, after.FullscreenShortcut, StringComparison.Ordinal)
+                || before.RichPresenceEnabled != after.RichPresenceEnabled
+                || !string.Equals(before.RichPresencePreset, after.RichPresencePreset, StringComparison.Ordinal)
+                || before.RichPresenceShowRegion != after.RichPresenceShowRegion
+                || before.RichPresenceShowLevel != after.RichPresenceShowLevel
+                || before.RichPresenceShowProgress != after.RichPresenceShowProgress
+                || before.RichPresenceShowGold != after.RichPresenceShowGold
+                || before.RichPresenceShowQuests != after.RichPresenceShowQuests
+                || before.RichPresenceShowTimer != after.RichPresenceShowTimer;
+        }
+
         public static void Write(string gameFolderPath, AsherSettings settings)
         {
             if (string.IsNullOrWhiteSpace(gameFolderPath) || !Directory.Exists(gameFolderPath))
@@ -78,3 +99,4 @@ namespace Asher.Services.Implementations
         }
     }
 }
+

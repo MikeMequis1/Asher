@@ -11,6 +11,7 @@ on:
       - 'Asher.Core/**'
       - 'Asher.SDK/**'
       - 'Asher.Runtime/**'
+      - 'Asher.Runtime.Staging/**'
       - 'Patches/Asher.Patching.Audio/**'
       - 'Patches/Asher.Patching.ContentPatcher/**'
       - 'Patches/Asher.Patching.SessionState/**'
@@ -27,6 +28,7 @@ on:
       - 'Asher.Core/**'
       - 'Asher.SDK/**'
       - 'Asher.Runtime/**'
+      - 'Asher.Runtime.Staging/**'
       - 'Patches/Asher.Patching.Audio/**'
       - 'Asher.sln'
       - 'global.json'
@@ -76,6 +78,9 @@ jobs:
 
       - name: Services tests
         run: dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      - name: Staging runtime tests
+        run: dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Release --logger "console;verbosity=normal"
 
       - name: Audio module tests (net472 x86)
         run: dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Release --logger "console;verbosity=normal"

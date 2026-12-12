@@ -1,4 +1,4 @@
-﻿using Asher.Core.Installations;
+using Asher.Core.Installations;
 using Asher.Core.Models;
 using Asher.Core.Platform;
 using Asher.Core.Shortcuts;
@@ -19,6 +19,9 @@ namespace Asher.Core
 
         public string GameFolderPath { get; set; } = string.Empty;
         public List<GameInstallation> Installations { get; set; } = new();
+
+        /// <summary>Persistent staging profiles derived from GOG installations.</summary>
+        public List<StagingProfile> StagingProfiles { get; set; } = new();
         public string ActiveInstallationId { get; set; } = string.Empty;
         public bool IsInstalled { get; set; }
         public DateTime? InstallationDate { get; set; }
@@ -177,3 +180,4 @@ namespace Asher.Core
         }
     }
 }
+

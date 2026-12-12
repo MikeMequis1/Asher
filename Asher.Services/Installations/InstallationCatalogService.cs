@@ -47,7 +47,7 @@ namespace Asher.Services.Installations
             var settings = _settings.Load();
             var changed = Reconcile(settings);
             if (changed)
-                _settings.Save(settings);
+                _settings.Save(settings, writeGameplayConfig: false);
 
             return settings.Installations.Select(installation => CreateInfo(settings, installation)).ToList();
         }
@@ -78,7 +78,7 @@ namespace Asher.Services.Installations
             InstallationCatalog.Normalize(settings);
             var stateChanged = Reconcile(settings);
             if (changed || stateChanged)
-                _settings.Save(settings);
+                _settings.Save(settings, writeGameplayConfig: false);
 
             return settings.Installations.Select(installation => CreateInfo(settings, installation)).ToList();
         }
@@ -274,3 +274,4 @@ namespace Asher.Services.Installations
             };
     }
 }
+

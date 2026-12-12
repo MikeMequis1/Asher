@@ -231,6 +231,28 @@ ipcMain.handle('host:start', async () => {
   }
 });
 
+ipcMain.handle('staging:open-folder', async (_event, stagingId) => {
+  const client = hostManager.client;
+  if (!client || hostManager.status !== 'ready') {
+    return { success: false, errorMessage: 'Asher.Host is not ready.' };
+  }
+  if (typeof stagingId !== 'string' || stagingId.trim().length === 0) {
+    return { success: false, errorMessage: 'A staging profile id is required.' };
+  }
+  try {
+    const resolved = await client.request('resolveStagingFolder', { stagingId });
+    if (!resolved?.success) {
+      return { success: false, errorMessage: resolved?.errorMessage ?? 'Staging folder is not available.' };
+    }
+    const openError = await shell.openPath(resolved.path);
+    return openError
+      ? { success: false, errorMessage: openError }
+      : { success: true, path: resolved.path };
+  } catch (err) {
+    return { success: false, errorMessage: String(err?.message ?? err) };
+  }
+});
+
 ipcMain.handle('dialog:pick-folder', async () => {
   const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
     title: 'Select Dust: An Elysian Tail installation folder',

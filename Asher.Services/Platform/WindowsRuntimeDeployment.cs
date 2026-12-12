@@ -9,6 +9,7 @@ namespace Asher.Services.Platform
         public override IReadOnlyList<string> RequiredRuntimeFiles { get; } = new[]
         {
             "Asher.Runtime.dll",
+            "Asher.Runtime.Staging.dll",
             "Asher.SDK.dll",
             "0Harmony.dll",
             // MIT notice for 0Harmony and the MonoMod/Cecil code merged into it.

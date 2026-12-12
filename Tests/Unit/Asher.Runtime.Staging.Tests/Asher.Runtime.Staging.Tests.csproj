@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <Platforms>AnyCPU;x86</Platforms>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Framework-agnostic staging core, linked so the net8 runner covers the same code that
+         ships in the net472 module without building a net472 test host. -->
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingOptions.cs" Link="Linked\StagingOptions.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingPaths.cs" Link="Linked\StagingPaths.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingLayout.cs" Link="Linked\StagingLayout.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\SessionManifest.cs" Link="Linked\SessionManifest.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingContracts.cs" Link="Linked\StagingContracts.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\SeedService.cs" Link="Linked\SeedService.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\WriteGuardPolicy.cs" Link="Linked\WriteGuardPolicy.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\CurrentDirectoryScope.cs" Link="Linked\CurrentDirectoryScope.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\SessionManager.cs" Link="Linked\SessionManager.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingRunner.cs" Link="Linked\StagingRunner.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\WorkingCopyTypes.cs" Link="Linked\WorkingCopyTypes.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\WorkingCopyBuilder.cs" Link="Linked\WorkingCopyBuilder.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingGameHost.cs" Link="Linked\StagingGameHost.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingLaunchCoordinator.cs" Link="Linked\StagingLaunchCoordinator.cs" />
+  </ItemGroup>
+
+</Project>

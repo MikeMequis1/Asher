@@ -1,6 +1,7 @@
 ﻿using Asher.Runtime;
 using Asher.Runtime.Bootstrap;
 using Asher.Runtime.Core;
+using Asher.Runtime.Staging;
 using Asher.SDK.Logging;
 using System.Reflection;
 using System.Text;
@@ -30,6 +31,15 @@ namespace Asher.Launcher
             try
             {
                 ValidateInstallation(baseDir);
+
+                // Staging is an explicit opt-in (Asher/staging.cfg). When disabled this call
+                // returns false before touching any path, so the normal flow is unchanged.
+                StagingLaunchResult stagingResult;
+                if (Asher.Runtime.Staging.StagingLauncher.TryRun(baseDir, args, new StagingGameEntryPoint(), out stagingResult))
+                {
+                    ReportStagingResult(stagingResult, args);
+                    return;
+                }
 
                 // Caminhos da estrutura Asher/
                 var modsPath = Path.Combine(asherDir, ModsFolderName);
@@ -78,6 +88,66 @@ namespace Asher.Launcher
             catch (Exception ex)
             {
                 HandleFatalError(ex);
+            }
+        }
+
+        /// <summary>
+        /// Reports a staging preparation result. The experimental flow never starts the game, so
+        /// the message says that explicitly.
+        /// </summary>
+        private static void ReportStagingResult(StagingLaunchResult result, string[] args)
+        {
+            var prepared = result.Status == StagingLaunchStatus.Prepared
+                           || result.Status == StagingLaunchStatus.Completed;
+            var run = result.Run;
+            var builder = new StringBuilder();
+            builder.AppendLine("Asher Staging Runtime (experimental)");
+            builder.AppendLine();
+            builder.AppendLine("Resultado: " + result.Status);
+            builder.AppendLine(result.Message);
+
+            if (run != null && run.Layout != null)
+            {
+                builder.AppendLine();
+                builder.AppendLine("Sessão: " + run.Layout.SessionId);
+                builder.AppendLine("Working copy: " + run.Layout.GameCopyPath);
+                builder.AppendLine("Saves de staging: " + run.Layout.SavesPath);
+                builder.AppendLine("Manifesto: " + run.Layout.ManifestPath);
+            }
+
+            if (result.Status == StagingLaunchStatus.Prepared)
+            {
+                builder.AppendLine();
+                builder.AppendLine("A execução do jogo NÃO está habilitada nesta versão experimental.");
+            }
+
+            var message = builder.ToString();
+            try
+            {
+                Console.Error.WriteLine(message);
+            }
+            catch
+            {
+            }
+
+            var noUi = Environment.GetEnvironmentVariable("ASHER_STAGING_NO_UI") == "1"
+                       || Array.IndexOf(args ?? new string[0], "--staging-no-ui") >= 0;
+            if (noUi || !Environment.UserInteractive)
+            {
+                return;
+            }
+
+            try
+            {
+                MessageBox.Show(
+                    message,
+                    "Asher Staging Runtime",
+                    MessageBoxButtons.OK,
+                    prepared ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            catch
+            {
+                // Last-resort path already wrote to stderr.
             }
         }
 

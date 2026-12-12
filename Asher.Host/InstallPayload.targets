@@ -7,6 +7,7 @@
       <_InstallPayloadModsDir>$([System.IO.Path]::Combine('$(_InstallPayloadDir)', 'DefaultMods'))</_InstallPayloadModsDir>
       <_LauncherOut>$(_RepoRoot)Asher.Launcher\bin\x86\$(Configuration)\net472\</_LauncherOut>
       <_RuntimeOut>$(_RepoRoot)Asher.Runtime\bin\x86\$(Configuration)\</_RuntimeOut>
+      <_StagingOut>$(_RepoRoot)Asher.Runtime.Staging\bin\x86\$(Configuration)\net472\</_StagingOut>
       <_SdkOut>$(_RepoRoot)Asher.SDK\bin\x86\$(Configuration)\</_SdkOut>
       <_HarmonyDll>$(_RepoRoot)packages\Lib.Harmony.2.4.2\lib\net472\0Harmony.dll</_HarmonyDll>
       <_DistributionOut>$(_RepoRoot)Distribution\</_DistributionOut>
@@ -27,6 +28,13 @@
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
           Condition="Exists('$(_RuntimeOut)Asher.Runtime.dll')" />
+    <!-- Asher.Launcher references Asher.Runtime.Staging (StagingLauncher.TryRun) at the top of
+         Main, so a payload without it fails in the JIT of Main: FileNotFoundException before any
+         runtime log exists. net472 output only; the net8 build is not loadable by the launcher. -->
+    <Copy SourceFiles="$(_StagingOut)Asher.Runtime.Staging.dll"
+          DestinationFolder="$(_InstallPayloadDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_StagingOut)Asher.Runtime.Staging.dll')" />
     <Copy SourceFiles="$(_SdkOut)Asher.SDK.dll"
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
@@ -50,6 +58,10 @@
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
           Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.dll') AND Exists('$(_DistributionOut)Asher.Runtime.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)Asher.Runtime.Staging.dll"
+          DestinationFolder="$(_InstallPayloadDir)"
+          SkipUnchangedFiles="true"
+          Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.Staging.dll') AND Exists('$(_DistributionOut)Asher.Runtime.Staging.dll')" />
     <Copy SourceFiles="$(_DistributionOut)Asher.SDK.dll"
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
@@ -172,10 +184,14 @@
              Condition="!Exists('$(_InstallPayloadDir)\Asher.Launcher.exe')" />
     <Warning Text="Install payload missing: $(_InstallPayloadDir)\Asher.Runtime.dll. Build Asher.Runtime (x86 $(Configuration))."
              Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.dll')" />
+    <Warning Text="Install payload missing: $(_InstallPayloadDir)\Asher.Runtime.Staging.dll. Build Asher.Runtime.Staging (x86 $(Configuration), net472). The launcher cannot start without it."
+             Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.Staging.dll')" />
     <Warning Text="Install payload missing: $(_InstallPayloadDir)\Asher.SDK.dll. Build Asher.SDK (x86 $(Configuration))."
              Condition="!Exists('$(_InstallPayloadDir)\Asher.SDK.dll')" />
     <Warning Text="Install payload missing: $(_InstallPayloadDir)\0Harmony.dll. Restore NuGet packages (Lib.Harmony.2.4.2 net472)."
              Condition="!Exists('$(_InstallPayloadDir)\0Harmony.dll')" />
+    <Warning Text="Install payload missing: $(_InstallPayloadDir)\THIRD-PARTY-NOTICES.md (MIT notice for 0Harmony/MonoMod/Cecil)."
+             Condition="!Exists('$(_InstallPayloadDir)\THIRD-PARTY-NOTICES.md')" />
     <Warning Text="Install payload has no default mod DLLs in DefaultMods/. Build Asher.Patching.* (x86 $(Configuration)), then rebuild Asher.Host."
              Condition="'@(_StagedModDll)' == ''" />
   </Target>

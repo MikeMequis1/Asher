@@ -47,6 +47,7 @@ const OPTIONAL_MOD_REASONS = new Map([
 const REQUIRED_RUNTIME_FILES = [
   'Asher.Launcher.exe',
   'Asher.Runtime.dll',
+  'Asher.Runtime.Staging.dll',
   'Asher.SDK.dll',
   '0Harmony.dll',
   'THIRD-PARTY-NOTICES.md'

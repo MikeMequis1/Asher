@@ -1755,7 +1755,115 @@ function createInstallationItem(installation) {
   }
 
   item.append(radio, main, actions);
+  item.append(createStagingSection(installation));
   return item;
+}
+
+function createStagingSection(installation) {
+  const profile = installation.staging ?? null;
+  const distribution = String(installation.distribution ?? '').toLowerCase();
+  const section = document.createElement('div');
+  section.className = 'installation-staging';
+
+  const heading = document.createElement('div');
+  heading.className = 'installation-staging-title';
+  heading.textContent = t('settings.staging.title');
+
+  const statusKey = profile?.status || 'notCreated';
+  const status = document.createElement('div');
+  status.className = 'installation-staging-status';
+  status.dataset.status = statusKey;
+  status.textContent = t(`settings.staging.status.${statusKey}`);
+
+  const actions = document.createElement('div');
+  actions.className = 'installation-staging-actions';
+
+  if (!profile) {
+    if (distribution === 'gog' && installation.availability === 'valid') {
+      actions.appendChild(
+        createStagingAction('settings.staging.create', 'secondary', () =>
+          installations.createStaging(installation.id)
+        )
+      );
+    } else {
+      const hint = document.createElement('span');
+      hint.className = 'field-hint';
+      hint.textContent = t('settings.staging.gogOnly');
+      actions.appendChild(hint);
+    }
+  } else {
+    actions.appendChild(
+      createStagingAction('settings.staging.validate', 'secondary', () =>
+        installations.validateStaging(profile.id)
+      )
+    );
+    actions.appendChild(
+      createStagingAction('settings.staging.refresh', 'secondary', () =>
+        installations.refreshStaging(profile.id)
+      )
+    );
+
+    actions.appendChild(
+      createStagingAction('settings.staging.openFolder', 'secondary', async () => {
+        const opened = await installations.openStagingFolder(profile.id);
+        if (!opened?.success) {
+          showActionBanner('error', opened?.errorMessage || t('settings.staging.openFailed'));
+        }
+      })
+    );
+
+    if (['outdated', 'incomplete', 'corrupted', 'failed'].includes(profile.status)) {
+      actions.appendChild(
+        createStagingAction('settings.staging.rebuild', 'secondary', async () => {
+          const name = installation.displayName || installation.path;
+          if (!window.confirm(t('settings.staging.rebuildConfirm', { name }))) return;
+          const rebuilt = await installations.rebuildStaging(profile.id);
+          if (!rebuilt) {
+            showActionBanner('error', installations.errorMessage || t('settings.staging.rebuildFailed'));
+          }
+        })
+      );
+    }
+
+    const remove = createStagingAction('settings.staging.remove', 'danger', async () => {
+      const name = installation.displayName || installation.path;
+      if (!window.confirm(t('settings.staging.removeConfirm', { name }))) return;
+      const removed = await installations.removeStaging(profile.id);
+      if (!removed) {
+        showActionBanner('error', installations.errorMessage || t('settings.staging.removeFailed'));
+      }
+    });
+    remove.disabled = profile.status === 'running';
+    actions.appendChild(remove);
+
+    const run = document.createElement('button');
+    run.type = 'button';
+    run.className = 'secondary';
+    run.textContent = t('settings.staging.execute');
+    run.disabled = true;
+    run.title = t('settings.staging.executeDisabled');
+    actions.appendChild(run);
+
+    if (profile.lastError) {
+      const error = document.createElement('div');
+      error.className = 'installation-staging-error';
+      error.textContent = profile.lastError;
+      section.appendChild(error);
+    }
+  }
+
+  section.append(heading, status, actions);
+  return section;
+}
+
+function createStagingAction(labelKey, className, handler) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.textContent = t(labelKey);
+  button.disabled = installations.isBusy;
+  button.addEventListener('click', handler);
+  return button;
 }
 
 const INSTALLATION_ACTION_DEFINITIONS = {

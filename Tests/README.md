@@ -5,6 +5,7 @@ Test code and test-only tooling live here, separate from production projects.
 | Path | Contents |
 |------|----------|
 | `Unit/Asher.Services.Tests` | xUnit, net8.0. Services, ContentPatcher, Staging, audio service, settings. Links production sources directly for `internal` access. |
+| `Unit/Asher.Runtime.Staging.Tests` | xUnit, net8.0. Staging runtime (`Asher.Runtime.Staging` sources linked in, no assembly reference). |
 | `Unit/Asher.Patching.Audio.Tests` | xUnit, net472 x86. Audio module: SDK API, config parsing, `CueVolumeMap`/`GainMath`, WAV reader. |
 | `Unit/Asher.ContentPatcher.EffectPoc.Tests` | xUnit, net8.0. Effect PoC core. Run by `.github/workflows/poc-tests.yml`. |
 | `Unit/Asher.ContentPatcher.SongPoc.Tests` | xUnit, net8.0. Song PoC core. Run by `.github/workflows/poc-tests.yml`. |
@@ -15,6 +16,7 @@ Run everything from the repository root:
 ```powershell
 dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug
 dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Debug
 dotnet test Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/Asher.ContentPatcher.EffectPoc.Tests.csproj -c Release
 dotnet test Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/Asher.ContentPatcher.SongPoc.Tests.csproj -c Release
 dotnet run --project Tests/Tools/Asher.Host.TestClient -p:Platform=x86
