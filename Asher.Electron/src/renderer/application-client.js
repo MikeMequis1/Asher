@@ -12,38 +12,44 @@ export class ApplicationClient {
 
     this.api = api;
     this.#operationStartedUnsubscribe = this.api.onOperationStarted((payload) => {
-      if (this.#operationStartedHandler) {
-        this.#operationStartedHandler(payload);
+      for (const handler of this.#operationStartedHandlers) {
+        handler(payload);
       }
     });
     this.#progressUnsubscribe = this.api.onProgress((payload) => {
-      if (this.#progressHandler) {
-        this.#progressHandler(payload);
+      for (const handler of this.#progressHandlers) {
+        handler(payload);
       }
     });
   }
 
-  /** @type {((payload: { method: string, requestId: string }) => void) | null} */
-  #operationStartedHandler = null;
-  /** @type {((payload: { method: string, requestId: string, progress: object }) => void) | null} */
-  #progressHandler = null;
+  /** @type {Set<(payload: { method: string, requestId: string }) => void>} */
+  #operationStartedHandlers = new Set();
+  /** @type {Set<(payload: { method: string, requestId: string, progress: object }) => void>} */
+  #progressHandlers = new Set();
   /** @type {(() => void) | null} */
   #operationStartedUnsubscribe = null;
   /** @type {(() => void) | null} */
   #progressUnsubscribe = null;
 
   /**
+   * Progress and operation events are broadcast to every controller; a single handler slot would
+   * let the last controller (uninstall) swallow install events.
    * @param {(payload: { method: string, requestId: string }) => void} handler
+   * @returns {() => void} unsubscribe
    */
   onOperationStarted(handler) {
-    this.#operationStartedHandler = handler;
+    this.#operationStartedHandlers.add(handler);
+    return () => this.#operationStartedHandlers.delete(handler);
   }
 
   /**
    * @param {(payload: { method: string, requestId: string, progress: object }) => void} handler
+   * @returns {() => void} unsubscribe
    */
   onProgress(handler) {
-    this.#progressHandler = handler;
+    this.#progressHandlers.add(handler);
+    return () => this.#progressHandlers.delete(handler);
   }
 
   getHostStatus() {
