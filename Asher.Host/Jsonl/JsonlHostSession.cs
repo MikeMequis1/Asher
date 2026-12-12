@@ -548,6 +548,34 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.ListOptInModules:
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var modules = await _application.GetOptInModulesAsync(ct);
+                        return (object)modules;
+                    });
+                    return;
+
+                case JsonlProtocol.Methods.InstallModule:
+                {
+                    if (!request.Params.TryGetProperty("moduleId", out var moduleIdElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "installModule requires params.moduleId.");
+                        return;
+                    }
+
+                    var moduleId = moduleIdElement.GetString();
+                    if (string.IsNullOrWhiteSpace(moduleId))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.moduleId must be a non-empty string.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                        (object)await _application.InstallModuleAsync(moduleId, ct));
+                    return;
+                }
+
                 case JsonlProtocol.Methods.GetContentReplacements:
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {

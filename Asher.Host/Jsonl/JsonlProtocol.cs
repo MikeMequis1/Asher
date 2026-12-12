@@ -51,6 +51,8 @@ namespace Asher.Host.Jsonl
             public const string ResolveStagingFolder = "resolveStagingFolder";
             public const string GetMods = "getMods";
             public const string SetModEnabled = "setModEnabled";
+            public const string ListOptInModules = "listOptInModules";
+            public const string InstallModule = "installModule";
             public const string GetContentReplacements = "getContentReplacements";
             public const string AddContentReplacement = "addContentReplacement";
             public const string UpdateContentReplacement = "updateContentReplacement";

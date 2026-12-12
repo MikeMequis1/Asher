@@ -45,6 +45,11 @@ namespace Asher.Services.Application
             bool enabled,
             CancellationToken cancellationToken = default);
 
+        Task<IReadOnlyList<OptInModuleDto>> GetOptInModulesAsync(CancellationToken cancellationToken = default);
+        Task<ModuleInstallResultDto> InstallModuleAsync(
+            string moduleId,
+            CancellationToken cancellationToken = default);
+
         Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
             CancellationToken cancellationToken = default);
 

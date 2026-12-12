@@ -32,10 +32,10 @@ public class GameLaunchServiceTests
 
         public StubInstallation(params string[] installed) => _installed = new(installed);
 
-        public Task<InstallationResult> InstallAsync(GameFolderInfo gameInfo, IProgress<InstallationProgress> progress) =>
+        public Task<InstallationResult> InstallAsync(GameFolderInfo gameInfo, IProgress<InstallationProgress> progress, CancellationToken cancellationToken = default) =>
             Task.FromResult(new InstallationResult());
 
-        public Task<InstallationResult> UninstallAsync(string gameFolderPath, IProgress<InstallationProgress> progress) =>
+        public Task<InstallationResult> UninstallAsync(string gameFolderPath, IProgress<InstallationProgress> progress, CancellationToken cancellationToken = default) =>
             Task.FromResult(new InstallationResult());
 
         public bool IsInstalled(string gameFolderPath) => _installed.Contains(gameFolderPath);

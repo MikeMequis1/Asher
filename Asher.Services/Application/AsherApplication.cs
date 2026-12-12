@@ -210,6 +210,42 @@ namespace Asher.Services.Application
             return OperationResult.Failed($"Failed to set mod '{modFileName}' enabled={enabled}.");
         }
 
+        public async Task<IReadOnlyList<OptInModuleDto>> GetOptInModulesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var modules = await _services.Patches.GetOptInModulesAsync();
+            return modules.Select(ApplicationContractMapper.ToDto).ToList();
+        }
+
+        public async Task<ModuleInstallResultDto> InstallModuleAsync(
+            string moduleId,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!_services.OperationGate.TryEnter())
+            {
+                return new ModuleInstallResultDto
+                {
+                    Success = false,
+                    Code = "busy",
+                    ErrorMessage = "Another installation operation is already running."
+                };
+            }
+
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = await _services.Patches.InstallOptInModuleAsync(moduleId);
+                return ApplicationContractMapper.ToDto(result);
+            }
+            finally
+            {
+                _services.OperationGate.Exit();
+            }
+        }
+
         public async Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
             CancellationToken cancellationToken = default)
         {
@@ -323,7 +359,8 @@ namespace Asher.Services.Application
             {
                 var result = await _services.Installation.InstallAsync(
                     ApplicationContractMapper.ToCore(gameInfo),
-                    CreateProgress(progress));
+                    CreateProgress(progress),
+                    cancellationToken);
 
                 return ApplicationContractMapper.ToDto(result);
             }
@@ -361,7 +398,10 @@ namespace Asher.Services.Application
 
             try
             {
-                var result = await _services.Installation.UninstallAsync(path, CreateProgress(progress));
+                var result = await _services.Installation.UninstallAsync(
+                    path,
+                    CreateProgress(progress),
+                    cancellationToken);
                 if (result.Success)
                     _services.Installations.MarkUninstalled(path);
 

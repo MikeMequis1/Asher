@@ -72,7 +72,7 @@ namespace Asher.Services.Hosting
                 gameFolders,
                 installation,
                 platform.ProcessLauncher);
-            var patches = new PatchManagerService(launch);
+            var patches = new PatchManagerService(launch, platform.RuntimeDeployment);
             var contentPatcher = new ContentPatcherService(launch);
             var audio = new AudioReplacementService(launch);
             var staging = new StagingService(settings, platform.Info);

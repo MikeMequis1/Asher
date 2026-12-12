@@ -161,6 +161,22 @@ namespace Asher.Services.Application
             IsEnabled = mod.IsEnabled
         };
 
+        public static OptInModuleDto ToDto(OptInModuleStatus module) => new()
+        {
+            Id = module.Id,
+            FileName = module.FileName,
+            Availability = module.Availability,
+            Installed = module.Installed,
+            Enabled = module.Enabled
+        };
+
+        public static ModuleInstallResultDto ToDto(ModuleInstallResult result) => new()
+        {
+            Success = result.Success,
+            Code = result.Code,
+            ErrorMessage = result.Message
+        };
+
         public static InstallationResultDto ToDto(InstallationResult result) => new()
         {
             Success = result.Success,
@@ -174,7 +190,9 @@ namespace Asher.Services.Application
         {
             Percentage = progress.Percentage,
             Message = progress.Message ?? string.Empty,
-            Details = progress.Details ?? string.Empty
+            Details = progress.Details ?? string.Empty,
+            Code = progress.Code ?? string.Empty,
+            Params = progress.Params ?? new Dictionary<string, string>()
         };
 
         public static InstallStateDto ToDto(InstallStateInfo info) => new()

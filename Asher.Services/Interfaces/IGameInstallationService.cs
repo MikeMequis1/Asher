@@ -1,4 +1,4 @@
-﻿using Asher.Core.Models;
+using Asher.Core.Models;
 
 namespace Asher.Services.Interfaces
 {
@@ -7,8 +7,8 @@ namespace Asher.Services.Interfaces
     /// </summary>
     public interface IGameInstallationService
     {
-        Task<InstallationResult> InstallAsync(GameFolderInfo gameInfo, IProgress<InstallationProgress> progress);
-        Task<InstallationResult> UninstallAsync(string gameFolderPath, IProgress<InstallationProgress> progress);
+        Task<InstallationResult> InstallAsync(GameFolderInfo gameInfo, IProgress<InstallationProgress> progress, CancellationToken cancellationToken = default);
+        Task<InstallationResult> UninstallAsync(string gameFolderPath, IProgress<InstallationProgress> progress, CancellationToken cancellationToken = default);
         bool IsInstalled(string gameFolderPath);
         bool HasRestorableBackup(string gameFolderPath);
         string DescribeInstallState(string gameFolderPath);
