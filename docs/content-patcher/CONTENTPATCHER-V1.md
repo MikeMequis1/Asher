@@ -265,7 +265,7 @@ Common failure causes: missing file/path escape (falls back with warning), no re
 
 Code: `Patches/Asher.Patching.ContentPatcher/` (`ContentPatcherPatch`, `PatchedContentManager`,
 `ReplacementSession`, `ReplacementCache`, `ReplacementOwnership`, `ContentPatchRegistry`,
-`ContentAssetLoader`), tests in `Asher.Services.Tests/`. The v2 contract is
+`ContentAssetLoader`), tests in `Tests/Unit/Asher.Services.Tests/`. The v2 contract is
 `docs/content-patcher/CONTENTPATCHER-V2.md`; Song/Effect PoCs live under
 `Patches/Asher.Patching.ContentPatcher.{SongPoc,EffectPoc}*` and are not part of the payload.
 

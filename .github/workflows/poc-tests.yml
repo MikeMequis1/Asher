@@ -11,8 +11,8 @@ name: ContentPatcher PoC Tests
 on:
   pull_request:
     paths:
-      - 'Asher.ContentPatcher.EffectPoc.Tests/**'
-      - 'Asher.ContentPatcher.SongPoc.Tests/**'
+      - 'Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/**'
+      - 'Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/**'
       - 'Patches/Asher.Patching.ContentPatcher.EffectPoc*/**'
       - 'Patches/Asher.Patching.ContentPatcher.SongPoc*/**'
       - 'global.json'
@@ -21,8 +21,8 @@ on:
     branches:
       - develop
     paths:
-      - 'Asher.ContentPatcher.EffectPoc.Tests/**'
-      - 'Asher.ContentPatcher.SongPoc.Tests/**'
+      - 'Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/**'
+      - 'Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/**'
       - 'Patches/Asher.Patching.ContentPatcher.EffectPoc*/**'
       - 'Patches/Asher.Patching.ContentPatcher.SongPoc*/**'
       - 'global.json'
@@ -70,7 +70,7 @@ jobs:
           dotnet --list-sdks
 
       - name: Effect PoC tests (18)
-        run: dotnet test Asher.ContentPatcher.EffectPoc.Tests/Asher.ContentPatcher.EffectPoc.Tests.csproj -c Release --logger "console;verbosity=normal"
+        run: dotnet test Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/Asher.ContentPatcher.EffectPoc.Tests.csproj -c Release --logger "console;verbosity=normal"
 
       - name: Song PoC tests (26)
-        run: dotnet test Asher.ContentPatcher.SongPoc.Tests/Asher.ContentPatcher.SongPoc.Tests.csproj -c Release --logger "console;verbosity=normal"
+        run: dotnet test Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/Asher.ContentPatcher.SongPoc.Tests.csproj -c Release --logger "console;verbosity=normal"

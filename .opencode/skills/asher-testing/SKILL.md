@@ -35,7 +35,7 @@ Linux builds Host-side projects AnyCPU/x64.
 ## .NET unit tests (xUnit)
 
 ```bash
-dotnet test Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug
 ```
 
 Covers platform descriptors, portable-settings policy, path resolution, `SteamLibraryVdf`, Linux
@@ -44,7 +44,7 @@ discovery with fake roots, install states, and launch-environment construction. 
 ## JSONL protocol validation
 
 ```bash
-dotnet run --project Asher.Host.TestClient -p:Platform=x86
+dotnet run --project Tests/Tools/Asher.Host.TestClient -p:Platform=x86
 ```
 
 ## Smoke tests (headless, no GUI)

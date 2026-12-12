@@ -15,7 +15,7 @@ this skill covers the wire contract and how to change it safely.
 |---------|----------|
 | Host transport / session | `Asher.Host/Jsonl/` (`JsonlHostSession`) |
 | Host CLI + smoke runner | `Asher.Host/SmokeRunner.cs` |
-| Protocol test client | `Asher.Host.TestClient/` |
+| Protocol test client | `Tests/Tools/Asher.Host.TestClient/` |
 | Electron client | `Asher.Electron/src/main/jsonl-client.js`, `host-manager.js` |
 | Renderer wrapper | `Asher.Electron/src/renderer/application-client.js` |
 | Preload bridge | `Asher.Electron/src/preload/preload.cjs` |
@@ -109,5 +109,5 @@ Contract notes:
 
 ## Validation
 
-- `dotnet run --project Asher.Host.TestClient -p:Platform=x86`
+- `dotnet run --project Tests/Tools/Asher.Host.TestClient -p:Platform=x86`
 - `cd Asher.Electron && npm run smoke` (or a targeted smoke script)

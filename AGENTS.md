@@ -79,7 +79,7 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 ## Validation
 
 - Smallest scope first: build the changed C# project, then run the relevant smoke test.
-- Pure logic: `dotnet test Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug`.
+- Pure logic: `dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug`.
 - Cross-cutting: `npm run smoke` (headless). UI: `npm start`.
 - Real-game validation is required for install, uninstall, launch, or runtime-patching changes.
 - Full command set and strategy: `asher-testing` skill.

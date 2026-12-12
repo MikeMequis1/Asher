@@ -32,7 +32,7 @@ Related: `CONTENTPATCHER-V1.md` (current, runtime-validated for `Texture2D`).
 | Parser with per-entry diagnostics and v1 defaults | `.../V2/AssetManifestParser.cs` |
 | Path/target policy (structural containment, relative paths, traversal, invalid segments) | `.../V2/AssetPathPolicy.cs` |
 | `IAssetReplacementLoader`, `AssetLoadContext`, `IReplacementDisposalPolicy`, `AssetLoaderRegistry` | `.../V2/AssetReplacementLoader.cs` |
-| Tests (13) | `Asher.Services.Tests/ContentPatcherV2/` |
+| Tests (13) | `Tests/Unit/Asher.Services.Tests/ContentPatcherV2/` |
 
 Decisions taken in this phase: containment is checked by walking the canonical parent chain (not a
 textual prefix); `manifestVersion` 1–2 is accepted (missing = 1); `type` defaults to `Texture2D`;
@@ -51,7 +51,7 @@ resolution returns null instead of guessing.
 | Song loader, audio signature, disposal policy | `.../V2/SongReplacementLoader.cs`, `.../V2/SongAudioSignature.cs`, `.../V2/SongAssetContracts.cs` |
 | XNA Song factory / MediaPlayer view | `.../V2/XnaSongAssetFactory.cs`, `.../V2/XnaSongPlayback.cs` |
 | Serializer-independent metadata | `.../V2/AssetMetadata.cs` |
-| Tests (24 new; `Asher.Services.Tests` now 335) | `Asher.Services.Tests/ContentPatcherV2/` |
+| Tests (24 new; `Asher.Services.Tests` now 335) | `Tests/Unit/Asher.Services.Tests/ContentPatcherV2/` |
 
 Decisions taken in this phase:
 
@@ -118,7 +118,7 @@ Validation run at Phase 2 close (2026-12-10, no game executed):
 | Effect loader (XNA-wrapped `.fxo`, contract validation) | `.../V2/EffectReplacementLoader.cs` |
 | Target contracts + compiled metadata validation | `.../V2/EffectAssetContracts.cs` |
 | Production factory / metadata | `.../V2/XnaEffectAssetFactory.cs`, `.../V2/XnaEffectMetadata.cs` |
-| Tests (19 new; `Asher.Services.Tests` now 354) | `Asher.Services.Tests/ContentPatcherV2/` |
+| Tests (19 new; `Asher.Services.Tests` now 354) | `Tests/Unit/Asher.Services.Tests/ContentPatcherV2/` |
 
 Decisions taken in this phase:
 
@@ -506,7 +506,7 @@ safe global unload exists; this remains a documented limitation.
   without observable use, and `shaders/refract` was not attempted. `SpriteFont`/`Video` have no loader;
   `SoundEffect`/3D/Model are not loaded through ContentManager.
 - **Isolation:** the planned architecture is a dedicated local standard user (`AsherEffect`) plus
-  targeted NTFS ACLs and a physical disposable copy at `C:\Users\AsherEffect\AsherEffectTest\game`.
+  targeted NTFS ACLs and a physical disposable copy at ``<local test user>`\AsherEffectTest\game`.
   The current host ACLs are permissive (`Authenticated Users:(M)` on D: and several personal
   directories), so **provisioning is not ready**: ACL hardening, backup/restore verification, copy
   hashes and effective-access tests are still required.

@@ -13,6 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Patches\Asher.Patching.ContentPatcher.SongPoc.Core\Asher.ContentPatcher.SongPoc.Core.csproj" />
+    <ProjectReference Include="..\..\..\Patches\Asher.Patching.ContentPatcher.SongPoc.Core\Asher.ContentPatcher.SongPoc.Core.csproj" />
   </ItemGroup>
 </Project>
