@@ -240,6 +240,32 @@ namespace Asher.Services.Application
             return OperationResult.Failed($"Failed to set content replacement '{target}' enabled={enabled}.");
         }
 
+        public Task<AudioManagerStateDto> GetAudioManagerStateAsync(
+            CancellationToken cancellationToken = default) =>
+            _services.Audio.GetStateAsync(cancellationToken);
+
+        public Task<AudioManagerResultDto> ImportAudioReplacementAsync(
+            string cue,
+            string sourceFilePath,
+            CancellationToken cancellationToken = default) =>
+            _services.Audio.ImportAsync(cue, sourceFilePath, cancellationToken);
+
+        public Task<AudioManagerResultDto> RemoveAudioReplacementAsync(
+            string cue,
+            CancellationToken cancellationToken = default) =>
+            _services.Audio.RemoveAsync(cue, cancellationToken);
+
+        public Task<AudioManagerResultDto> SetAudioReplacementGainAsync(
+            string cue,
+            double gainDb,
+            CancellationToken cancellationToken = default) =>
+            _services.Audio.SetGainAsync(cue, gainDb, cancellationToken);
+
+        public Task<AudioFileInfoDto> InspectAudioFileAsync(
+            string sourceFilePath,
+            CancellationToken cancellationToken = default) =>
+            _services.Audio.InspectAsync(sourceFilePath, cancellationToken);
+
         public async Task<InstallationResultDto> InstallAsync(
             GameFolderDto gameInfo,
             IProgress<InstallationProgressDto>? progress = null,
@@ -348,3 +374,9 @@ namespace Asher.Services.Application
         };
     }
 }
+
+
+
+
+
+

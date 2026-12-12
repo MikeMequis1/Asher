@@ -19,6 +19,7 @@ namespace Asher.Services.Hosting
         public IGameLaunchService Launch { get; }
         public IPatchManagerService Patches { get; }
         public IContentPatcherService ContentPatcher { get; }
+        public IAudioReplacementService Audio { get; }
         public PlatformServices Platform { get; }
 
         private ApplicationServices(
@@ -30,6 +31,7 @@ namespace Asher.Services.Hosting
             IGameLaunchService launch,
             IPatchManagerService patches,
             IContentPatcherService contentPatcher,
+            IAudioReplacementService audio,
             PlatformServices platform)
         {
             Settings = settings;
@@ -40,6 +42,7 @@ namespace Asher.Services.Hosting
             Launch = launch;
             Patches = patches;
             ContentPatcher = contentPatcher;
+            Audio = audio;
             Platform = platform;
         }
 
@@ -67,6 +70,7 @@ namespace Asher.Services.Hosting
                 platform.ProcessLauncher);
             var patches = new PatchManagerService(launch);
             var contentPatcher = new ContentPatcherService(launch);
+            var audio = new AudioReplacementService(launch);
 
             return new ApplicationServices(
                 settings,
@@ -77,7 +81,9 @@ namespace Asher.Services.Hosting
                 launch,
                 patches,
                 contentPatcher,
+                audio,
                 platform);
         }
     }
 }
+

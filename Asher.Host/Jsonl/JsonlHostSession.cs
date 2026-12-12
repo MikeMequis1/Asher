@@ -412,6 +412,115 @@ namespace Asher.Host.Jsonl
                     });
                     return;
 
+                case JsonlProtocol.Methods.GetAudioManagerState:
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var state = await _application.GetAudioManagerStateAsync(ct);
+                        return (object)state;
+                    });
+                    return;
+
+                case JsonlProtocol.Methods.ImportAudioReplacement:
+                {
+                    if (!request.Params.TryGetProperty("cue", out var cueElement)
+                        || !request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "importAudioReplacement requires params.cue and params.sourceFilePath.");
+                        return;
+                    }
+                    var cue = cueElement.GetString();
+                    var sourceFilePath = sourceElement.GetString();
+                    if (string.IsNullOrWhiteSpace(cue) || string.IsNullOrWhiteSpace(sourceFilePath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.cue and params.sourceFilePath must be non-empty strings.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.ImportAudioReplacementAsync(cue, sourceFilePath, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveAudioReplacement:
+                {
+                    if (!request.Params.TryGetProperty("cue", out var cueElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "removeAudioReplacement requires params.cue.");
+                        return;
+                    }
+                    var cue = cueElement.GetString();
+                    if (string.IsNullOrWhiteSpace(cue))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.cue must be a non-empty string.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.RemoveAudioReplacementAsync(cue, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.SetAudioReplacementGain:
+                {
+                    if (!request.Params.TryGetProperty("cue", out var cueElement)
+                        || !request.Params.TryGetProperty("gainDb", out var gainElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "setAudioReplacementGain requires params.cue and params.gainDb.");
+                        return;
+                    }
+                    var cue = cueElement.GetString();
+                    if (string.IsNullOrWhiteSpace(cue))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.cue must be a non-empty string.");
+                        return;
+                    }
+                    if (gainElement.ValueKind != JsonValueKind.Number || !gainElement.TryGetDouble(out double gainDb))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.gainDb must be a number.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.SetAudioReplacementGainAsync(cue, gainDb, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.InspectAudioFile:
+                {
+                    if (!request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "inspectAudioFile requires params.sourceFilePath.");
+                        return;
+                    }
+                    var sourceFilePath = sourceElement.GetString();
+                    if (string.IsNullOrWhiteSpace(sourceFilePath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.sourceFilePath must be a non-empty string.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.InspectAudioFileAsync(sourceFilePath, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
                 case JsonlProtocol.Methods.AddContentReplacement:
                 {
                     if (!request.Params.TryGetProperty("target", out var targetElement)
@@ -812,3 +921,5 @@ namespace Asher.Host.Jsonl
         }
     }
 }
+
+

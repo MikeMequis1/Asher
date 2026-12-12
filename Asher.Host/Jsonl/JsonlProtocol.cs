@@ -48,6 +48,11 @@ namespace Asher.Host.Jsonl
             public const string UpdateContentReplacement = "updateContentReplacement";
             public const string RemoveContentReplacement = "removeContentReplacement";
             public const string SetContentReplacementEnabled = "setContentReplacementEnabled";
+            public const string GetAudioManagerState = "getAudioManagerState";
+            public const string ImportAudioReplacement = "importAudioReplacement";
+            public const string RemoveAudioReplacement = "removeAudioReplacement";
+            public const string SetAudioReplacementGain = "setAudioReplacementGain";
+            public const string InspectAudioFile = "inspectAudioFile";
             public const string Install = "install";
             public const string Uninstall = "uninstall";
             public const string LaunchGame = "launchGame";
@@ -58,3 +63,5 @@ namespace Asher.Host.Jsonl
         }
     }
 }
+
+

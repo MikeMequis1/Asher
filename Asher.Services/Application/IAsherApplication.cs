@@ -39,6 +39,27 @@ namespace Asher.Services.Application
         Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
             CancellationToken cancellationToken = default);
 
+        Task<AudioManagerStateDto> GetAudioManagerStateAsync(
+            CancellationToken cancellationToken = default);
+
+        Task<AudioManagerResultDto> ImportAudioReplacementAsync(
+            string cue,
+            string sourceFilePath,
+            CancellationToken cancellationToken = default);
+
+        Task<AudioManagerResultDto> RemoveAudioReplacementAsync(
+            string cue,
+            CancellationToken cancellationToken = default);
+
+        Task<AudioManagerResultDto> SetAudioReplacementGainAsync(
+            string cue,
+            double gainDb,
+            CancellationToken cancellationToken = default);
+
+        Task<AudioFileInfoDto> InspectAudioFileAsync(
+            string sourceFilePath,
+            CancellationToken cancellationToken = default);
+
         Task<OperationResult> AddContentReplacementAsync(
             string target,
             string sourceFilePath,
@@ -77,3 +98,5 @@ namespace Asher.Services.Application
         void MarkUninstalled(string? gameFolderPath = null);
     }
 }
+
+
