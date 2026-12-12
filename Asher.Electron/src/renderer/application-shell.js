@@ -385,12 +385,13 @@ export class ApplicationShell {
   }
 
   async returnToSetup(reason = null) {
-    this.#screen = 'welcome';
+    // Recovery must land where the message can be seen and the folder re-validated.
+    this.#screen = 'setup';
     if (reason) {
       this.#errorMessage = reason;
     }
     this.#notify();
-    await this.#enterScreen('welcome');
+    await this.#enterScreen('setup');
   }
 
   /**

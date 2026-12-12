@@ -1,0 +1,94 @@
+/**
+ * Presentation-only metadata for the shipped Asher modules. The Host only exposes file names
+ * (name/description are empty for patch DLLs), so the manager maps known modules to readable,
+ * localized labels. Unknown modules keep whatever the Host returns.
+ */
+
+const MODULES = {
+  'Asher.Patching.Audio': { name: 'mods.audio.name', description: 'mods.audio.desc' },
+  'Asher.Patching.ContentPatcher': { name: 'mods.content.name', description: 'mods.content.desc' },
+  'Asher.Patching.DebugEnabler': { name: 'mods.debug.name', description: 'mods.debug.desc' },
+  'Asher.Patching.DisableAirSeek': { name: 'mods.airSeek.name', description: 'mods.airSeek.desc' },
+  'Asher.Patching.DisableDropDespawn': {
+    name: 'mods.dropDespawn.name',
+    description: 'mods.dropDespawn.desc'
+  },
+  'Asher.Patching.FullscreenSwitch': {
+    name: 'mods.fullscreen.name',
+    description: 'mods.fullscreen.desc'
+  },
+  'Asher.Patching.GraphicsDeprofiler': {
+    name: 'mods.graphics.name',
+    description: 'mods.graphics.desc'
+  },
+  'Asher.Patching.IntroSkipper': { name: 'mods.intro.name', description: 'mods.intro.desc' },
+  'Asher.Patching.MuteVoiceActing': {
+    name: 'mods.muteVoice.name',
+    description: 'mods.muteVoice.desc'
+  },
+  'Asher.Patching.OverheatDisabler': {
+    name: 'mods.overheat.name',
+    description: 'mods.overheat.desc'
+  },
+  'Asher.Patching.PrevStateFix': { name: 'mods.prevState.name', description: 'mods.prevState.desc' },
+  'Asher.Patching.RichPresence': {
+    name: 'mods.richPresence.name',
+    description: 'mods.richPresence.desc'
+  },
+  'Asher.Patching.SessionState': {
+    name: 'mods.sessionState.name',
+    description: 'mods.sessionState.desc'
+  },
+  'Asher.Patching.SwitchLang': { name: 'mods.switchLang.name', description: 'mods.switchLang.desc' }
+};
+
+const FALLBACK_NAME = 'mods.unknown.name';
+const FALLBACK_DESC = 'mods.unknown.desc';
+
+/**
+ * Modules that own a screen in the manager (resource/feature modules) instead of changing
+ * gameplay rules.
+ */
+const FEATURE_MODULES = new Set([
+  'asher.patching.audio',
+  'asher.patching.contentpatcher',
+  'asher.patching.richpresence',
+  'asher.patching.sessionstate'
+]);
+
+const NORMALIZED = new Map(
+  Object.entries(MODULES).map(([key, value]) => [key.toLowerCase(), value])
+);
+
+/**
+ * @param {{fileName?: string, name?: string, description?: string}} mod
+ * @param {(key: string) => string} t
+ * @returns {{name: string, description: string}}
+ */
+export function resolveModPresentation(mod, t) {
+  const base = String(mod?.fileName ?? '').replace(/\.dll$/i, '');
+  const entry = NORMALIZED.get(base.toLowerCase());
+  if (!entry) {
+    return {
+      name: mod?.name || t(FALLBACK_NAME),
+      description: mod?.description || mod?.fileName || t(FALLBACK_DESC)
+    };
+  }
+  return { name: t(entry.name), description: t(entry.description) };
+}
+
+/** @returns {string[]} file base names known to the presentation table */
+export function knownModules() {
+  return Object.keys(MODULES);
+}
+
+/**
+ * @param {{fileName?: string}} mod
+ * @returns {string} localization key for the module category chip
+ */
+export function resolveModCategory(mod) {
+  const base = String(mod?.fileName ?? '')
+    .replace(/\.dll$/i, '')
+    .toLowerCase();
+  return FEATURE_MODULES.has(base) ? 'mods.category.feature' : 'mods.category.patch';
+}

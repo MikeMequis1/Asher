@@ -11,10 +11,10 @@
     <div id="notification-host" class="notification-host" aria-live="polite" aria-relevant="additions"></div>
 
     <div class="app-shell">
-      <aside id="sidebar" class="sidebar" aria-label="Navigation">
+      <aside id="sidebar" class="sidebar" aria-label="Navigation" data-i18n-aria="nav.region">
         <div class="sidebar-header">
           <span class="sidebar-title" data-i18n="app.title">Asher</span>
-          <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar">
+          <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar" data-i18n-aria="nav.toggleSidebar" data-i18n-title="nav.toggleSidebar">
             <span class="sidebar-toggle-icon material-symbols-outlined" data-icon="menu" aria-hidden="true"></span>
           </button>
         </div>
@@ -39,7 +39,12 @@
 
         <section id="host-error-panel" class="panel error-panel shell-state" hidden>
           <h2 data-i18n="shell.unavailable">Application Unavailable</h2>
-          <p id="host-error-message"></p>
+          <p data-i18n="shell.hostError">The Asher application host is not available.</p>
+          <p id="host-error-detail" class="field-hint" hidden></p>
+          <p class="help-text" data-i18n="hostError.hint">
+            Asher could not reach its background host process. This is a communication problem, not a problem with
+            your game installation. Retrying starts the host again; your installations and settings are kept.
+          </p>
           <button id="retry-host" class="primary" data-i18n="shell.retry">Retry Connection</button>
         </section>
 
@@ -109,11 +114,25 @@
                 <span class="action-card-icon" data-icon="inventory_2" aria-hidden="true"></span>
                 <span class="action-card-title" data-i18n="home.card.manager">Patch Manager</span>
                 <span class="action-card-desc" data-i18n="home.card.managerDesc">Enable or disable individual mods</span>
+                <span id="home-card-manager-status" class="action-card-status" hidden></span>
+              </button>
+              <button id="home-card-content" class="action-card" type="button">
+                <span class="action-card-icon" data-icon="palette" aria-hidden="true"></span>
+                <span class="action-card-title" data-i18n="home.card.content">Content Patcher</span>
+                <span class="action-card-desc" data-i18n="home.card.contentDesc">Replace game assets with your own images</span>
+                <span id="home-card-content-status" class="action-card-status" hidden></span>
+              </button>
+              <button id="home-card-audio" class="action-card" type="button">
+                <span class="action-card-icon" data-icon="music_note" aria-hidden="true"></span>
+                <span class="action-card-title" data-i18n="home.card.audio">Audio Manager</span>
+                <span class="action-card-desc" data-i18n="home.card.audioDesc">Replace music cues with your own WAV files</span>
+                <span id="home-card-audio-status" class="action-card-status" hidden></span>
               </button>
               <button id="home-card-settings" class="action-card" type="button">
                 <span class="action-card-icon" data-icon="settings" aria-hidden="true"></span>
                 <span class="action-card-title" data-i18n="home.card.settings">Settings</span>
                 <span class="action-card-desc" data-i18n="home.card.settingsDesc">Preferences, game path, and uninstall</span>
+                <span id="home-card-settings-status" class="action-card-status" hidden></span>
               </button>
               <button id="home-card-new-installation" class="action-card" type="button">
                 <span class="action-card-icon" data-icon="add_circle" aria-hidden="true"></span>
@@ -148,7 +167,7 @@
                   <span id="install-progress-pct" class="progress-ring-label">0%</span>
                 </div>
                 <div class="progress-copy">
-                  <div id="install-status" class="install-status" data-i18n="install.starting">Starting installation...</div>
+                  <div id="install-status" class="install-status" aria-live="polite" data-i18n="install.starting">Starting installation...</div>
                   <progress id="install-progress" max="100" value="0"></progress>
                   <div id="install-details" class="install-details" hidden></div>
                 </div>
@@ -216,6 +235,7 @@
               <button id="auto-detect" class="secondary" disabled data-i18n="setup.autoDetect">Detect Automatically</button>
             </div>
 
+            <label class="field-label" for="folder-path" data-i18n="setup.folderLabel">Game folder</label>
             <div class="path-row">
               <input
                 id="folder-path"
@@ -223,13 +243,15 @@
                 data-i18n-placeholder="setup.pathPlaceholder"
                 placeholder="Game folder path"
                 aria-label="Game folder path"
+                data-i18n-aria="setup.folderLabel"
                 readonly
               />
               <button id="browse-folder" class="secondary" disabled data-i18n="setup.browse">Browse...</button>
             </div>
 
-            <div id="setup-status" class="setup-status" hidden></div>
-            <div id="setup-error" class="error" hidden></div>
+            <div id="setup-status" class="setup-status" aria-live="polite" hidden></div>
+            <div id="setup-error" class="error" role="alert" hidden></div>
+            <p id="setup-registration" class="field-hint" aria-live="polite" hidden></p>
 
             <div class="action-row action-row-end">
               <button id="save-config" class="primary" disabled data-i18n="setup.continue">Continue</button>
@@ -252,6 +274,13 @@
             <div id="manager-error" class="error" hidden></div>
             <div id="manager-toggle-error" class="error" hidden></div>
 
+            <div id="optin-modules" class="optin-modules" hidden>
+              <h3 class="settings-card-title" data-i18n="manager.optIn.title">Available modules</h3>
+              <p class="field-hint" data-i18n="manager.optIn.hint">Optional features shipped with Asher. Install one to make it available in the mod list.</p>
+              <div id="optin-module-error" class="error" hidden></div>
+              <ul id="optin-module-list" class="mod-list"></ul>
+            </div>
+
             <ul id="mod-list" class="mod-list" hidden></ul>
 
             <div id="manager-stats" class="manager-stats" hidden>
@@ -272,6 +301,7 @@
             </div>
 
             <div class="settings-card content-patcher-form">
+              <p id="content-module-status" class="field-hint module-status" hidden></p>
               <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
               <div class="path-row">
                 <input
@@ -303,8 +333,8 @@
 
             <p class="help-text" data-i18n="contentPatcher.appliedOnLaunch">Changes are applied the next time the game starts.</p>
 
-            <dialog id="replacement-edit-dialog" class="edit-dialog">
-              <h3 class="settings-card-title" data-i18n="contentPatcher.editTitle">Edit replacement</h3>
+            <dialog id="replacement-edit-dialog" class="edit-dialog" aria-labelledby="replacement-edit-title">
+              <h3 id="replacement-edit-title" class="settings-card-title" data-i18n="contentPatcher.editTitle">Edit replacement</h3>
               <label class="field-label" for="edit-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
               <input id="edit-target-input" class="field-select" type="text" />
               <p class="field-hint" id="edit-current-file"></p>
@@ -363,10 +393,12 @@
               <p class="field-hint"><span data-i18n="audio.assetsPath">Assets:</span> <span id="audio-assets-path">-</span></p>
               <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
               <p id="audio-config-error" class="error" hidden></p>
+              <p id="audio-module-status" class="module-status warning-note" hidden></p>
             </div>
 
             <div class="settings-card">
               <h3 class="settings-card-title" data-i18n="audio.cuesTitle">Music cues</h3>
+              <label class="sr-only" for="audio-search" data-i18n="audio.searchLabel">Search music cues</label>
               <input id="audio-search" class="field-select" type="search" data-i18n-placeholder="audio.searchPlaceholder" placeholder="Search a cue..." />
               <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
               <div id="audio-error" class="error" hidden></div>
@@ -402,6 +434,7 @@
 
             <div id="settings-error" class="error" hidden></div>
 
+            <h2 class="settings-section-title" data-i18n="settings.section.installations">Installations</h2>
             <div class="settings-card">
               <h3 class="settings-card-title" data-i18n="settings.installations">Game installations</h3>
               <p class="field-hint" data-i18n="settings.installationsHint">Asher uses the active installation for launch, patches and content replacements.</p>
@@ -414,6 +447,7 @@
               </div>
             </div>
 
+            <h2 class="settings-section-title" data-i18n="settings.section.general">General</h2>
             <div class="settings-card">
               <h3 class="settings-card-title" data-i18n="settings.application">Application</h3>
               <label class="field-label" for="settings-language" data-i18n="settings.language">Language</label>
@@ -431,6 +465,7 @@
               <p id="settings-update-status" class="field-hint" hidden></p>
             </div>
 
+            <h2 class="settings-section-title" data-i18n="settings.section.modsFeatures">Mods &amp; features</h2>
             <div class="settings-card">
               <h3 class="settings-card-title" data-i18n="settings.gameMods">Game mods</h3>
 
@@ -439,6 +474,7 @@
                 <span data-i18n="settings.gameLanguage">Game language</span>
               </label>
               <p class="field-hint" data-i18n="settings.gameLanguageHint">Forces the language used by the game instead of the system language.</p>
+              <label class="sr-only" for="settings-game-language" data-i18n="settings.gameLanguageSelect">Game language override</label>
               <select id="settings-game-language" class="field-select">
                 <option value="" data-i18n="settings.gameLanguageSystem">System language</option>
                 <option value="en">English</option>
@@ -455,7 +491,7 @@
               </label>
               <p class="field-hint" data-i18n="settings.fullscreenShortcutHint">Press the shortcut in game to switch between fullscreen and window mode.</p>
               <input id="settings-fullscreen-shortcut" class="field-select shortcut-field" type="text" readonly
-                     aria-label="Shortcut" />
+                     data-i18n-aria="settings.shortcutAria" aria-label="Shortcut" />
               <p id="settings-shortcut-status" class="field-hint" hidden></p>
               <div id="settings-shortcut-actions" class="action-row" hidden>
                 <button id="settings-shortcut-confirm" class="primary" type="button" data-i18n="settings.shortcutConfirm">Confirm</button>
@@ -464,6 +500,7 @@
               <p class="field-hint" data-i18n="settings.shortcutEditHint">Double-click the field to record a new combination.</p>
             </div>
 
+            <h2 class="settings-section-title" data-i18n="settings.section.richPresence">Rich Presence</h2>
             <div class="settings-card" id="settings-rich-presence-card">
               <h3 class="settings-card-title" data-i18n="settings.richPresenceTitle">Discord Rich Presence</h3>
 
@@ -472,17 +509,20 @@
                 <span data-i18n="settings.richPresence">Rich Presence</span>
               </label>
               <p class="field-hint" data-i18n="settings.richPresenceHint">Shows the current Dust activity in Discord while the game is running.</p>
+              <p id="presence-module-status" class="field-hint module-status" hidden></p>
 
               <div class="presence-preview" id="presence-preview" aria-live="polite">
                 <div class="presence-preview-top">
                   <span class="presence-preview-app" data-i18n="settings.richPresencePreviewApp">Dust: An Elysian Tail</span>
                   <span class="presence-preview-badge" data-i18n="settings.richPresencePreviewSample">Sample data</span>
+                  <span id="presence-preview-demo-badge" class="presence-preview-badge" data-i18n="settings.richPresencePreviewDemo" hidden>Demo preview</span>
                 </div>
                 <div class="presence-preview-details" id="presence-preview-details"></div>
                 <div class="presence-preview-state" id="presence-preview-state"></div>
                 <div class="presence-preview-timer" id="presence-preview-timer"></div>
                 <div class="presence-preview-counter" id="presence-preview-counter"></div>
               </div>
+              <p id="presence-preview-note" class="field-hint" hidden></p>
 
               <label class="field-label" for="settings-presence-preview-mode" data-i18n="settings.richPresencePreviewMode">Preview mode</label>
               <select id="settings-presence-preview-mode" class="field-select">
@@ -555,6 +595,7 @@
               </div>
             </div>
 
+            <h2 class="settings-section-title" data-i18n="settings.section.maintenance">Maintenance</h2>
             <div id="settings-uninstall-card" class="settings-card settings-card-danger" hidden>
               <h3 class="settings-card-title" data-i18n="settings.removal">Removal</h3>
 
@@ -600,7 +641,7 @@
                   <span id="uninstall-progress-pct" class="progress-ring-label">0%</span>
                 </div>
                 <div class="progress-copy">
-                  <div id="uninstall-status" class="install-status" data-i18n="uninstall.starting">Starting uninstallation...</div>
+                  <div id="uninstall-status" class="install-status" aria-live="polite" data-i18n="uninstall.starting">Starting uninstallation...</div>
                   <progress id="uninstall-progress" max="100" value="0"></progress>
                   <div id="uninstall-details" class="install-details" hidden></div>
                 </div>

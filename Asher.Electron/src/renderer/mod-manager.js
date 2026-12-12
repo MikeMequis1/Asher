@@ -12,6 +12,15 @@ import { classifyError } from './errors.js';
  */
 
 /**
+ * @typedef {object} OptInModule
+ * @property {string} id
+ * @property {string} fileName
+ * @property {'available' | 'missing' | 'invalid'} availability
+ * @property {boolean} installed
+ * @property {boolean} enabled
+ */
+
+/**
  * @typedef {{ scope: 'full' | 'chrome', fileName?: string | null }} ManagerNotifyOptions
  */
 
@@ -23,6 +32,12 @@ export class ModManagerController {
   #loadState = 'loading';
   /** @type {ManagedMod[]} */
   #mods = [];
+  /** @type {OptInModule[]} */
+  #optInModules = [];
+  /** @type {string | null} */
+  #installingModuleId = null;
+  /** @type {{ code: string, message: string } | null} */
+  #moduleError = null;
   /** @type {string | null} */
   #errorMessage = null;
   /** @type {string | null} */
@@ -44,6 +59,18 @@ export class ModManagerController {
 
   get mods() {
     return this.#mods;
+  }
+
+  get optInModules() {
+    return this.#optInModules;
+  }
+
+  get installingModuleId() {
+    return this.#installingModuleId;
+  }
+
+  get moduleError() {
+    return this.#moduleError;
   }
 
   get errorMessage() {
@@ -92,6 +119,7 @@ export class ModManagerController {
   async loadMods() {
     this.#errorMessage = null;
     this.#toggleError = null;
+    this.#moduleError = null;
     this.#setLoadState('loading');
 
     try {
@@ -105,12 +133,80 @@ export class ModManagerController {
         isEnabled: Boolean(mod.isEnabled)
       }));
 
+      await this.#loadOptInModules();
       this.#setLoadState(this.#mods.length === 0 ? 'empty' : 'loaded');
     } catch (err) {
       this.#errorMessage = classifyError(err).message;
       this.#mods = [];
+      this.#optInModules = [];
       this.#setLoadState('error');
     }
+  }
+
+  /**
+   * Opt-in availability is secondary: a failure here must not hide the installed mods.
+   */
+  async #loadOptInModules() {
+    try {
+      const { result } = await this.client.invoke('listOptInModules');
+      const modules = Array.isArray(result) ? result : [];
+      this.#optInModules = modules.map((module) => ({
+        id: module.id ?? '',
+        fileName: module.fileName ?? '',
+        availability:
+          module.availability === 'available' || module.availability === 'invalid'
+            ? module.availability
+            : 'missing',
+        installed: Boolean(module.installed),
+        enabled: Boolean(module.enabled)
+      }));
+    } catch {
+      this.#optInModules = [];
+    }
+  }
+
+  /**
+   * @param {string} moduleId
+   * @returns {Promise<string | null>} success code, or null on failure
+   */
+  async installModule(moduleId) {
+    if (!moduleId || this.#installingModuleId) {
+      return null;
+    }
+
+    this.#moduleError = null;
+    this.#installingModuleId = moduleId;
+    this.#notify({ scope: 'chrome' });
+
+    try {
+      const { result } = await this.client.invoke('installModule', { moduleId });
+
+      if (!result?.success) {
+        this.#moduleError = {
+          code: result?.code || 'copy_failed',
+          message: result?.errorMessage ?? ''
+        };
+        return null;
+      }
+
+      await this.loadMods();
+      return result.code || 'installed';
+    } catch (err) {
+      this.#moduleError = { code: 'communication', message: classifyError(err).message };
+      return null;
+    } finally {
+      this.#installingModuleId = null;
+      this.#notify({ scope: 'chrome' });
+    }
+  }
+
+  clearModuleError() {
+    if (!this.#moduleError) {
+      return;
+    }
+
+    this.#moduleError = null;
+    this.#notify({ scope: 'chrome' });
   }
 
   /**

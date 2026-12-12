@@ -195,13 +195,57 @@ async function fileExists(filePath) {
 }
 
 /**
+ * Pure decision step: which requirements are missing, and with which installable packages.
+ * Exported for tests so the Linux rules can be covered without faking process.platform.
+ *
+ * @param {{
+ *   requirements: Array<{id: string, label: string, reason: string, packages: string[], sonames: string[]}>,
+ *   isPresent: (soname: string) => boolean,
+ *   forced?: Set<string>,
+ *   knownPackages?: Set<string>
+ * }} input
+ * @returns {MissingComponent[]}
+ */
+export function evaluateLinuxRequirements({ requirements, isPresent, forced = new Set(), knownPackages = new Set() }) {
+  const missing = [];
+  for (const requirement of requirements) {
+    const present = requirement.sonames.some((soname) => isPresent(soname));
+    if (present && !forced.has(requirement.id)) {
+      continue;
+    }
+    missing.push({
+      id: requirement.id,
+      kind: 'package',
+      label: requirement.label,
+      reason: requirement.reason,
+      packages: resolvePackages(requirement.packages, knownPackages)
+    });
+  }
+  return missing;
+}
+
+/**
+ * Pure result shape for the shell. Unknown/absent elevation means manual installation only.
+ * @param {string} platform
+ * @param {MissingComponent[]} missing
+ * @param {{ command: string, args: string[] } | null} elevation
+ */
+export function buildPreflightResult(platform, missing, elevation) {
+  const requires = missing.length > 0;
+  return {
+    platform,
+    requiresComponents: requires,
+    missing,
+    canAutoInstall: requires && elevation !== null,
+    packageManager: requires ? 'apt' : null
+  };
+}
+
+/**
  * Build the list of missing Linux components.
  * @returns {Promise<MissingComponent[]>}
  */
 async function collectMissingLinuxComponents() {
-  /** @type {MissingComponent[]} */
-  const missing = [];
-
   // Support/test hook: force specific component ids to appear missing (comma-separated).
   // Example: ASHER_PREFLIGHT_FORCE_MISSING=nss,nspr
   const forced = new Set(
@@ -217,26 +261,19 @@ async function collectMissingLinuxComponents() {
   }
 
   const known = await getKnownAptPackages();
-
+  const presence = new Map();
   for (const requirement of LINUX_LIBRARY_REQUIREMENTS) {
-    let present = false;
     for (const soname of requirement.sonames) {
-      if (await hasSharedLibrary(soname)) {
-        present = true;
-        break;
-      }
-    }
-
-    if (!present || forced.has(requirement.id)) {
-      missing.push({
-        id: requirement.id,
-        kind: 'package',
-        label: requirement.label,
-        reason: requirement.reason,
-        packages: resolvePackages(requirement.packages, known)
-      });
+      presence.set(soname, await hasSharedLibrary(soname));
     }
   }
+
+  const missing = evaluateLinuxRequirements({
+    requirements: LINUX_LIBRARY_REQUIREMENTS,
+    isPresent: (soname) => presence.get(soname) === true,
+    forced,
+    knownPackages: known
+  });
 
   // A running session DBus is optional for the manager but is a common VM gap; do not treat it
   // as a blocking requirement. Only report it through diagnostics.
@@ -254,25 +291,12 @@ async function collectMissingLinuxComponents() {
  */
 export async function runEnvironmentPreflight() {
   if (process.platform !== 'linux') {
-    return {
-      platform: process.platform,
-      requiresComponents: false,
-      missing: [],
-      canAutoInstall: false,
-      packageManager: null
-    };
+    return buildPreflightResult(process.platform, [], null);
   }
 
   const missing = await collectMissingLinuxComponents();
   const elevation = missing.length > 0 ? await resolveElevationCommand() : null;
-
-  const result = {
-    platform: process.platform,
-    requiresComponents: missing.length > 0,
-    missing,
-    canAutoInstall: missing.length > 0 && elevation !== null,
-    packageManager: missing.length > 0 ? 'apt' : null
-  };
+  const result = buildPreflightResult(process.platform, missing, elevation);
 
   writeDiagnosticLog('info', 'preflight', 'environment preflight', {
     requiresComponents: result.requiresComponents,

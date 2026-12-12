@@ -14,6 +14,8 @@ export class GameSetupController {
   #validatedFolder = null;
   /** @type {string | null} */
   #errorMessage = null;
+  /** @type {'notFound' | 'noExecutable' | 'notValid' | 'registerFailed' | null} */
+  #errorCode = null;
 
   /** @param {ApplicationClient} client */
   constructor(client) {
@@ -33,18 +35,25 @@ export class GameSetupController {
     return this.#errorMessage;
   }
 
+  /** Machine-readable reason for the renderer to localize. */
+  get errorCode() {
+    return this.#errorCode;
+  }
+
   #setState(state) {
     this.#state = state;
     this.onChange?.();
   }
 
-  #setError(message) {
+  #setError(message, code = null) {
     this.#errorMessage = message;
+    this.#errorCode = code;
     this.#setState('error');
   }
 
   #clearError() {
     this.#errorMessage = null;
+    this.#errorCode = null;
   }
 
   reset() {
@@ -59,6 +68,14 @@ export class GameSetupController {
 
     try {
       const { result } = await this.client.invoke('detectGameFolder');
+      if (!result?.path) {
+        // Detection found nothing: say so instead of silently returning to idle.
+        this.#validatedFolder = null;
+        this.#errorMessage = null;
+        this.#errorCode = 'notFound';
+        this.#setState('invalid');
+        return;
+      }
       this.#applyValidationResult(result);
     } catch (err) {
       this.#setError(classifyError(err).message);
@@ -93,7 +110,8 @@ export class GameSetupController {
    */
   async saveConfiguration() {
     if (!this.#validatedFolder?.isValid) {
-      this.#errorMessage = 'Select a valid game folder before saving.';
+      this.#errorMessage = null;
+      this.#errorCode = 'notValid';
       this.#setState('invalid');
       return false;
     }
@@ -114,7 +132,8 @@ export class GameSetupController {
       });
 
       if (result?.error) {
-        this.#errorMessage = result.error.message ?? 'Could not register this installation.';
+        this.#errorMessage = result.error.message ?? null;
+        this.#errorCode = 'registerFailed';
         this.#setState('error');
         return false;
       }
@@ -154,11 +173,13 @@ export class GameSetupController {
     }
 
     if (folder.isValid) {
+      this.#errorCode = null;
       this.#setState('valid');
       return;
     }
 
-    this.#errorMessage = 'Could not find DustAET.exe in this folder.';
+    this.#errorMessage = null;
+    this.#errorCode = 'noExecutable';
     this.#setState('invalid');
   }
 }

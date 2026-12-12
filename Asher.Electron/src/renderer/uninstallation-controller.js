@@ -48,6 +48,8 @@ export class UninstallationController {
 
       this.#progress = {
         percentage: progress?.percentage ?? 0,
+        code: progress?.code ?? '',
+        params: progress?.params ?? {},
         message: progress?.message ?? '',
         details: progress?.details ?? ''
       };

@@ -1,0 +1,95 @@
+/**
+ * Availability-state tests: configuration never implies module presence or runtime execution.
+ * Run: node --test scripts/feature-status-test.mjs
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  MODULE_FILES,
+  audioAvailability,
+  canImportAudio,
+  moduleState,
+  presencePreviewVisual
+} from '../src/renderer/feature-status.js';
+
+const mods = (entries) => entries.map(([fileName, isEnabled]) => ({ fileName, isEnabled }));
+
+test('moduleState distinguishes missing, disabled and enabled', () => {
+  assert.equal(moduleState(mods([[MODULE_FILES.contentPatcher, true]]), MODULE_FILES.contentPatcher), 'enabled');
+  assert.equal(moduleState(mods([[MODULE_FILES.contentPatcher, false]]), MODULE_FILES.contentPatcher), 'disabled');
+  assert.equal(moduleState(mods([]), MODULE_FILES.contentPatcher), 'missing');
+  assert.equal(moduleState(null, MODULE_FILES.contentPatcher), 'unknown');
+  assert.equal(moduleState(undefined, MODULE_FILES.contentPatcher), 'unknown');
+});
+
+test('moduleState matches case-insensitively and ignores other mods', () => {
+  const list = mods([['asher.patching.audIO.dll', true], ['other.dll', false]]);
+  assert.equal(moduleState(list, MODULE_FILES.audio), 'enabled');
+});
+
+test('audioAvailability reports module, native and installation states separately', () => {
+  assert.equal(audioAvailability(null), 'unknown');
+  assert.equal(audioAvailability({ gameFolderPath: null }), 'no_installation');
+  assert.equal(
+    audioAvailability({ gameFolderPath: 'C:/game', moduleInstalled: false, nativePresent: false }),
+    'module_missing'
+  );
+  assert.equal(
+    audioAvailability({ gameFolderPath: 'C:/game', moduleInstalled: true, nativePresent: false }),
+    'native_missing'
+  );
+  assert.equal(
+    audioAvailability({ gameFolderPath: 'C:/game', moduleInstalled: true, nativePresent: true }),
+    'available'
+  );
+  assert.equal(
+    audioAvailability(
+      { gameFolderPath: 'C:/game', moduleInstalled: false, nativePresent: false },
+      'disabled'
+    ),
+    'module_disabled'
+  );
+  assert.equal(
+    audioAvailability(
+      { gameFolderPath: 'C:/game', moduleInstalled: false, nativePresent: false },
+      'missing'
+    ),
+    'module_missing'
+  );
+});
+
+test('canImportAudio requires module availability in addition to file and host state', () => {
+  const base = { hasFile: true, busy: false, hostReady: true };
+  assert.equal(canImportAudio({ ...base, availability: 'available' }), true);
+  assert.equal(canImportAudio({ ...base, availability: 'module_missing' }), false);
+  assert.equal(canImportAudio({ ...base, availability: 'native_missing' }), false);
+  assert.equal(canImportAudio({ ...base, availability: 'no_installation' }), false);
+  assert.equal(canImportAudio({ ...base, availability: 'unknown' }), false);
+  assert.equal(canImportAudio({ ...base, availability: 'available', hasFile: false }), false);
+  assert.equal(canImportAudio({ ...base, availability: 'available', busy: true }), false);
+  assert.equal(canImportAudio({ ...base, availability: 'available', hostReady: false }), false);
+});
+
+test('presence preview is marked as demo when off or when the module cannot run', () => {
+  assert.deepEqual(presencePreviewVisual({ enabled: false, moduleState: 'enabled' }), {
+    demo: true,
+    note: 'off'
+  });
+  assert.deepEqual(presencePreviewVisual({ enabled: true, moduleState: 'missing' }), {
+    demo: true,
+    note: 'module'
+  });
+  assert.deepEqual(presencePreviewVisual({ enabled: true, moduleState: 'disabled' }), {
+    demo: true,
+    note: 'module'
+  });
+  assert.deepEqual(presencePreviewVisual({ enabled: true, moduleState: 'enabled' }), {
+    demo: false,
+    note: null
+  });
+  // Unknown must not fabricate an unavailable state.
+  assert.deepEqual(presencePreviewVisual({ enabled: true, moduleState: 'unknown' }), {
+    demo: false,
+    note: null
+  });
+});

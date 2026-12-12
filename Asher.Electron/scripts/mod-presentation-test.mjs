@@ -1,0 +1,77 @@
+/**
+ * Presentation mapping tests: known modules get readable labels, unknown ones keep Host data.
+ * Run: node --test scripts/mod-presentation-test.mjs
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { knownModules, resolveModCategory, resolveModPresentation } from '../src/renderer/mod-presentation.js';
+
+const t = (key) => `t:${key}`;
+
+test('known module resolves localized name and description', () => {
+  const presentation = resolveModPresentation(
+    { fileName: 'Asher.Patching.Audio.dll', name: '', description: '' },
+    t
+  );
+  assert.equal(presentation.name, 't:mods.audio.name');
+  assert.equal(presentation.description, 't:mods.audio.desc');
+});
+
+test('matching is case-insensitive and accepts names without .dll', () => {
+  const presentation = resolveModPresentation(
+    { fileName: 'asher.patching.contentpatcher' },
+    t
+  );
+  assert.equal(presentation.name, 't:mods.content.name');
+});
+
+test('unknown module keeps Host-provided metadata', () => {
+  const presentation = resolveModPresentation(
+    { fileName: 'Custom.Mod.dll', name: 'Custom Mod', description: 'Does things' },
+    t
+  );
+  assert.equal(presentation.name, 'Custom Mod');
+  assert.equal(presentation.description, 'Does things');
+});
+
+test('unknown module without metadata falls back to localized placeholders', () => {
+  const presentation = resolveModPresentation({ fileName: 'Custom.Mod.dll' }, t);
+  assert.equal(presentation.name, 't:mods.unknown.name');
+  assert.equal(presentation.description, 'Custom.Mod.dll');
+});
+
+test('modules are categorised as feature modules or gameplay patches', () => {
+  assert.equal(
+    resolveModCategory({ fileName: 'Asher.Patching.Audio.dll' }),
+    'mods.category.feature'
+  );
+  assert.equal(
+    resolveModCategory({ fileName: 'asher.patching.sessionstate' }),
+    'mods.category.feature'
+  );
+  assert.equal(
+    resolveModCategory({ fileName: 'Asher.Patching.IntroSkipper.dll' }),
+    'mods.category.patch'
+  );
+  assert.equal(resolveModCategory({}), 'mods.category.patch');
+});
+
+test('every shipped module has an entry', () => {
+  const expected = [
+    'Asher.Patching.Audio',
+    'Asher.Patching.ContentPatcher',
+    'Asher.Patching.DebugEnabler',
+    'Asher.Patching.DisableAirSeek',
+    'Asher.Patching.DisableDropDespawn',
+    'Asher.Patching.FullscreenSwitch',
+    'Asher.Patching.GraphicsDeprofiler',
+    'Asher.Patching.IntroSkipper',
+    'Asher.Patching.MuteVoiceActing',
+    'Asher.Patching.OverheatDisabler',
+    'Asher.Patching.PrevStateFix',
+    'Asher.Patching.RichPresence',
+    'Asher.Patching.SessionState',
+    'Asher.Patching.SwitchLang'
+  ];
+  assert.deepEqual(knownModules().sort(), expected.sort());
+});

@@ -18,6 +18,8 @@ import {
   t
 } from './localization.js';
 import { ModManagerController } from './mod-manager.js';
+import { resolveModCategory, resolveModPresentation } from './mod-presentation.js';
+import { registrationState } from './installation-registration.js';
 import { ContentPatcherController } from './content-patcher.js';
 import { AudioManagerController } from './audio-manager.js';
 import { supportsRecoveryHelper } from './platform.js';
@@ -28,6 +30,14 @@ import {
   resolvePresenceOptions
 } from './rich-presence-preview.js';
 import { SettingsController } from './settings-controller.js';
+import { progressText } from './progress-text.js';
+import {
+  MODULE_FILES,
+  audioAvailability,
+  canImportAudio,
+  moduleState,
+  presencePreviewVisual
+} from './feature-status.js';
 import { applyTheme, applyThemeFromSettings } from './theme.js';
 import { UninstallationController } from './uninstallation-controller.js';
 import { applyDataIcons, iconHtml, NAV_ICONS } from './icons.js';
@@ -61,6 +71,33 @@ const manager = new ModManagerController(client);
 const contentPatcher = new ContentPatcherController(client);
 const audioManager = new AudioManagerController(client);
 const launchGame = new LaunchGameController(client);
+
+/** Latest getMods snapshot for availability rendering on non-manager screens. */
+let featureMods = null;
+
+async function loadFeatureMods() {
+  try {
+    const { result } = await client.invoke('getMods');
+    featureMods = Array.isArray(result) ? result : [];
+  } catch {
+    featureMods = null;
+  }
+}
+
+function renderModuleStatus(element, moduleLabelKey, state, hintKey) {
+  if (!element) return;
+  element.hidden = false;
+  element.classList.toggle('warning-note', state === 'missing' || state === 'disabled');
+  const line = t('moduleStatus.line', {
+    module: t(moduleLabelKey),
+    status: t(`moduleStatus.${state}`)
+  });
+  element.textContent = hintKey ? `${line} ${t(hintKey)}` : line;
+}
+
+function currentModuleState(fileName) {
+  return moduleState(featureMods, fileName);
+}
 const settings = new SettingsController(client);
 
 const appShell = document.querySelector('.app-shell');
@@ -78,7 +115,7 @@ const shellLoading = document.getElementById('shell-loading');
 const shellLoadingTitle = document.getElementById('shell-loading-title');
 const shellLoadingMessage = document.getElementById('shell-loading-message');
 const hostErrorPanel = document.getElementById('host-error-panel');
-const hostErrorMessage = document.getElementById('host-error-message');
+const hostErrorDetail = document.getElementById('host-error-detail');
 const retryHostButton = document.getElementById('retry-host');
 const appContent = document.getElementById('app-content');
 
@@ -101,7 +138,13 @@ const homeActiveWarningText = document.getElementById('home-active-warning-text'
 const homeInstallRow = document.getElementById('home-install-row');
 const homeInstallActive = document.getElementById('home-install-active');
 const homeCardManager = document.getElementById('home-card-manager');
+const homeCardContent = document.getElementById('home-card-content');
+const homeCardAudio = document.getElementById('home-card-audio');
 const homeCardSettings = document.getElementById('home-card-settings');
+const homeCardManagerStatus = document.getElementById('home-card-manager-status');
+const homeCardContentStatus = document.getElementById('home-card-content-status');
+const homeCardAudioStatus = document.getElementById('home-card-audio-status');
+const homeCardSettingsStatus = document.getElementById('home-card-settings-status');
 const homeCardNewInstallation = document.getElementById('home-card-new-installation');
 const homeCardLaunch = document.getElementById('home-card-launch');
 
@@ -163,6 +206,7 @@ const folderPathInput = document.getElementById('folder-path');
 const saveButton = document.getElementById('save-config');
 const setupStatus = document.getElementById('setup-status');
 const setupError = document.getElementById('setup-error');
+const setupRegistration = document.getElementById('setup-registration');
 
 const managerView = document.getElementById('manager-view');
 const refreshModsButton = document.getElementById('refresh-mods');
@@ -171,6 +215,9 @@ const managerEmpty = document.getElementById('manager-empty');
 const managerError = document.getElementById('manager-error');
 const managerToggleError = document.getElementById('manager-toggle-error');
 const modList = document.getElementById('mod-list');
+const optInModulesSection = document.getElementById('optin-modules');
+const optInModuleList = document.getElementById('optin-module-list');
+const optInModuleError = document.getElementById('optin-module-error');
 const managerStats = document.getElementById('manager-stats');
 const activeCountEl = document.getElementById('active-count');
 const totalCountEl = document.getElementById('total-count');
@@ -214,6 +261,8 @@ const audioFileInfo = document.getElementById('audio-file-info');
 const audioActionError = document.getElementById('audio-action-error');
 const audioImportButton = document.getElementById('audio-import');
 const audioRemoveButton = document.getElementById('audio-remove');
+const audioModuleStatus = document.getElementById('audio-module-status');
+const contentModuleStatus = document.getElementById('content-module-status');
 
 // Must match AudioReplacementService / GainMath limits in the C# backend.
 const AUDIO_GAIN_MIN_DB = -24;
@@ -262,6 +311,10 @@ const settingsPresencePreviewDetails = document.getElementById('presence-preview
 const settingsPresencePreviewState = document.getElementById('presence-preview-state');
 const settingsPresencePreviewTimer = document.getElementById('presence-preview-timer');
 const settingsPresencePreviewCounter = document.getElementById('presence-preview-counter');
+const presenceModuleStatus = document.getElementById('presence-module-status');
+const presencePreviewDemoBadge = document.getElementById('presence-preview-demo-badge');
+const presencePreviewNote = document.getElementById('presence-preview-note');
+const presencePreviewPanel = document.getElementById('presence-preview');
 const settingsPresencePresetRadios = Array.from(
   document.querySelectorAll('input[name="presence-preset"]')
 );
@@ -318,6 +371,20 @@ function applyLocalizedText() {
     }
   });
 
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-aria');
+    if (key) {
+      el.setAttribute('aria-label', t(key));
+    }
+  });
+
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-title');
+    if (key) {
+      el.setAttribute('title', t(key));
+    }
+  });
+
   populateLanguageSelect();
   updateWindowTitle();
 }
@@ -332,10 +399,16 @@ function updateWindowTitle() {
 }
 
 /**
- * @param {SVGPathElement | null} ring
- * @param {HTMLElement | null} label
- * @param {number} percentage
+ * Localized progress line. The host sends a stable code; the renderer owns the wording.
+ * Unknown codes fall back to the host message, then to the generic label.
+ * @param {{code?: string, params?: Record<string, string>, message?: string} | null | undefined} progress
+ * @param {string} fallbackKey
  */
+function progressLine(progress, fallbackKey) {
+  return progressText(t, progress, fallbackKey);
+}
+
+/** @param {SVGPathElement | null} ring @param {HTMLElement | null} label @param {number} percentage */
 function setProgressRing(ring, label, percentage) {
   const clamped = Math.max(0, Math.min(100, Number(percentage) || 0));
   if (ring) {
@@ -460,6 +533,11 @@ function renderSidebar() {
 
     button.classList.toggle('active', isActive);
     button.disabled = !isEnabled;
+    // The label span is hidden while the sidebar is collapsed, so keep the name on the button.
+    button.setAttribute('aria-label', item.label);
+    if (isActive) {
+      button.setAttribute('aria-current', 'page');
+    }
     button.innerHTML = `${iconHtml(item.icon, 'sidebar-nav-icon')}<span class="sidebar-nav-label">${item.label}</span>`;
 
     button.addEventListener('click', () => {
@@ -500,7 +578,10 @@ async function runInstall() {
   });
 
   if (!folder?.isValid) {
+    // Never leave the install screen idle and silent: explain and send the user back to Setup.
     logDiagnostic('warn', 'install', 'runInstall aborted — invalid folder from host');
+    showActionBanner('error', t('install.invalidFolder'));
+    await shell.navigateTo('setup');
     return;
   }
 
@@ -510,10 +591,10 @@ async function runInstall() {
   logDiagnostic('info', 'install', 'runInstall finished', { outcome });
 
   if (outcome === 'completed') {
-    showActionBanner('success', installation.result?.message || t('action.installSuccess'));
+    showActionBanner('success', t('action.installSuccess'));
   } else if (outcome === 'failed') {
-    showActionBanner('error', installation.errorMessage || t('action.installFailed'), {
-      details: installation.errorDetails
+    showActionBanner('error', t('action.installFailed'), {
+      details: installation.errorDetails || installation.errorMessage
     });
   }
 }
@@ -547,40 +628,54 @@ async function runUninstall() {
   await refreshDiagnosticLogFooter(client);
 
   if (outcome === 'completed') {
-    showActionBanner('success', uninstallation.result?.message || t('action.uninstallSuccess'));
+    showActionBanner('success', t('action.uninstallSuccess'));
   } else if (outcome === 'failed') {
-    showActionBanner('error', uninstallation.errorMessage || t('action.uninstallFailed'), {
-      details: uninstallation.errorDetails
+    showActionBanner('error', t('action.uninstallFailed'), {
+      details: uninstallation.errorDetails || uninstallation.errorMessage
     });
   }
 }
 
 shell.onEnterScreen = async (screen) => {
+  if (screen === 'home') {
+    // Card states need the same availability data the feature screens use.
+    await loadFeatureMods();
+    if (shell.isHostReady && shell.canShowManager) {
+      await contentPatcher.loadReplacements();
+      await audioManager.load();
+    }
+    renderHome();
+    return;
+  }
+
   if (screen === 'manager') {
     await manager.loadMods();
     if (!shell.canShowManager) {
-      await shell.handleConfigurationLost();
+      await shell.handleConfigurationLost(t('setup.configurationLost'));
     }
     return;
   }
 
   if (screen === 'contentPatcher') {
+    await loadFeatureMods();
     await contentPatcher.loadReplacements();
     if (!shell.canShowManager) {
-      await shell.handleConfigurationLost();
+      await shell.handleConfigurationLost(t('setup.configurationLost'));
     }
     return;
   }
 
   if (screen === 'audio') {
+    await loadFeatureMods();
     await audioManager.load();
     if (!shell.canShowManager) {
-      await shell.handleConfigurationLost();
+      await shell.handleConfigurationLost(t('setup.configurationLost'));
     }
     return;
   }
 
   if (screen === 'settings') {
+    await loadFeatureMods();
     await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
     await installations.load();
     syncSettingsForm();
@@ -739,11 +834,18 @@ async function runPreflightInstall() {
 }
 
 function renderHostStatus() {
-  const { status, message } = shell.hostStatus;
+  const { status } = shell.hostStatus;
   const isReady = status === 'ready';
 
   hostChip.classList.toggle('host-chip-hidden', isReady);
-  statusMessage.textContent = isReady ? '' : message ?? t('host.notConnected');
+  const labels = {
+    starting: t('host.starting'),
+    error: t('host.error'),
+    terminated: t('host.terminated'),
+    stopped: t('host.stopped')
+  };
+  // The chip stays in the app language; the technical reason lives on the host-error panel.
+  statusMessage.textContent = isReady ? '' : labels[status] ?? t('host.notConnected');
 }
 
 function renderShellPhase() {
@@ -766,7 +868,12 @@ function renderShellPhase() {
     pageSubtitle.textContent = t('preflight.subtitle');
     renderPreflight();
   } else if (phase === 'host-error') {
-    hostErrorMessage.textContent = shell.errorMessage ?? t('shell.hostError');
+    // Headline is static and localized in the markup; only the raw reason is dynamic.
+    const technical = shell.errorMessage && shell.errorMessage !== t('shell.hostError')
+      ? shell.errorMessage
+      : '';
+    hostErrorDetail.hidden = !technical;
+    hostErrorDetail.textContent = technical;
     pageSubtitle.textContent = t('app.subtitle.disconnected');
   } else if (phase === 'ready') {
     const subtitles = {
@@ -873,6 +980,71 @@ function renderHome() {
 
   homeLaunchError.hidden = !launchGame.errorMessage;
   homeLaunchError.textContent = launchGame.errorMessage ?? '';
+
+  renderHomeCardStatuses(active);
+}
+
+/**
+ * Summarizes each feature on its Home card without repeating the detail screens.
+ * Unknown stays unknown: no fabricated availability.
+ * @param {{displayName?: string, path?: string} | null} active
+ */
+function renderHomeCardStatuses(active) {
+  const mods = Array.isArray(featureMods) ? featureMods : null;
+  const enabledCount = mods ? mods.filter((mod) => mod.isEnabled).length : null;
+  setCardStatus(
+    homeCardManagerStatus,
+    mods
+      ? t('home.card.managerStatus', { enabled: String(enabledCount), total: String(mods.length) })
+      : null
+  );
+
+  const contentState = currentModuleState(MODULE_FILES.contentPatcher);
+  setCardStatus(
+    homeCardContentStatus,
+    contentPatcher.loadState === 'loaded'
+      ? t('home.card.contentStatus', {
+          status: t(`moduleStatus.${contentState}`),
+          active: String(contentPatcher.activeCount),
+          total: String(contentPatcher.totalCount)
+        })
+      : contentState === 'unknown'
+        ? null
+        : t('home.card.moduleStatus', { status: t(`moduleStatus.${contentState}`) }),
+    contentState === 'missing' || contentState === 'disabled'
+  );
+
+  const audioState = currentModuleState(MODULE_FILES.audio);
+  const audio = audioManager.state;
+  setCardStatus(
+    homeCardAudioStatus,
+    audioManager.loadState === 'loaded' && audio
+      ? t('home.card.audioStatus', {
+          status: t(`moduleStatus.${audioState}`),
+          configured: String(audio.configuredCount ?? 0)
+        })
+      : audioState === 'unknown'
+        ? null
+        : t('home.card.moduleStatus', { status: t(`moduleStatus.${audioState}`) }),
+    audioState === 'missing' || audioState === 'disabled'
+  );
+
+  setCardStatus(
+    homeCardSettingsStatus,
+    active ? t('home.card.settingsStatus', { name: active.displayName || active.path }) : null
+  );
+}
+
+/**
+ * @param {HTMLElement | null} element
+ * @param {string | null} text
+ * @param {boolean} [warning] the module cannot run; the text already says why
+ */
+function setCardStatus(element, text, warning = false) {
+  if (!element) return;
+  element.textContent = text ?? '';
+  element.hidden = !text;
+  element.classList.toggle('is-warning', Boolean(warning) && Boolean(text));
 }
 
 function renderInstall() {
@@ -892,34 +1064,39 @@ function renderInstall() {
     const progress = installation.progress;
     const percentage = progress?.percentage ?? 0;
     installStatus.textContent =
-      state === 'cancelling' ? t('install.cancelling') : progress?.message || t('install.inProgress');
+      state === 'cancelling'
+        ? t('install.cancelling')
+        : progressLine(progress, 'install.inProgress');
     installProgress.value = percentage;
     installProgress.indeterminate = state === 'starting' && !progress;
     setProgressRing(installProgressRing, installProgressPct, percentage);
-    installDetails.hidden = !progress?.details;
-    installDetails.textContent = progress?.details ?? '';
+    // Codes carry the user-facing text; raw details are diagnostic only.
+    installDetails.hidden = !progress?.details || Boolean(progress?.code);
+    installDetails.textContent = installDetails.hidden ? '' : progress?.details ?? '';
     cancelInstallButton.hidden = !installation.canCancel;
     cancelInstallButton.disabled = state === 'cancelling';
   }
 
   if (state === 'completed') {
-    installSuccessMessage.textContent = installation.result?.message || t('install.success');
+    installSuccessMessage.textContent = t('install.success');
   }
 
   if (state === 'failed') {
-    installFailureMessage.textContent = installation.errorMessage ?? t('install.failed');
+    // Headline stays in the app language; the service reason lives in the technical details.
+    installFailureMessage.textContent = t('install.failed');
     const detailText =
       installation.errorDetails ||
+      installation.errorMessage ||
       installation.result?.details ||
       installation.result?.errorMessage ||
       '';
-    const showDetails = Boolean(detailText && detailText !== installFailureMessage.textContent);
+    const showDetails = Boolean(detailText);
     installErrorDetails.hidden = !showDetails;
     installErrorDetailsBody.textContent = detailText;
   }
 
   if (state === 'cancelled') {
-    installCancelledMessage.textContent = installation.errorMessage ?? t('install.cancelled');
+    installCancelledMessage.textContent = t('install.cancelled');
   }
 }
 
@@ -942,34 +1119,37 @@ function renderUninstall() {
     uninstallStatus.textContent =
       state === 'cancelling'
         ? t('uninstall.cancelling')
-        : progress?.message || t('uninstall.inProgress');
+        : progressLine(progress, 'uninstall.inProgress');
     uninstallProgress.value = percentage;
     uninstallProgress.indeterminate = state === 'starting' && !progress;
     setProgressRing(uninstallProgressRing, uninstallProgressPct, percentage);
-    uninstallDetails.hidden = !progress?.details;
-    uninstallDetails.textContent = progress?.details ?? '';
+    // Codes carry the user-facing text; raw details are diagnostic only.
+    uninstallDetails.hidden = !progress?.details || Boolean(progress?.code);
+    uninstallDetails.textContent = uninstallDetails.hidden ? '' : progress?.details ?? '';
     cancelUninstallButton.hidden = !uninstallation.canCancel;
     cancelUninstallButton.disabled = state === 'cancelling';
   }
 
   if (state === 'completed') {
-    uninstallSuccessMessage.textContent = uninstallation.result?.message || t('uninstall.success');
+    uninstallSuccessMessage.textContent = t('uninstall.success');
   }
 
   if (state === 'failed') {
-    uninstallFailureMessage.textContent = uninstallation.errorMessage ?? t('uninstall.failed');
+    // Headline stays in the app language; the service reason lives in the technical details.
+    uninstallFailureMessage.textContent = t('uninstall.failed');
     const detailText =
       uninstallation.errorDetails ||
+      uninstallation.errorMessage ||
       uninstallation.result?.details ||
       uninstallation.result?.errorMessage ||
       '';
-    const showDetails = Boolean(detailText && detailText !== uninstallFailureMessage.textContent);
+    const showDetails = Boolean(detailText);
     uninstallErrorDetails.hidden = !showDetails;
     uninstallErrorDetailsBody.textContent = detailText;
   }
 
   if (state === 'cancelled') {
-    uninstallCancelledMessage.textContent = uninstallation.errorMessage ?? t('uninstall.cancelled');
+    uninstallCancelledMessage.textContent = t('uninstall.cancelled');
   }
 }
 
@@ -993,6 +1173,8 @@ function renderSetup() {
   setupError.hidden = true;
   setupStatus.textContent = '';
   setupError.textContent = '';
+  setupRegistration.hidden = true;
+  setupRegistration.textContent = '';
 
   if (setup.validatedFolder?.path) {
     folderPathInput.value = setup.validatedFolder.path;
@@ -1011,10 +1193,11 @@ function renderSetup() {
         version: setup.validatedFolder?.version || 'unknown',
         source: setup.validatedFolder?.source || 'unknown source'
       });
+      renderSetupRegistration();
       break;
     case 'invalid':
       setupError.hidden = false;
-      setupError.textContent = setup.errorMessage ?? t('setup.invalid');
+      setupError.textContent = setupErrorMessage();
       break;
     case 'saving':
       setupStatus.hidden = false;
@@ -1023,11 +1206,39 @@ function renderSetup() {
       break;
     case 'error':
       setupError.hidden = false;
-      setupError.textContent = setup.errorMessage ?? t('common.error');
+      setupError.textContent = setupErrorMessage();
       break;
     default:
       break;
   }
+}
+
+/** Localized setup failure: the controller reports a code, the renderer owns the text. */
+function setupErrorMessage() {
+  const code = setup.errorCode;
+  if (code === 'notFound') return t('setup.notFound');
+  if (code === 'noExecutable') return t('setup.invalidExe');
+  if (code === 'notValid') return t('setup.notValid');
+  if (code === 'registerFailed') {
+    return setup.errorMessage || t('setup.registerFailed');
+  }
+  return setup.errorMessage ?? t('setup.invalid');
+}
+
+/**
+ * Explains what Continue does with the validated folder: it registers and activates it.
+ * Detection, registration and activation are three different things and the label says which.
+ */
+function renderSetupRegistration() {
+  const state = registrationState(
+    setup.validatedFolder?.path,
+    shell.applicationState?.installations
+  );
+  if (state === 'unknown') {
+    return;
+  }
+  setupRegistration.hidden = false;
+  setupRegistration.textContent = t(`setup.registration.${state}`);
 }
 
 /** @type {boolean} */
@@ -1062,7 +1273,10 @@ function renderManager(forceFull = false) {
 
 function renderManagerChrome() {
   refreshModsButton.disabled =
-    !shell.isHostReady || manager.togglingFileName !== null || manager.loadState === 'loading';
+    !shell.isHostReady ||
+    manager.togglingFileName !== null ||
+    manager.installingModuleId !== null ||
+    manager.loadState === 'loading';
 
   managerLoading.hidden = manager.loadState !== 'loading';
   managerEmpty.hidden = manager.loadState !== 'empty';
@@ -1073,6 +1287,8 @@ function renderManagerChrome() {
   managerError.textContent = manager.errorMessage ?? '';
   managerToggleError.hidden = !manager.toggleError;
   managerToggleError.textContent = manager.toggleError ?? '';
+
+  renderOptInModules();
 
   activeCountEl.textContent = String(manager.activeCount);
   totalCountEl.textContent = String(manager.totalCount);
@@ -1110,6 +1326,18 @@ function renderContentPatcher(forceFull = false) {
 }
 
 function renderContentPatcherChrome() {
+  const contentState = currentModuleState(MODULE_FILES.contentPatcher);
+  renderModuleStatus(
+    contentModuleStatus,
+    'moduleStatus.contentPatcher',
+    contentState,
+    contentState === 'missing'
+      ? 'contentPatcher.moduleMissingHint'
+      : contentState === 'disabled'
+        ? 'contentPatcher.moduleDisabledHint'
+        : null
+  );
+
   refreshReplacementsButton.disabled =
     !shell.isHostReady ||
     contentPatcher.busyTarget !== null ||
@@ -1307,11 +1535,21 @@ function createModItem(mod) {
 
   const title = document.createElement('div');
   title.className = 'mod-name';
-  title.textContent = mod.name;
+  const presentation = resolveModPresentation(mod, t);
+  title.append(presentation.name);
+  // Only feature modules get a chip: gameplay patches are the norm, so labelling every one
+  // would add noise without telling the user anything.
+  const category = resolveModCategory(mod);
+  if (category === 'mods.category.feature') {
+    const chip = document.createElement('span');
+    chip.className = 'mod-category';
+    chip.textContent = t(category);
+    title.append(chip);
+  }
 
   const description = document.createElement('div');
   description.className = 'mod-description';
-  description.textContent = mod.description || mod.fileName;
+  description.textContent = presentation.description;
 
   info.append(title, description);
 
@@ -1358,6 +1596,91 @@ function renderModList() {
     updateModRow(mod.fileName, item);
     modList.appendChild(item);
   }
+}
+
+/**
+ * Modules shipped in the payload but not installed yet. Installing copies the DLL as disabled; the
+ * normal mod list then owns enabling/disabling.
+ */
+function renderOptInModules() {
+  if (!optInModulesSection || !optInModuleList) {
+    return;
+  }
+
+  const visible = manager.loadState === 'loaded' || manager.loadState === 'empty';
+  const pending = visible ? manager.optInModules.filter((module) => !module.installed) : [];
+
+  optInModulesSection.hidden = pending.length === 0;
+  optInModuleList.innerHTML = '';
+
+  const error = manager.moduleError;
+  optInModuleError.hidden = !error;
+  optInModuleError.textContent = error ? optInErrorMessage(error) : '';
+
+  if (pending.length === 0) {
+    return;
+  }
+
+  for (const module of pending) {
+    optInModuleList.appendChild(createOptInModuleItem(module));
+  }
+}
+
+/** @param {{ code: string, message: string }} error */
+function optInErrorMessage(error) {
+  const key = `manager.optIn.error.${error.code}`;
+  const text = t(key);
+  return text !== key ? text : error.message || t('manager.optIn.error.generic');
+}
+
+/** @param {{ id: string, fileName: string, availability: string, installed: boolean, enabled: boolean }} module */
+function createOptInModuleItem(module) {
+  const item = document.createElement('li');
+  item.className = 'mod-item';
+  item.dataset.moduleId = module.id;
+
+  const info = document.createElement('div');
+  info.className = 'mod-info';
+
+  const title = document.createElement('div');
+  title.className = 'mod-name';
+  const presentation = resolveModPresentation({ fileName: module.fileName }, t);
+  const chip = document.createElement('span');
+  chip.className = 'mod-category';
+  chip.textContent = t('manager.optIn.badge');
+  title.append(presentation.name, chip);
+
+  const description = document.createElement('div');
+  description.className = 'mod-description';
+  description.textContent = presentation.description;
+
+  const state = document.createElement('div');
+  state.className = 'mod-description';
+  state.textContent =
+    module.availability === 'missing'
+      ? t('manager.optIn.state.missing')
+      : module.availability === 'invalid'
+        ? t('manager.optIn.state.invalid')
+        : t('manager.optIn.state.notInstalled');
+
+  info.append(title, description, state);
+  item.appendChild(info);
+
+  if (module.availability === 'available') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.dataset.action = 'install-module';
+    const busy = manager.installingModuleId !== null;
+    button.disabled = busy;
+    button.textContent =
+      manager.installingModuleId === module.id
+        ? t('manager.optIn.installing')
+        : t('manager.optIn.install');
+    item.appendChild(button);
+  }
+
+  return item;
 }
 
 /**
@@ -1443,6 +1766,19 @@ function syncPresenceControlState() {
   settingsPresenceTimer.disabled = busy || !enabled;
   settingsPresenceReset.disabled = busy;
   settingsPresenceSaveTime.disabled = true;
+  settingsPresencePreviewMode.disabled = !enabled;
+
+  const richPresenceState = currentModuleState(MODULE_FILES.richPresence);
+  renderModuleStatus(
+    presenceModuleStatus,
+    'moduleStatus.richPresence',
+    richPresenceState,
+    richPresenceState === 'missing'
+      ? 'settings.richPresenceModuleMissingHint'
+      : richPresenceState === 'disabled'
+        ? 'settings.richPresenceModuleDisabledHint'
+        : null
+  );
 }
 
 function updatePresencePreview() {
@@ -1464,6 +1800,21 @@ function updatePresencePreview() {
   settingsPresencePreviewCounter.textContent = preview.overLimit
     ? t('settings.richPresenceTruncated', { used: preview.stateLength, limit: preview.limit })
     : t('settings.richPresenceCounter', { used: preview.stateLength, limit: preview.limit });
+
+  const enabled = settings.draft.richPresenceEnabled !== false;
+  const visual = presencePreviewVisual({
+    enabled,
+    moduleState: currentModuleState(MODULE_FILES.richPresence)
+  });
+  presencePreviewPanel.classList.toggle('is-demo', visual.demo);
+  presencePreviewDemoBadge.hidden = !visual.demo;
+  presencePreviewNote.hidden = !visual.note;
+  presencePreviewNote.textContent =
+    visual.note === 'off'
+      ? t('settings.richPresencePreviewOff')
+      : visual.note === 'module'
+        ? t('settings.richPresencePreviewUnavailable')
+        : '';
 }
 
 function renderAudioManager() {
@@ -1482,22 +1833,22 @@ function renderAudioManager() {
 
   const moduleLabel = !state
     ? '-'
-    : !state.moduleInstalled
-      ? t('audio.state.moduleMissing')
-      : !state.nativePresent
-        ? t('audio.state.nativeMissing')
-        : t('audio.state.moduleInstalled');
+    : currentModuleState(MODULE_FILES.audio) === 'disabled'
+      ? t('audio.state.moduleDisabled')
+      : !state.moduleInstalled
+        ? t('audio.state.moduleMissing')
+        : !state.nativePresent
+          ? t('audio.state.nativeMissing')
+          : t('audio.state.moduleInstalled');
   const configLabel = !state
     ? '-'
-    : state.configurationState === 'valid'
-      ? t('audio.state.valid')
-      : state.configurationState === 'no_config'
+    : !state.gameFolderPath
+      ? t('audio.noInstallation')
+      : !state.configExists
         ? t('audio.state.noConfig')
-        : state.configurationState === 'module_missing'
-          ? t('audio.state.moduleMissing')
-          : state.configurationState === 'native_missing'
-            ? t('audio.state.nativeMissing')
-            : t('audio.state.invalid');
+        : state.configValid
+          ? t('audio.state.valid')
+          : t('audio.state.invalid');
 
   audioInstallationEl.textContent = state?.gameFolderPath ?? t('audio.noInstallation');
   audioModuleStateEl.textContent = moduleLabel;
@@ -1509,6 +1860,23 @@ function renderAudioManager() {
   audioConfigPathEl.textContent = state?.configPath ?? '-';
   audioConfigErrorEl.hidden = !state?.configError;
   audioConfigErrorEl.textContent = state?.configError ?? '';
+
+  const audioModState = currentModuleState(MODULE_FILES.audio);
+  const availability = audioAvailability(state, audioModState);
+  const audioUnavailable =
+    availability === 'module_missing' ||
+    availability === 'module_disabled' ||
+    availability === 'native_missing';
+  audioModuleStatus.hidden = !audioUnavailable;
+  audioModuleStatus.classList.toggle('warning-note', audioUnavailable);
+  audioModuleStatus.textContent =
+    availability === 'module_missing'
+      ? t('audio.moduleMissingHint')
+      : availability === 'module_disabled'
+        ? t('audio.moduleDisabledHint')
+        : availability === 'native_missing'
+          ? t('audio.nativeMissingHint')
+          : '';
 
   if (!state || audioManager.loadState !== 'loaded') {
     audioCueList.innerHTML = '';
@@ -1551,11 +1919,12 @@ function renderAudioManager() {
 
   audioActionError.hidden = !audioManager.actionError;
   audioActionError.textContent = audioManager.actionError ?? '';
-  audioImportButton.disabled =
-    !shell.isHostReady ||
-    audioManager.busyCue !== null ||
-    !audioManager.fileInfo?.success ||
-    !audioManager.selectedCue;
+  audioImportButton.disabled = !canImportAudio({
+    availability,
+    hasFile: Boolean(audioManager.fileInfo?.success && audioManager.selectedCue),
+    busy: audioManager.busyCue !== null,
+    hostReady: shell.isHostReady
+  });
   audioRemoveButton.disabled =
     !shell.isHostReady ||
     audioManager.busyCue !== null ||
@@ -2012,6 +2381,8 @@ async function persistSettings(options = {}) {
 welcomeBeginButton.addEventListener('click', () => shell.navigateTo('setup'));
 
 homeCardManager.addEventListener('click', () => shell.navigateTo('manager'));
+homeCardContent.addEventListener('click', () => shell.navigateTo('contentPatcher'));
+homeCardAudio.addEventListener('click', () => shell.navigateTo('audio'));
 homeCardSettings.addEventListener('click', () => shell.navigateTo('settings'));
 homeCardNewInstallation.addEventListener('click', async () => {
   const selected = await client.pickFolder();
@@ -2146,8 +2517,47 @@ saveButton.addEventListener('click', async () => {
 refreshModsButton.addEventListener('click', async () => {
   await manager.loadMods();
   if (!shell.canShowManager) {
-    await shell.handleConfigurationLost();
+    await shell.handleConfigurationLost(t('setup.configurationLost'));
   }
+});
+
+optInModuleList.addEventListener('click', async (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) {
+    return;
+  }
+
+  const button = target.closest('button[data-action="install-module"]');
+  if (!(button instanceof HTMLButtonElement)) {
+    return;
+  }
+
+  const row = button.closest('.mod-item');
+  const moduleId = row?.dataset.moduleId;
+  if (!moduleId) {
+    return;
+  }
+
+  const module = manager.optInModules.find((entry) => entry.id === moduleId);
+  const name = module
+    ? resolveModPresentation({ fileName: module.fileName }, t).name
+    : moduleId;
+  const code = await manager.installModule(moduleId);
+
+  if (!code) {
+    showActionBanner(
+      'error',
+      optInErrorMessage(manager.moduleError ?? { code: 'generic', message: '' })
+    );
+    return;
+  }
+
+  showActionBanner(
+    'success',
+    code === 'already_installed'
+      ? t('manager.optIn.alreadyInstalled', { name })
+      : t('manager.optIn.installed', { name })
+  );
 });
 
 modList.addEventListener('change', async (event) => {
@@ -2194,7 +2604,7 @@ modList.addEventListener('change', async (event) => {
 refreshReplacementsButton.addEventListener('click', async () => {
   await contentPatcher.loadReplacements();
   if (!shell.canShowManager) {
-    await shell.handleConfigurationLost();
+    await shell.handleConfigurationLost(t('setup.configurationLost'));
   }
 });
 
@@ -2289,7 +2699,13 @@ replacementList.addEventListener('change', async (event) => {
 
   if (!updated) {
     showActionBanner('error', contentPatcher.actionError || t('contentPatcher.updateFailed'));
+    return;
   }
+
+  showActionBanner(
+    'success',
+    t(enabled ? 'contentPatcher.enableSuccess' : 'contentPatcher.disableSuccess', { target })
+  );
 });
 
 replacementList.addEventListener('click', async (event) => {
