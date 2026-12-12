@@ -50,7 +50,17 @@ namespace Asher.Services.Platform
             "Asher.Patching.IntroSkipper.dll",
             "Asher.Patching.GraphicsDeprofiler.dll",
             "Asher.Patching.MuteVoiceActing.dll",
-            "Asher.Patching.OverheatDisabler.dll"
+            "Asher.Patching.OverheatDisabler.dll",
+            "Asher.Patching.PrevStateFix.dll",
+            "Asher.Patching.SwitchLang.dll",
+            "Asher.Patching.FullscreenSwitch.dll",
+            "Asher.Patching.SessionState.dll"
+        };
+
+        public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]
+        {
+            "Asher.Patching.DisableAirSeek.dll",
+            "Asher.Patching.DisableDropDespawn.dll"
         };
 
         public override IReadOnlyList<string> DefaultModsSourceFolderNames { get; } = new[]

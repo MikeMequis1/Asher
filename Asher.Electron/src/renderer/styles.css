@@ -3,8 +3,7 @@
   font-family: "Segoe UI", system-ui, sans-serif;
   line-height: 1.4;
 
-  --bg: #f0f2f5;
-  --surface: #ffffff;
+  --bg: #f0f2f5;  --surface: #ffffff;
   --surface-muted: #f7f8fa;
   --border: #d0d7de;
   --text: #1f2328;
@@ -23,6 +22,10 @@
   --warning-text: #664d03;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   --sidebar-min-width: 3.5rem;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 @font-face {
@@ -895,6 +898,22 @@ button.danger {
   word-break: break-word;
 }
 
+.content-patcher-form .field-label:not(:first-child) {
+  margin-top: 0.5rem;
+}
+
+.replacement-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.replacement-actions .danger {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.82rem;
+}
+
 .manager-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -951,6 +970,213 @@ button.danger {
 .settings-card-title {
   margin: 0 0 0.75rem;
   font-size: 0.95rem;
+}
+
+.presence-preview {
+  margin: 0.75rem 0 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #2b2d31;
+  border-radius: 8px;
+  background: #1e1f22;
+  color: #f2f3f5;
+}
+
+.presence-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.presence-preview-app {
+  font-weight: 600;
+}
+
+.presence-preview-badge {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid #4e5058;
+  border-radius: 999px;
+  color: #b5bac1;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.presence-preview-details {
+  font-weight: 600;
+}
+
+.presence-preview-state {
+  color: #dbdee1;
+}
+
+.presence-preview-timer {
+  margin-top: 0.35rem;
+  color: #b5bac1;
+  font-variant-numeric: tabular-nums;
+}
+
+.presence-preview-counter {
+  margin-top: 0.5rem;
+  color: #949ba4;
+  font-size: 0.75rem;
+}
+
+.presence-preview-counter.over-limit {
+  color: #f0b232;
+}
+
+.presence-preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.presence-preset-group legend {
+  margin-bottom: 0.35rem;
+}
+
+.presence-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
+.presence-token-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.presence-token-grid .toggle-row {
+  margin-top: 0;
+}
+
+.presence-token-grid .is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.installation-list {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.installation-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.installation-item.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.installation-radio {
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+}
+
+.installation-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.installation-name {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  word-break: break-word;
+}
+
+.installation-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+.installation-badge {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.installation-path {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+.installation-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.installation-actions .danger,
+.installation-actions .secondary {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+.shortcut-field {
+  cursor: default;
+}
+
+.shortcut-field.shortcut-editing {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: text;
+}
+
+.shortcut-field.shortcut-invalid {
+  border-color: var(--error-text);
+  box-shadow: 0 0 0 1px var(--error-text);
+}
+
+.shortcut-status-error {
+  color: var(--error-text);
+}
+
+.edit-dialog {
+  width: min(640px, calc(100vw - 2rem));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.edit-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.edit-dialog .field-select,
+.edit-dialog .path-row {
+  margin-bottom: 0.6rem;
+}
+
+.edit-dialog .field-hint {
+  margin-bottom: 0.6rem;
 }
 
 .field-label {
@@ -1116,4 +1342,106 @@ button.danger {
     grid-template-columns: 1fr;
     justify-items: center;
   }
+}
+
+/* Staging (per GOG installation). Text + status attribute, never color alone. */
+.installation-item {
+  flex-wrap: wrap;
+}
+
+.installation-staging {
+  flex-basis: 100%;
+  border-top: 1px solid var(--border);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.installation-staging-title {
+  font-weight: 600;
+}
+
+.installation-staging-status {
+  color: var(--text-muted);
+}
+
+.installation-staging-status[data-status='ready'] {
+  color: var(--success-text);
+}
+
+.installation-staging-status[data-status='outdated'] {
+  color: var(--warning-text, #8a6d00);
+}
+
+.installation-staging-status[data-status='corrupted'],
+.installation-staging-status[data-status='failed'],
+.installation-staging-status[data-status='incomplete'] {
+  color: var(--danger-text, #b42318);
+}
+
+.installation-staging-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.installation-staging-error {
+  color: var(--danger-text, #b42318);
+  font-size: 0.85rem;
+  word-break: break-word;
+}
+/* Audio Manager */
+.audio-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.audio-overview-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-primary, inherit);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.audio-cue-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.audio-cue-selected {
+  border-color: var(--accent, #7fd3ff);
+}
+.audio-gain-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.audio-gain-label {
+  font-size: 0.85rem;
+  color: var(--text-muted, inherit);
+}
+.audio-gain-slider {
+  flex: 1 1 160px;
+  min-width: 120px;
+  max-width: 260px;
+  accent-color: var(--accent, #7fd3ff);
+}
+.audio-gain-value {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.audio-gain-reset {
+  padding: 2px 10px;
+  font-size: 0.8rem;
+}
+.audio-selected-cue {
+  font-weight: 600;
+  margin: 0 0 10px;
 }

@@ -5,15 +5,18 @@ namespace Asher.Services.Implementations
 {
     public class GameLaunchService : IGameLaunchService
     {
+        private readonly IInstallationCatalogService _catalog;
         private readonly IGameFolderService _gameFolderService;
         private readonly IGameInstallationService _installationService;
         private readonly IGameProcessLauncher _processLauncher;
 
         public GameLaunchService(
+            IInstallationCatalogService catalog,
             IGameFolderService gameFolderService,
             IGameInstallationService installationService,
             IGameProcessLauncher processLauncher)
         {
+            _catalog = catalog;
             _gameFolderService = gameFolderService;
             _installationService = installationService;
             _processLauncher = processLauncher;
@@ -21,6 +24,19 @@ namespace Asher.Services.Implementations
 
         public string? ResolveGameFolderPath()
         {
+            var active = _catalog.GetActiveInstallation();
+            if (active != null)
+            {
+                var activePath = active.Installation.Path;
+                if (string.IsNullOrWhiteSpace(activePath) || !_installationService.IsInstalled(activePath))
+                    return null;
+
+                AsherPaths.MigrateLegacyLayout(activePath);
+                return activePath;
+            }
+
+            // No catalog entry (e.g. an older settings file that has not been saved yet):
+            // preserve the legacy single-installation resolution.
             var settings = AsherSettings.Load();
             if (!string.IsNullOrWhiteSpace(settings.GameFolderPath)
                 && _installationService.IsInstalled(settings.GameFolderPath))
@@ -51,6 +67,10 @@ namespace Asher.Services.Implementations
                 errorMessage = $"Executável do jogo não encontrado: {executablePath}";
                 return false;
             }
+
+            // Refresh the mod configuration so direct launches (Steam/desktop) use the current
+            // manager settings even if they were changed without pressing Save.
+            GameplayConfigWriter.Write(gameFolder, AsherSettings.Load());
 
             return _processLauncher.TryStart(executablePath, gameFolder, out errorMessage);
         }

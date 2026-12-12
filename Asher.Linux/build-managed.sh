@@ -93,6 +93,7 @@ build_patch Asher.Patching.DebugEnabler   Asher.Patching.DebugEnabler
 build_patch Asher.Patching.IntroSkipper   Asher.Patching.IntroSkipper
 build_patch Asher.Patching.MuteVoiceActing Asher.Patching.MuteVoiceActing
 build_patch Asher.Patching.OverheatDisabler Asher.Patching.OverheatDisabler
+build_patch Asher.Patching.ContentPatcher Asher.Patching.ContentPatcher -r:System.Web.Extensions.dll
 
 if [ -n "$FNA_DLL" ] && [ -f "$FNA_DLL" ]; then
     build_patch Asher.Patching.GraphicsDeprofiler Asher.Patching.GraphicsDeprofiler -r:"$FNA_DLL"

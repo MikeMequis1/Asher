@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Web.Script.Serialization;
+
+namespace Asher.Patching.Audio
+{
+    public sealed class AudioConfigEntry
+    {
+        public string Cue { get; set; }
+        public string Asset { get; set; }
+        public bool Enabled { get; set; } = true;
+        public double? GainDb { get; set; }
+    }
+
+    public sealed class AudioConfigDocument
+    {
+        public int Version { get; set; }
+        public List<AudioConfigEntry> Replacements { get; set; }
+    }
+
+    /// <summary>
+    /// Declarative replacements shipped in the module folder. Assets are relative to that folder;
+    /// paths escaping it are rejected. A malformed entry is logged and skipped, leaving the
+    /// original cue active.
+    /// </summary>
+    public sealed class AudioConfig
+    {
+        public const string FileName = "audio.json";
+        public string ModuleDirectory { get; private set; }
+        public string NativePath { get; private set; }
+        public string ConfigPath { get; private set; }
+        public IReadOnlyList<ResolvedCue> Cues { get { return _cues; } }
+
+        private readonly List<ResolvedCue> _cues = new List<ResolvedCue>();
+
+        private AudioConfig(string moduleDirectory)
+        {
+            ModuleDirectory = moduleDirectory;
+            ConfigPath = Path.Combine(moduleDirectory, FileName);
+            NativePath = Path.Combine(moduleDirectory, "FAudio.dll");
+        }
+
+        public static AudioConfig Load(string moduleDirectory)
+        {
+            var config = new AudioConfig(moduleDirectory);
+            if (!File.Exists(config.ConfigPath))
+            {
+                AudioLog.Write("config", null, "missing", config.ConfigPath);
+                return config;
+            }
+
+            try
+            {
+                var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+                var document = serializer.Deserialize<AudioConfigDocument>(File.ReadAllText(config.ConfigPath));
+                if (document == null || document.Replacements == null)
+                {
+                    AudioLog.Write("config", null, "invalid", "no replacements array");
+                    return config;
+                }
+                if (document.Version != 1)
+                {
+                    AudioLog.Write("config", null, "invalid", "unsupported version " + document.Version);
+                    return config;
+                }
+
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var entry in document.Replacements)
+                {
+                    if (entry == null || string.IsNullOrWhiteSpace(entry.Cue) || !entry.Enabled)
+                        continue;
+                    if (string.IsNullOrWhiteSpace(entry.Asset))
+                    {
+                        AudioLog.Write("config", entry.Cue, "invalid", "asset is empty");
+                        continue;
+                    }
+                    if (!seen.Add(entry.Cue))
+                    {
+                        AudioLog.Write("config", entry.Cue, "invalid", "duplicate cue");
+                        continue;
+                    }
+
+                    string fullPath;
+                    if (!TryResolve(moduleDirectory, entry.Asset, out fullPath))
+                    {
+                        AudioLog.Write("config", entry.Cue, "invalid", "path escapes module directory: " + entry.Asset);
+                        continue;
+                    }
+                    if (!File.Exists(fullPath))
+                    {
+                        AudioLog.Write("config", entry.Cue, "invalid", "asset not found: " + entry.Asset);
+                        continue;
+                    }
+                    if (!IsSupportedWave(fullPath))
+                    {
+                        AudioLog.Write("config", entry.Cue, "invalid", "unsupported WAV asset: " + entry.Asset);
+                        continue;
+                    }
+
+                    double gainDb = entry.GainDb ?? 0;
+                    if (!GainMath.IsValid(gainDb))
+                    {
+                        AudioLog.Write("config", entry.Cue, "invalid",
+                            "gainDb out of range: " + gainDb.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        continue;
+                    }
+
+                    config._cues.Add(new ResolvedCue(entry.Cue, fullPath, gainDb));
+                    AudioLog.Write("config", entry.Cue, "resolved",
+                        fullPath + " gainDb=" + gainDb.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+            catch (Exception ex)
+            {
+                AudioLog.Write("config", null, "invalid", ex.GetType().Name + ": " + ex.Message);
+            }
+            return config;
+        }
+
+        public static bool TryResolve(string moduleDirectory, string asset, out string fullPath)
+        {
+            fullPath = null;
+            if (string.IsNullOrWhiteSpace(asset) || Path.IsPathRooted(asset))
+                return false;
+            string root = Path.GetFullPath(moduleDirectory)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string candidate = Path.GetFullPath(Path.Combine(moduleDirectory, asset));
+            if (!candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                return false;
+            fullPath = candidate;
+            return true;
+        }
+
+        public static bool IsSupportedWave(string path)
+        {
+            try
+            {
+                using (var reader = WavPcmReader.Open(path, false))
+                    return reader.TotalFrames > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
+    public sealed class ResolvedCue
+    {
+        public string Cue { get; private set; }
+        public string AssetPath { get; private set; }
+        public double GainDb { get; private set; }
+        public ResolvedCue(string cue, string assetPath) : this(cue, assetPath, 0) { }
+        public ResolvedCue(string cue, string assetPath, double gainDb)
+        {
+            Cue = cue;
+            AssetPath = assetPath;
+            GainDb = gainDb;
+        }
+    }
+}

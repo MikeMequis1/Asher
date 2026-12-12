@@ -36,7 +36,7 @@ Behavior (`Asher.Services.Interfaces`, one implementation per OS under `Asher.Se
 
 | Contract | Platform-dependent operation | Windows impl | Linux impl |
 |----------|------------------------------|--------------|------------|
-| `IGameFolderDiscovery` | game path discovery | `WindowsGameFolderDiscovery` (Steam/GOG/Humble/vdf/search) | `LinuxGameFolderDiscovery` (XDG Steam roots + vdf libraries, best-effort Heroic/Lutris, Home) |
+| `IGameFolderDiscovery` | game path discovery (all matches) | `WindowsGameFolderDiscovery` (Steam/GOG/Humble/vdf/search) | `LinuxGameFolderDiscovery` (XDG Steam roots + vdf libraries, best-effort Heroic/Lutris, Home) |
 | `IGameExecutableLayout` | executable slot: install/uninstall, backup/restore, install marker, recovery helper | `WindowsGameExecutableLayout` (rename `DustAET.exe` → `.real.exe`, copy launcher) | `LinuxGameExecutableLayout` (no swap; marker = `libasher_bootstrap.so`) |
 | `IRuntimeDeployment` | runtime/bootstrap + default mods deployment/cleanup | `WindowsRuntimeDeployment` (3 managed files) | `LinuxRuntimeDeployment` (+ `libasher_bootstrap.so`, `install.json`) |
 | `IGameProcessLauncher` | launching the game process | `WindowsGameProcessLauncher` (shell start) | `LinuxGameProcessLauncher` (`LD_PRELOAD`, `ASHER_*`, `MONO_PATH`) |
@@ -47,6 +47,8 @@ branch on the OS.
 ### Shared (platform-independent)
 
 - `GameInstallationService`: validation, progress, folder structure, payload discovery, verification.
+- `InstallationCatalogService` + `InstallationCatalog`: registered installations, active selection and persistence.
+- `OperationGate`: single-slot guard shared by install/uninstall and catalog mutations.
 - `RuntimeDeploymentBase`: file copy, runtime checks, cleanup (backup/logs preserved).
 - `AsherPaths`: game-relative, Asher-installation-relative and user-data-relative paths.
 - `SteamLibraryVdf`: shared `libraryfolders.vdf` reading; each platform filters for its own path shape.
@@ -57,7 +59,7 @@ branch on the OS.
 |----------|----------|
 | Game-relative | `Asher/`, `Mods/`, `Mods/disabled/`, `Asher.Backup/`, `AsherLogs/`, `patches/` |
 | Asher-installation-relative | `DefaultMods/`, `install-payload/`, `InstallPayload/`, `Asher.Launcher.exe` |
-| User/application-data-relative | `settings.json` (under `IPlatformInfo.UserSettingsDirectory`); portable marker via `WritesPortableSettings` / `portable` file |
+| User/application-data-relative | `settings.json` (under `IPlatformInfo.UserSettingsDirectory`); installations + active id; portable marker via `WritesPortableSettings` / `portable` file |
 | Platform-specific | `DustAET.exe` / `DustAET`, `DustAET.real.exe`, `Asher.Launcher.exe`, `libasher_bootstrap.so`, `Uninstall-Asher.cmd/.ps1` |
 
 ## Platform contract to the frontend
@@ -284,3 +286,25 @@ Windows launcher payload. `build/` and `dist/` are gitignored; no generated bina
 - Linux `mono_thread_attach` timing: mitigated by `ASHER_BOOTSTRAP_SETTLE_MS` (default 1000 ms) after the
   root domain appears; see `Asher.Linux/README.md`.
 - Shell-script recovery helper on Linux (normal installation stays app-driven).
+
+### Linux third-party notices (known gap, deferred)
+
+The Windows payload ships `THIRD-PARTY-NOTICES.md` for `0Harmony.dll` (Lib.Harmony + MonoMod +
+Mono.Cecil, MIT) and the audio module ships FAudio's `LICENSE` and notices. The Linux flow does
+**not** carry the runtime notice yet. It is deferred together with Linux packaging and is not a
+statement that Linux support is active.
+
+Exact change needed before any future Linux packaging or distribution:
+
+1. `Asher.Linux/build-managed.sh` (or `build.sh`) — copy `Asher.Host/THIRD-PARTY-NOTICES.md` into the
+   managed output directory next to `0Harmony.dll`.
+2. `Asher.Electron/scripts/stage-linux-payload.mjs` — add `THIRD-PARTY-NOTICES.md` to
+   `REQUIRED_RUNTIME_FILES` so staging fails without it.
+3. `Asher.Electron/scripts/verify-linux-package.mjs` — add
+   `resources/asher-host/install-payload/THIRD-PARTY-NOTICES.md` to the verified file list.
+4. `Asher.Services/Platform/LinuxRuntimeDeployment.cs` — add `THIRD-PARTY-NOTICES.md` to
+   `ManagedFiles` so deployment requires it.
+
+The Windows path needs none of this: it is already enforced by
+`WindowsRuntimeDeployment.RequiredRuntimeFiles`, `InstallPayload.targets` and
+`payload-smoke-test.mjs` (including a negative test).

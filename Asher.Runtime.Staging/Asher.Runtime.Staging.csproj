@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net472;net8.0</TargetFrameworks>
+    <AssemblyName>Asher.Runtime.Staging</AssemblyName>
+    <RootNamespace>Asher.Runtime.Staging</RootNamespace>
+    <LangVersion>10.0</LangVersion>
+    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget Condition="'$(OS)' == 'Windows_NT' AND '$(Platform)' == 'x86'">x86</PlatformTarget>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <Reference Include="0Harmony, Version=2.4.2.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\Lib.Harmony.2.4.2\lib\net472\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Harmony/XNA/launcher glue is Windows/.NET Framework only. The net8 target exposes the
+       framework-agnostic staging core used by Asher.Services. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <Compile Remove="XnaStorageRedirector.cs" />
+    <Compile Remove="WriteGuardAudit.cs" />
+    <Compile Remove="StagingLauncher.cs" />
+  </ItemGroup>
+
+</Project>

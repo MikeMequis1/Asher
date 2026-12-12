@@ -1,0 +1,76 @@
+name: ContentPatcher PoC Tests
+
+# The PoC projects live outside Asher.sln on purpose: they are prototypes, not production projects,
+# and they must never be part of the shipped payload. Because of that, a solution build does not
+# compile or test them, so nothing would notice if they rotted. This workflow is the guard.
+#
+# Only the PoC *test* projects run here. The harnesses target net472 and bind to the XNA 4.0 GAC
+# assemblies, which the hosted runner does not have; they stay a manual, local reproduction step.
+# No harness is ever pointed at a real game installation from CI.
+
+on:
+  pull_request:
+    paths:
+      - 'Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/**'
+      - 'Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/**'
+      - 'Patches/Asher.Patching.ContentPatcher.EffectPoc*/**'
+      - 'Patches/Asher.Patching.ContentPatcher.SongPoc*/**'
+      - 'global.json'
+      - '.github/workflows/poc-tests.yml'
+  push:
+    branches:
+      - develop
+    paths:
+      - 'Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/**'
+      - 'Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/**'
+      - 'Patches/Asher.Patching.ContentPatcher.EffectPoc*/**'
+      - 'Patches/Asher.Patching.ContentPatcher.SongPoc*/**'
+      - 'global.json'
+      - '.github/workflows/poc-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poc-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  poc-tests:
+    name: PoC core tests
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # global.json pins the 10.0.100 feature band; the test projects target net8.0, so the 8.0
+      # runtime has to be present for the test host even though the build uses the 10.x SDK.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: dotnet info
+        run: |
+          dotnet --info
+          dotnet --list-sdks
+
+      - name: Effect PoC tests (18)
+        run: dotnet test Tests/Unit/Asher.ContentPatcher.EffectPoc.Tests/Asher.ContentPatcher.EffectPoc.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      - name: Song PoC tests (26)
+        run: dotnet test Tests/Unit/Asher.ContentPatcher.SongPoc.Tests/Asher.ContentPatcher.SongPoc.Tests.csproj -c Release --logger "console;verbosity=normal"

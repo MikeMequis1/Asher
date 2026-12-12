@@ -5,7 +5,7 @@ import { logDiagnostic, refreshDiagnosticLogFooter } from './diagnostic-log.js';
 /** @typedef {import('./application-state.js').ApplicationState} ApplicationState */
 /** @typedef {import('./environment-preflight.js').PreflightResult} PreflightResult */
 /** @typedef {'booting' | 'connecting' | 'loading-app' | 'ready' | 'host-error' | 'preflight'} ShellPhase */
-/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'settings' | 'install' | 'uninstall'} AppScreen */
+/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'contentPatcher' | 'audio' | 'settings' | 'install' | 'uninstall'} AppScreen */
 
 /**
  * Central application shell — startup, host lifecycle, navigation, shared state.
@@ -318,6 +318,13 @@ export class ApplicationShell {
     }
 
     if (screen === 'manager' && !this.canShowManager && !options.force) {
+      this.#screen = 'setup';
+      this.#notify();
+      await this.#enterScreen('setup');
+      return;
+    }
+
+    if (screen === 'contentPatcher' && !this.canShowManager && !options.force) {
       this.#screen = 'setup';
       this.#notify();
       await this.#enterScreen('setup');

@@ -1,5 +1,6 @@
 import { classifyError } from './errors.js';
-import { normalizeLanguage, t } from './localization.js';
+import { normalizeLanguage } from './localization.js';
+import { PRESENCE_DEFAULT_SETTINGS } from './rich-presence-preview.js';
 import { normalizeTheme } from './theme.js';
 /** @typedef {'idle' | 'loading' | 'dirty' | 'saving' | 'saved' | 'error'} SettingsState */
 /** @typedef {import('./application-client.js').ApplicationClient} ApplicationClient */
@@ -13,13 +14,25 @@ const DEFAULT_SETTINGS = {
   language: 'en-US',
   autoLaunchEnabled: true,
   backupEnabled: true,
-  theme: 'Light'
+  theme: 'Light',
+  gameLanguage: '',
+  gameLanguageEnabled: false,
+  fullscreenShortcut: 'Alt+Enter',
+  fullscreenShortcutEnabled: true,
+  richPresenceEnabled: true,
+  ...PRESENCE_DEFAULT_SETTINGS
 };
 
 /** Preference fields restored by "Reset to Defaults". */
 const PREFERENCE_DEFAULTS = {
   language: DEFAULT_SETTINGS.language,
-  theme: DEFAULT_SETTINGS.theme
+  theme: DEFAULT_SETTINGS.theme,
+  gameLanguage: DEFAULT_SETTINGS.gameLanguage,
+  gameLanguageEnabled: DEFAULT_SETTINGS.gameLanguageEnabled,
+  fullscreenShortcut: DEFAULT_SETTINGS.fullscreenShortcut,
+  fullscreenShortcutEnabled: DEFAULT_SETTINGS.fullscreenShortcutEnabled,
+  richPresenceEnabled: DEFAULT_SETTINGS.richPresenceEnabled,
+  ...PRESENCE_DEFAULT_SETTINGS
 };
 
 /**
@@ -30,14 +43,10 @@ export class SettingsController {
   #state = 'idle';
   /** @type {object} */
   #draft = { ...DEFAULT_SETTINGS };
-  /** @type {object | null} */
-  #validatedFolder = null;
   /** @type {string | null} */
   #errorMessage = null;
   /** @type {string | null} */
   #statusMessage = null;
-  /** @type {'idle' | 'validating' | 'valid' | 'invalid'} */
-  #pathState = 'idle';
 
   /** @param {ApplicationClient} client */
   constructor(client) {
@@ -59,10 +68,6 @@ export class SettingsController {
 
   get statusMessage() {
     return this.#statusMessage;
-  }
-
-  get pathState() {
-    return this.#pathState;
   }
 
   get isDirty() {
@@ -120,8 +125,6 @@ export class SettingsController {
     try {
       const { result: settings } = await this.client.invoke('getSettings');
       this.#draft = { ...DEFAULT_SETTINGS, ...settings };
-      this.#validatedFolder = null;
-      this.#pathState = 'idle';
 
       if (wasSaved && preservedStatus) {
         this.#statusMessage = preservedStatus;
@@ -156,51 +159,6 @@ export class SettingsController {
     this.#setState('dirty');
   }
 
-  async browsePath() {
-    const selected = await this.client.pickFolder();
-    if (!selected) {
-      return;
-    }
-
-    this.updateDraft({ gameFolderPath: selected });
-    await this.validatePath(selected);
-  }
-
-  /**
-   * @param {string} folderPath
-   */
-  async validatePath(folderPath) {
-    const trimmed = folderPath?.trim() ?? '';
-    if (!trimmed) {
-      this.#validatedFolder = null;
-      this.#pathState = 'idle';
-      this.#notify();
-      return;
-    }
-
-    this.#pathState = 'validating';
-    this.#notify();
-
-    try {
-      const { result } = await this.client.invoke('getGameFolderInfo', { folderPath: trimmed });
-      this.#validatedFolder = result ?? null;
-      this.#pathState = result?.isValid ? 'valid' : 'invalid';
-      if (result?.isValid) {
-        this.updateDraft({
-          gameFolderPath: result.path,
-          gameVersion: result.version ?? this.#draft.gameVersion
-        });
-        this.#setState('dirty');
-      } else {
-        this.#notify();
-      }
-    } catch (err) {
-      this.#errorMessage = classifyError(err).message;
-      this.#pathState = 'invalid';
-      this.#notify();
-    }
-  }
-
   /**
    * @param {string} [statusMessage]
    * @returns {Promise<boolean>}
@@ -210,12 +168,6 @@ export class SettingsController {
       return false;
     }
 
-    const trimmedPath = this.#draft.gameFolderPath?.trim() ?? '';
-    if (trimmedPath && this.#pathState === 'invalid') {
-      this.#errorMessage = t('settings.invalidPathSave');
-      this.#setState('error');
-      return false;
-    }
     this.#errorMessage = null;
     this.#statusMessage = null;
     this.#setState('saving');
@@ -223,7 +175,7 @@ export class SettingsController {
     try {
       const payload = {
         ...this.#draft,
-        gameFolderPath: trimmedPath,
+        gameFolderPath: this.#draft.gameFolderPath?.trim() ?? '',
         language: normalizeLanguage(this.#draft.language),
         theme: normalizeTheme(this.#draft.theme),
         backupEnabled: true

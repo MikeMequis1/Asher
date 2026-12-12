@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Asher.ContentPatcher.EffectPackager</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The container is shared byte-for-byte with the net472 ContentPatcher mod. -->
+    <Compile Include="..\..\Patches\Asher.Patching.ContentPatcher\V2\EffectContainer.cs"
+             Link="EffectContainer.cs" />
+  </ItemGroup>
+
+</Project>

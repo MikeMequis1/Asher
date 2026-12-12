@@ -3,14 +3,17 @@ using Asher.Services.Interfaces;
 
 namespace Asher.Services.Platform
 {
-    /// <summary>Windows runtime payload: managed runtime + Harmony + the five default mods.</summary>
+    /// <summary>Windows runtime payload: managed runtime + Harmony + the default mods.</summary>
     public sealed class WindowsRuntimeDeployment : RuntimeDeploymentBase, IRuntimeDeployment
     {
         public override IReadOnlyList<string> RequiredRuntimeFiles { get; } = new[]
         {
             "Asher.Runtime.dll",
+            "Asher.Runtime.Staging.dll",
             "Asher.SDK.dll",
-            "0Harmony.dll"
+            "0Harmony.dll",
+            // MIT notice for 0Harmony and the MonoMod/Cecil code merged into it.
+            "THIRD-PARTY-NOTICES.md"
         };
 
         public override IReadOnlyList<string> ManagedRuntimeFiles => RequiredRuntimeFiles;
@@ -21,7 +24,25 @@ namespace Asher.Services.Platform
             "Asher.Patching.IntroSkipper.dll",
             "Asher.Patching.GraphicsDeprofiler.dll",
             "Asher.Patching.MuteVoiceActing.dll",
-            "Asher.Patching.OverheatDisabler.dll"
+            "Asher.Patching.OverheatDisabler.dll",
+            "Asher.Patching.PrevStateFix.dll",
+            "Asher.Patching.SwitchLang.dll",
+            "Asher.Patching.FullscreenSwitch.dll",
+            "Asher.Patching.SessionState.dll",
+            "Asher.Patching.Audio.dll"
+        };
+
+        public override IReadOnlyList<string> DefaultModSupportFiles { get; } = new[]
+        {
+            "Asher.Patching.Audio/FAudio.dll",
+            "Asher.Patching.Audio/LICENSE",
+            "Asher.Patching.Audio/THIRD-PARTY-NOTICES.md"
+        };
+
+        public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]
+        {
+            "Asher.Patching.DisableAirSeek.dll",
+            "Asher.Patching.DisableDropDespawn.dll"
         };
 
         public override IReadOnlyList<string> DefaultModsSourceFolderNames { get; } = new[]

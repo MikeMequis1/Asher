@@ -116,6 +116,22 @@ export class ApplicationClient {
     return this.api.pickFolder();
   }
 
+  pickFile() {
+    if (!this.api.pickFile) {
+      return Promise.resolve(null);
+    }
+
+    return this.api.pickFile();
+  }
+
+  pickAudioFile() {
+    if (!this.api.pickAudioFile) {
+      return Promise.resolve(null);
+    }
+
+    return this.api.pickAudioFile();
+  }
+
   getAppVersion() {
     if (!this.api.getAppVersion) {
       return Promise.resolve('0.1.0');

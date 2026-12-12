@@ -1,4 +1,7 @@
-﻿using Asher.Core.Platform;
+using Asher.Core.Installations;
+using Asher.Core.Models;
+using Asher.Core.Platform;
+using Asher.Core.Shortcuts;
 using Newtonsoft.Json;
 using System.IO;
 
@@ -15,6 +18,11 @@ namespace Asher.Core
         );
 
         public string GameFolderPath { get; set; } = string.Empty;
+        public List<GameInstallation> Installations { get; set; } = new();
+
+        /// <summary>Persistent staging profiles derived from GOG installations.</summary>
+        public List<StagingProfile> StagingProfiles { get; set; } = new();
+        public string ActiveInstallationId { get; set; } = string.Empty;
         public bool IsInstalled { get; set; }
         public DateTime? InstallationDate { get; set; }
         public string GameVersion { get; set; } = string.Empty;
@@ -25,13 +33,41 @@ namespace Asher.Core
         public string Theme { get; set; } = "Light";
         public bool CheckForUpdatesEnabled { get; set; } = true;
 
+        /// <summary>Language forced by the Language Switcher mod (empty = system language).</summary>
+        public string GameLanguage { get; set; } = string.Empty;
+
+        /// <summary>Enables the Language Switcher mod.</summary>
+        public bool GameLanguageEnabled { get; set; }
+
+        /// <summary>Keyboard shortcut handled by the Fullscreen Switch mod, e.g. "Alt+Enter".</summary>
+        public string FullscreenShortcut { get; set; } = ShortcutPolicy.DefaultShortcut;
+
+        /// <summary>Enables the Fullscreen Switch shortcut.</summary>
+        public bool FullscreenShortcutEnabled { get; set; } = true;
+
+        /// <summary>Enables Discord Rich Presence for the active installation.</summary>
+        public bool RichPresenceEnabled { get; set; } = true;
+
+        /// <summary>UI preset: minimal, standard, detailed or custom.</summary>
+        public string RichPresencePreset { get; set; } = "standard";
+
+        public bool RichPresenceShowRegion { get; set; } = true;
+        public bool RichPresenceShowLevel { get; set; } = true;
+        public bool RichPresenceShowProgress { get; set; }
+        public bool RichPresenceShowGold { get; set; }
+        public bool RichPresenceShowQuests { get; set; }
+        public bool RichPresenceShowTimer { get; set; } = true;
+
         public static AsherSettings Load()
         {
             foreach (var path in GetSettingsLoadOrder())
             {
                 var settings = TryLoadFrom(path);
                 if (settings != null)
+                {
+                    InstallationCatalog.Normalize(settings);
                     return settings;
+                }
             }
 
             return new AsherSettings();
@@ -39,6 +75,7 @@ namespace Asher.Core
 
         public void Save()
         {
+            InstallationCatalog.Normalize(this);
             SaveToPath(AppDataSettingsPath);
 
             var localPath = AsherPaths.GetLocalSettingsPath();
@@ -59,23 +96,25 @@ namespace Asher.Core
 
         public void MarkAsInstalled(string gameFolderPath, string gameVersion)
         {
-            GameFolderPath = gameFolderPath;
-            IsInstalled = true;
-            InstallationDate = DateTime.Now;
-            GameVersion = gameVersion ?? string.Empty;
+            InstallationCatalog.MarkInstalled(
+                this,
+                gameFolderPath,
+                gameVersion,
+                PlatformInfo.Current);
             FirstRun = false;
             Save();
         }
 
         public void MarkAsUninstalled()
         {
-            IsInstalled = false;
-            InstallationDate = null;
+            InstallationCatalog.MarkUninstalled(this, GameFolderPath);
             Save();
         }
 
         public void Clear()
         {
+            Installations.Clear();
+            ActiveInstallationId = string.Empty;
             GameFolderPath = string.Empty;
             IsInstalled = false;
             InstallationDate = null;
@@ -141,3 +180,4 @@ namespace Asher.Core
         }
     }
 }
+

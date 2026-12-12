@@ -7,6 +7,7 @@
       <_InstallPayloadModsDir>$([System.IO.Path]::Combine('$(_InstallPayloadDir)', 'DefaultMods'))</_InstallPayloadModsDir>
       <_LauncherOut>$(_RepoRoot)Asher.Launcher\bin\x86\$(Configuration)\net472\</_LauncherOut>
       <_RuntimeOut>$(_RepoRoot)Asher.Runtime\bin\x86\$(Configuration)\</_RuntimeOut>
+      <_StagingOut>$(_RepoRoot)Asher.Runtime.Staging\bin\x86\$(Configuration)\net472\</_StagingOut>
       <_SdkOut>$(_RepoRoot)Asher.SDK\bin\x86\$(Configuration)\</_SdkOut>
       <_HarmonyDll>$(_RepoRoot)packages\Lib.Harmony.2.4.2\lib\net472\0Harmony.dll</_HarmonyDll>
       <_DistributionOut>$(_RepoRoot)Distribution\</_DistributionOut>
@@ -27,6 +28,13 @@
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
           Condition="Exists('$(_RuntimeOut)Asher.Runtime.dll')" />
+    <!-- Asher.Launcher references Asher.Runtime.Staging (StagingLauncher.TryRun) at the top of
+         Main, so a payload without it fails in the JIT of Main: FileNotFoundException before any
+         runtime log exists. net472 output only; the net8 build is not loadable by the launcher. -->
+    <Copy SourceFiles="$(_StagingOut)Asher.Runtime.Staging.dll"
+          DestinationFolder="$(_InstallPayloadDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_StagingOut)Asher.Runtime.Staging.dll')" />
     <Copy SourceFiles="$(_SdkOut)Asher.SDK.dll"
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
@@ -35,6 +43,12 @@
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
           Condition="Exists('$(_HarmonyDll)')" />
+    <!-- MIT notice for 0Harmony (and the MonoMod/Cecil code merged into it). Keep it next to the
+         binary in the payload and in the installed Asher folder. -->
+    <Copy SourceFiles="$(_RepoRoot)Asher.Host\THIRD-PARTY-NOTICES.md"
+          DestinationFolder="$(_InstallPayloadDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Asher.Host\THIRD-PARTY-NOTICES.md')" />
 
     <Copy SourceFiles="$(_DistributionOut)Asher.Launcher.exe"
           DestinationFolder="$(_InstallPayloadDir)"
@@ -44,6 +58,10 @@
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
           Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.dll') AND Exists('$(_DistributionOut)Asher.Runtime.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)Asher.Runtime.Staging.dll"
+          DestinationFolder="$(_InstallPayloadDir)"
+          SkipUnchangedFiles="true"
+          Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.Staging.dll') AND Exists('$(_DistributionOut)Asher.Runtime.Staging.dll')" />
     <Copy SourceFiles="$(_DistributionOut)Asher.SDK.dll"
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
@@ -60,6 +78,15 @@
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.GraphicsDeprofiler\bin\x86\$(Configuration)\Asher.Patching.GraphicsDeprofiler.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.MuteVoiceActing\bin\x86\$(Configuration)\Asher.Patching.MuteVoiceActing.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.OverheatDisabler\bin\x86\$(Configuration)\Asher.Patching.OverheatDisabler.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.ContentPatcher\bin\x86\$(Configuration)\Asher.Patching.ContentPatcher.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.SessionState\bin\x86\$(Configuration)\Asher.Patching.SessionState.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.RichPresence\bin\x86\$(Configuration)\Asher.Patching.RichPresence.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.PrevStateFix\bin\x86\$(Configuration)\Asher.Patching.PrevStateFix.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.SwitchLang\bin\x86\$(Configuration)\Asher.Patching.SwitchLang.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.FullscreenSwitch\bin\x86\$(Configuration)\Asher.Patching.FullscreenSwitch.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableAirSeek\bin\x86\$(Configuration)\Asher.Patching.DisableAirSeek.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableDropDespawn\bin\x86\$(Configuration)\Asher.Patching.DisableDropDespawn.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.Audio\bin\x86\$(Configuration)\Asher.Patching.Audio.dll" />
       <_ExistingDefaultModDll Include="@(_DefaultModDll)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
 
@@ -74,6 +101,21 @@
           DestinationFolder="$(_InstallPayloadModsDir)"
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true" />
+
+    <!-- Audio support folder: native FAudio only. The replacement config/assets are user content. -->
+    <MakeDir Directories="$(_InstallPayloadModsDir)\Asher.Patching.Audio" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\FAudio.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\FAudio.dll')" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\LICENSE"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\LICENSE')" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\THIRD-PARTY-NOTICES.md"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\THIRD-PARTY-NOTICES.md')" />
 
     <!-- Distribution fallback: per-mod only when project output is still missing -->
     <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DebugEnabler.dll"
@@ -101,6 +143,36 @@
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true"
           Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.OverheatDisabler.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.OverheatDisabler.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.ContentPatcher.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.ContentPatcher.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.ContentPatcher.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.PrevStateFix.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.PrevStateFix.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.PrevStateFix.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.SwitchLang.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.SwitchLang.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.SwitchLang.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.FullscreenSwitch.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.FullscreenSwitch.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.FullscreenSwitch.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DisableAirSeek.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.DisableAirSeek.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.DisableAirSeek.dll')" />
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DisableDropDespawn.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)"
+          SkipUnchangedFiles="false"
+          OverwriteReadOnlyFiles="true"
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.DisableDropDespawn.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.DisableDropDespawn.dll')" />
 
     <ItemGroup>
       <_StagedModDll Include="$(_InstallPayloadModsDir)\*.dll" />
@@ -112,10 +184,14 @@
              Condition="!Exists('$(_InstallPayloadDir)\Asher.Launcher.exe')" />
     <Warning Text="Install payload missing: $(_InstallPayloadDir)\Asher.Runtime.dll. Build Asher.Runtime (x86 $(Configuration))."
              Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.dll')" />
+    <Warning Text="Install payload missing: $(_InstallPayloadDir)\Asher.Runtime.Staging.dll. Build Asher.Runtime.Staging (x86 $(Configuration), net472). The launcher cannot start without it."
+             Condition="!Exists('$(_InstallPayloadDir)\Asher.Runtime.Staging.dll')" />
     <Warning Text="Install payload missing: $(_InstallPayloadDir)\Asher.SDK.dll. Build Asher.SDK (x86 $(Configuration))."
              Condition="!Exists('$(_InstallPayloadDir)\Asher.SDK.dll')" />
     <Warning Text="Install payload missing: $(_InstallPayloadDir)\0Harmony.dll. Restore NuGet packages (Lib.Harmony.2.4.2 net472)."
              Condition="!Exists('$(_InstallPayloadDir)\0Harmony.dll')" />
+    <Warning Text="Install payload missing: $(_InstallPayloadDir)\THIRD-PARTY-NOTICES.md (MIT notice for 0Harmony/MonoMod/Cecil)."
+             Condition="!Exists('$(_InstallPayloadDir)\THIRD-PARTY-NOTICES.md')" />
     <Warning Text="Install payload has no default mod DLLs in DefaultMods/. Build Asher.Patching.* (x86 $(Configuration)), then rebuild Asher.Host."
              Condition="'@(_StagedModDll)' == ''" />
   </Target>

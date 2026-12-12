@@ -1,5 +1,7 @@
 ﻿using Asher.Core;
+using Asher.Core.Installations;
 using Asher.Core.Models;
+using Asher.Core.Platform;
 using Asher.Services.Interfaces;
 
 namespace Asher.Services.Implementations
@@ -23,14 +25,45 @@ namespace Asher.Services.Implementations
                     return fromSettings;
             }
 
+            var comparer = InstallationCatalog.GetComparer(PlatformInfo.Current.Kind);
+            var seen = new HashSet<string>(comparer);
+
             foreach (var candidate in _discovery.EnumerateGameFolderCandidates())
             {
-                var info = TryGetPath(candidate.Path, candidate.Source);
-                if (info != null)
+                if (string.IsNullOrWhiteSpace(candidate.Path) || !Directory.Exists(candidate.Path))
+                    continue;
+
+                var normalized = InstallationCatalog.NormalizePath(candidate.Path);
+                if (!seen.Add(normalized))
+                    continue;
+
+                var info = GetInfo(normalized, candidate.Source);
+                if (info.IsValid)
                     return info;
             }
 
             return CreateEmptyInfo();
+        }
+
+        public IReadOnlyList<GameFolderInfo> DetectGameFolders()
+        {
+            var comparer = InstallationCatalog.GetComparer(PlatformInfo.Current.Kind);
+            var seen = new HashSet<string>(comparer);
+            var folders = new List<GameFolderInfo>();
+
+            foreach (var candidate in _discovery.EnumerateGameFolderCandidates())
+            {
+                if (string.IsNullOrWhiteSpace(candidate.Path) || !Directory.Exists(candidate.Path))
+                    continue;
+
+                var normalized = InstallationCatalog.NormalizePath(candidate.Path);
+                if (!seen.Add(normalized))
+                    continue;
+
+                folders.Add(GetInfo(normalized, candidate.Source));
+            }
+
+            return folders;
         }
 
         private GameFolderInfo? TryGetPath(string? path, string source)

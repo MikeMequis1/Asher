@@ -15,7 +15,7 @@ this skill covers the wire contract and how to change it safely.
 |---------|----------|
 | Host transport / session | `Asher.Host/Jsonl/` (`JsonlHostSession`) |
 | Host CLI + smoke runner | `Asher.Host/SmokeRunner.cs` |
-| Protocol test client | `Asher.Host.TestClient/` |
+| Protocol test client | `Tests/Tools/Asher.Host.TestClient/` |
 | Electron client | `Asher.Electron/src/main/jsonl-client.js`, `host-manager.js` |
 | Renderer wrapper | `Asher.Electron/src/renderer/application-client.js` |
 | Preload bridge | `Asher.Electron/src/preload/preload.cjs` |
@@ -44,10 +44,14 @@ Events (no `requestId`):
 
 ## Methods
 
-`getSettings`, `saveSettings`, `getManagerLogDirectory`, `getApplicationMode`, `getPlatformInfo`,
-`detectGameFolder`, `getGameFolderInfo`, `resolveGameFolderPath`, `isGameInstalled`,
-`hasRestorableBackup`, `getInstallState`, `getMods`, `setModEnabled`, `install`, `uninstall`,
-`launchGame`, `markInstalled`, `markUninstalled`, `cancel`, `shutdown`
+`getSettings`, `saveSettings`, `validateFullscreenShortcut`, `getManagerLogDirectory`,
+`getApplicationMode`, `getPlatformInfo`,
+`detectGameFolder`, `getGameFolderInfo`, `listInstallations`, `scanInstallations`,
+`addInstallation`, `removeInstallation`, `setActiveInstallation`, `resolveGameFolderPath`,
+`isGameInstalled`, `hasRestorableBackup`, `getInstallState`, `getMods`, `setModEnabled`,
+`getContentReplacements`, `addContentReplacement`, `updateContentReplacement`,
+`removeContentReplacement`, `setContentReplacementEnabled`, `install`, `uninstall`, `launchGame`,
+`markInstalled`, `markUninstalled`, `cancel`, `shutdown`
 
 Contract notes:
 
@@ -58,8 +62,26 @@ Contract notes:
   `notInstalled|installed|partial`, `canUninstall`, `canRestore`, `marker`). Authoritative
   install-status API. `hasRestorableBackup` is compatibility-only and must not be used to derive
   uninstall capability.
+- Installation management: `listInstallations`/`scanInstallations` → array of
+  `{ id, displayName, path, distribution, version, addedAtUtc, isActive, availability,
+  asherInstalled }` (`availability`: `valid|incomplete|unavailable|invalid`). `addInstallation`
+  (`folderPath`), `removeInstallation` (`installationId`) and `setActiveInstallation`
+  (`installationId`) return success or `application_error`. Adding a path that is already
+  registered activates it instead of creating a duplicate. `saveSettings.gameFolderPath` is a
+  compatibility mirror; it does not select an installation. `markUninstalled` accepts an optional
+  `gameFolderPath` and keeps the registration as `notInstalled`; `removeInstallation` deletes only
+  the catalog entry (files are untouched).
+- `validateFullscreenShortcut` (`shortcut`) → `{ valid, normalized, code, reason }`. The same policy
+  runs inside `saveSettings`; invalid enabled shortcuts are rejected with `application_error`.
 - `getManagerLogDirectory` → `{ gameFolderPath, logsDirectory }`, or both null. Distinct from
   `resolveGameFolderPath` (which requires an installed Asher layout).
+- Content Patcher methods operate on `<game>/Asher/patches`: `getContentReplacements` → list of
+  `{ target, fromFile, isEnabled }`; `addContentReplacement` (`target`, `sourceFilePath`) copies
+  the asset into `patches/assets/` and upserts `content.json`; `updateContentReplacement`
+  (`originalTarget`, `target`, optional `sourceFilePath`, `enabled`) edits the existing entry in
+  place; a source already inside `assets/` is referenced without copying. `removeContentReplacement`
+  (`target`) and `setContentReplacementEnabled` (`target`, `enabled`) mutate the manifest. All
+  return the standard `OperationResult` except the list read.
 
 ## Error codes
 
@@ -87,5 +109,5 @@ Contract notes:
 
 ## Validation
 
-- `dotnet run --project Asher.Host.TestClient -p:Platform=x86`
+- `dotnet run --project Tests/Tools/Asher.Host.TestClient -p:Platform=x86`
 - `cd Asher.Electron && npm run smoke` (or a targeted smoke script)

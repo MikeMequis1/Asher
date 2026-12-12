@@ -10,13 +10,13 @@ replacement, with an Electron manager UI and a C# backend. Windows and Linux are
 | Presentation | `Asher.Electron` | UI shell, navigation, user input, rendering |
 | Host / transport | `Asher.Host` | JSONL protocol on stdin/stdout; spawned by Electron |
 | Application contract | `IAsherApplication` (`Asher.Services`) | Facade over all services; DTOs only |
-| Services | `Asher.Services/Implementations/` | Install, uninstall, patches, settings, launch |
+| Services | `Asher.Services/Implementations/` | Install, uninstall, patches, content replacements, settings, launch |
 | Platform abstraction | `IPlatformInfo` (`Asher.Core/Platform`) + behavior contracts (`Asher.Services/Platform`) | OS discovery, executable layout, runtime deployment, process launch |
 | Core | `Asher.Core` | Models, `AsherPaths`, constants |
 | SDK | `Asher.SDK` | Patching API consumed by mod DLLs |
 | Launcher | `Asher.Launcher` | Windows game-executable replacement (launcher swap); loads the runtime |
 | Runtime | `Asher.Runtime` | In-game Harmony patch + lifecycle orchestration |
-| Patching | `Patches/Asher.Patching.*` | Individual mod assemblies (5 canonical mods) |
+| Patching | `Patches/Asher.Patching.*` | Individual mod assemblies (default and optional) |
 
 Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attaches through
 `libasher_bootstrap.so` (`LD_PRELOAD`). Details: `docs/Cross-Platform-Architecture.md`.
@@ -48,8 +48,11 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 
 ## Deferred / out of scope
 
-- Install wizard stepper chrome; content-patcher UI (no backend exists); desktop shortcut creation
-  after install.
+- Install wizard stepper chrome; desktop shortcut creation after install.
+- Content Patcher: v1 (`content.json`) replaces `Texture2D` only. v2 (`content-v2.json`, opt-in) adds
+  `Song` and `Effect` with documented limitations. Windows/XNA runtime-validated;
+  `docs/content-patcher/CONTENTPATCHER-V2.md` is the v2 contract and compatibility matrix. FNA/Linux,
+  `SpriteFont`, `Video` and the `data/` formats remain unimplemented.
 - Linux: external Steam/desktop launch, in-app updater, `.deb`; `mono_thread_attach` timing fix.
 
 ## Canonical locations
@@ -60,6 +63,15 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 | Specialized workflows | `.opencode/skills/` |
 | User & project documentation | website — https://mikesstash.com.br/asher/ |
 | Platform contracts, Linux layout/build/packaging | `docs/Cross-Platform-Architecture.md` |
+| ContentPatcher v1 status, architecture, limitations | `docs/content-patcher/CONTENTPATCHER-V1.md` |
+| ContentPatcher v2 contract, asset inventory, observability | `docs/content-patcher/CONTENTPATCHER-V2.md` |
+| ContentPatcher v2 runtime isolation/authorization plan | `docs/content-patcher/RUNTIME-ISOLATION.md` |
+| Audio replacement (config, SDK API, FAudio distribution) | `docs/Audio-Replacement.md` |
+| Licensing, third-party notices, non-affiliation | `docs/Licensing.md` |
+| Discord Rich Presence: architecture, investigation, settings, limitations | `docs/Rich-Presence.md` |
+| Fullscreen shortcut editing, validation policy, runtime path | `docs/Fullscreen-Shortcut.md` |
+| Session state provider architecture, model, hook, limitations | `docs/Session-State-Provider.md` |
+| Multiple installations: model, detection, selection, isolation | `docs/Multi-Installation.md` |
 | Electron manager structure + JSONL contract | `.opencode/skills/asher-electron`, `.opencode/skills/asher-jsonl-protocol` |
 | Native Linux bootstrap | `Asher.Linux/README.md` |
 | Cursor compatibility layer | `.cursor/rules/` (temporary; not the source of truth) |
@@ -67,7 +79,7 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 ## Validation
 
 - Smallest scope first: build the changed C# project, then run the relevant smoke test.
-- Pure logic: `dotnet test Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug`.
+- Pure logic: `dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug`.
 - Cross-cutting: `npm run smoke` (headless). UI: `npm start`.
 - Real-game validation is required for install, uninstall, launch, or runtime-patching changes.
 - Full command set and strategy: `asher-testing` skill.

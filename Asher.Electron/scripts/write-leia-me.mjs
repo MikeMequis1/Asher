@@ -52,6 +52,14 @@ MODS INCLUSOS
 - GraphicsDeprofiler:  Bypassa restricoes de perfil HiDef
 - MuteVoiceActing:     Silencia as vozes dos dialogos
 - OverheatDisabler:    Desativa o superaquecimento do Dust Storm
+- PrevStateFix:        Corrige o crash de estado de input anterior
+- SwitchLang:          Forca o idioma definido em Asher/lang.txt
+- FullscreenSwitch:    Aplica /WINDOW ou /FULLSCREEN da linha de comando
+
+MODS OPCIONAIS (instalados desabilitados em Asher/Mods/disabled)
+---------------------------------------------------------
+- DisableAirSeek:      Desativa a perseguicao aerea do Dust Storm
+- DisableDropDespawn:  Impede que itens no chao desaparecam
 
 ESTRUTURA APOS INSTALACAO NO JOGO
 ---------------------------------------------------------

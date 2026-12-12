@@ -92,6 +92,14 @@
             <div class="page-header">
               <h2 data-i18n="home.title">Welcome to Asher</h2>
               <p class="help-text" data-i18n="home.description">Manage mods and launch your patched game from here.</p>
+              <p id="home-active-installation" class="help-text" hidden></p>
+              <div id="home-active-warning" class="info-note warning-note" hidden>
+                <span class="info-note-icon material-symbols-outlined" data-icon="warning" aria-hidden="true"></span>
+                <span id="home-active-warning-text"></span>
+              </div>
+              <div id="home-install-row" class="action-row" hidden>
+                <button id="home-install-active" class="primary" type="button" data-i18n="home.installActive">Install Asher for the active installation</button>
+              </div>
             </div>
 
             <div id="home-launch-error" class="error" hidden></div>
@@ -106,6 +114,11 @@
                 <span class="action-card-icon" data-icon="settings" aria-hidden="true"></span>
                 <span class="action-card-title" data-i18n="home.card.settings">Settings</span>
                 <span class="action-card-desc" data-i18n="home.card.settingsDesc">Preferences, game path, and uninstall</span>
+              </button>
+              <button id="home-card-new-installation" class="action-card" type="button">
+                <span class="action-card-icon" data-icon="add_circle" aria-hidden="true"></span>
+                <span class="action-card-title" data-i18n="home.card.newInstallation">New installation</span>
+                <span class="action-card-desc" data-i18n="home.card.newInstallationDesc">Install Asher in another game folder</span>
               </button>
               <button id="home-card-launch" class="action-card action-card-primary" type="button" hidden>
                 <span class="action-card-icon" data-icon="play_arrow" aria-hidden="true"></span>
@@ -247,6 +260,140 @@
             </div>
           </section>
 
+          <section id="content-patcher-view" class="panel page-view" hidden>
+            <div class="page-header manager-header">
+              <div>
+                <h2 data-i18n="contentPatcher.title">Content Patcher</h2>
+                <p class="help-text" data-i18n="contentPatcher.help">Replace game assets with your own image files.</p>
+              </div>
+              <div class="manager-actions">
+                <button id="refresh-replacements" class="secondary" disabled data-i18n="contentPatcher.refresh">Refresh</button>
+              </div>
+            </div>
+
+            <div class="settings-card content-patcher-form">
+              <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
+              <div class="path-row">
+                <input
+                  id="content-target-input"
+                  type="text"
+                  data-i18n-placeholder="contentPatcher.targetPlaceholder"
+                  placeholder="e.g. gfx/ui/main_menu"
+                />
+              </div>
+
+              <label class="field-label" for="content-source-input" data-i18n="contentPatcher.sourceLabel">Replacement image</label>
+              <div class="path-row">
+                <input
+                  id="content-source-input"
+                  type="text"
+                  readonly
+                  data-i18n-placeholder="contentPatcher.sourcePlaceholder"
+                  placeholder="Select an image file..."
+                />
+                <button id="content-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+              </div>
+
+              <div id="content-add-error" class="error" hidden></div>
+
+              <div class="action-row action-row-end">
+                <button id="content-add" class="primary" type="button" disabled data-i18n="contentPatcher.add">Add replacement</button>
+              </div>
+            </div>
+
+            <p class="help-text" data-i18n="contentPatcher.appliedOnLaunch">Changes are applied the next time the game starts.</p>
+
+            <dialog id="replacement-edit-dialog" class="edit-dialog">
+              <h3 class="settings-card-title" data-i18n="contentPatcher.editTitle">Edit replacement</h3>
+              <label class="field-label" for="edit-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
+              <input id="edit-target-input" class="field-select" type="text" />
+              <p class="field-hint" id="edit-current-file"></p>
+              <label class="field-label" for="edit-source-input" data-i18n="contentPatcher.newSourceLabel">New image (optional)</label>
+              <div class="path-row">
+                <input id="edit-source-input" type="text" readonly
+                       data-i18n-placeholder="contentPatcher.keepSourcePlaceholder"
+                       placeholder="Leave empty to keep the current file" />
+                <button id="edit-source-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+              </div>
+              <p class="field-hint"><span data-i18n="contentPatcher.actionLabel">Action</span>: <span id="edit-action">Load</span></p>
+              <label class="toggle-row" for="edit-enabled">
+                <input id="edit-enabled" type="checkbox" />
+                <span data-i18n="contentPatcher.enabledLabel">Enabled</span>
+              </label>
+              <div id="edit-error" class="error" hidden></div>
+              <div class="action-row action-row-end">
+                <button id="edit-cancel" class="secondary" type="button" data-i18n="common.cancel">Cancel</button>
+                <button id="edit-save" class="primary" type="button" data-i18n="contentPatcher.save">Save changes</button>
+              </div>
+            </dialog>
+
+            <div id="replacement-loading" class="loading" hidden data-i18n="contentPatcher.loading">Loading replacements...</div>
+            <div id="replacement-empty" class="empty-state" hidden data-i18n="contentPatcher.empty">No content replacements configured.</div>
+            <div id="replacement-error" class="error" hidden></div>
+            <div id="replacement-action-error" class="error" hidden></div>
+
+            <ul id="replacement-list" class="mod-list" hidden></ul>
+
+            <div id="replacement-stats" class="manager-stats" hidden>
+              <div><span class="stat-label" data-i18n="contentPatcher.active">Active</span><span id="replacement-active-count" class="stat-value">0</span></div>
+              <div><span class="stat-label" data-i18n="contentPatcher.total">Total</span><span id="replacement-total-count" class="stat-value">0</span></div>
+            </div>
+          </section>
+
+          <section id="audio-view" class="panel page-view" hidden>
+            <div class="page-header manager-header">
+              <div>
+                <h2 data-i18n="audio.title">Audio Manager</h2>
+                <p class="help-text" data-i18n="audio.help">Replace Dust music cues with your own PCM16 WAV files.</p>
+              </div>
+              <div class="manager-actions">
+                <button id="audio-refresh" class="secondary" disabled data-i18n="audio.refresh">Refresh</button>
+              </div>
+            </div>
+
+            <div class="settings-card audio-overview">
+              <div class="audio-overview-grid">
+                <div><span class="stat-label" data-i18n="audio.installation">Installation</span><span id="audio-installation" class="audio-overview-value">-</span></div>
+                <div><span class="stat-label" data-i18n="audio.moduleState">Module</span><span id="audio-module-state" class="audio-overview-value">-</span></div>
+                <div><span class="stat-label" data-i18n="audio.configState">Configuration</span><span id="audio-config-state" class="audio-overview-value">-</span></div>
+                <div><span class="stat-label" data-i18n="audio.configured">Configured</span><span id="audio-configured-count" class="audio-overview-value">0</span></div>
+                <div><span class="stat-label" data-i18n="audio.valid">Valid</span><span id="audio-valid-count" class="audio-overview-value">0</span></div>
+                <div><span class="stat-label" data-i18n="audio.problems">Problems</span><span id="audio-problem-count" class="audio-overview-value">0</span></div>
+              </div>
+              <p class="field-hint"><span data-i18n="audio.assetsPath">Assets:</span> <span id="audio-assets-path">-</span></p>
+              <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
+              <p id="audio-config-error" class="error" hidden></p>
+            </div>
+
+            <div class="settings-card">
+              <h3 class="settings-card-title" data-i18n="audio.cuesTitle">Music cues</h3>
+              <input id="audio-search" class="field-select" type="search" data-i18n-placeholder="audio.searchPlaceholder" placeholder="Search a cue..." />
+              <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
+              <div id="audio-error" class="error" hidden></div>
+              <div id="audio-empty" class="empty-state" hidden data-i18n="audio.empty">No replacements configured. Select a cue below to add one.</div>
+              <ul id="audio-cue-list" class="mod-list audio-cue-list" hidden></ul>
+            </div>
+
+            <div class="settings-card" id="audio-editor">
+              <h3 class="settings-card-title" data-i18n="audio.editorTitle">Selected cue</h3>
+              <p id="audio-selected-cue" class="audio-selected-cue">-</p>
+              <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">Replacement WAV</label>
+              <div class="path-row">
+                <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file..." />
+                <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse...</button>
+              </div>
+              <p id="audio-file-info" class="field-hint" hidden></p>
+              <p class="field-hint" data-i18n="audio.formatHelp">Only PCM16 WAV is accepted. OGG, MP3 and FLAC are not supported.</p>
+              <div id="audio-action-error" class="error" hidden></div>
+              <div class="action-row action-row-end">
+                <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import and associate</button>
+                <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove association</button>
+              </div>
+            </div>
+
+            <p class="help-text" data-i18n="audio.appliedOnLaunch">Changes are applied the next time the game starts.</p>
+          </section>
+
           <section id="settings-view" class="panel page-view" hidden>
             <div class="page-header">
               <h2 data-i18n="settings.title">Settings</h2>
@@ -256,13 +403,15 @@
             <div id="settings-error" class="error" hidden></div>
 
             <div class="settings-card">
-              <h3 class="settings-card-title" data-i18n="settings.game">Game</h3>
-              <label class="field-label" for="settings-game-path" data-i18n="settings.gamePath">Game folder path</label>
-              <div class="path-row">
-                <input id="settings-game-path" type="text" readonly />
-                <button id="settings-browse" class="secondary" type="button" data-i18n="setup.browse">Browse...</button>
+              <h3 class="settings-card-title" data-i18n="settings.installations">Game installations</h3>
+              <p class="field-hint" data-i18n="settings.installationsHint">Asher uses the active installation for launch, patches and content replacements.</p>
+              <ul id="installation-list" class="installation-list"></ul>
+              <p id="installation-empty" class="field-hint" hidden data-i18n="settings.installationsEmpty">No installations registered yet.</p>
+              <div id="installation-error" class="error" hidden></div>
+              <div class="action-row">
+                <button id="installations-scan" class="secondary" type="button" data-i18n="settings.installationsScan">Rescan</button>
+                <button id="installations-add" class="secondary" type="button" data-i18n="settings.installationsAdd">Install Asher in...</button>
               </div>
-              <div id="settings-path-status" class="field-hint" hidden></div>
             </div>
 
             <div class="settings-card">
@@ -282,19 +431,137 @@
               <p id="settings-update-status" class="field-hint" hidden></p>
             </div>
 
+            <div class="settings-card">
+              <h3 class="settings-card-title" data-i18n="settings.gameMods">Game mods</h3>
+
+              <label class="toggle-row" for="settings-game-language-enabled">
+                <input id="settings-game-language-enabled" type="checkbox" />
+                <span data-i18n="settings.gameLanguage">Game language</span>
+              </label>
+              <p class="field-hint" data-i18n="settings.gameLanguageHint">Forces the language used by the game instead of the system language.</p>
+              <select id="settings-game-language" class="field-select">
+                <option value="" data-i18n="settings.gameLanguageSystem">System language</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+                <option value="ja">日本語</option>
+              </select>
+
+              <label class="toggle-row" for="settings-fullscreen-shortcut-enabled">
+                <input id="settings-fullscreen-shortcut-enabled" type="checkbox" />
+                <span data-i18n="settings.fullscreenShortcut">Fullscreen shortcut</span>
+              </label>
+              <p class="field-hint" data-i18n="settings.fullscreenShortcutHint">Press the shortcut in game to switch between fullscreen and window mode.</p>
+              <input id="settings-fullscreen-shortcut" class="field-select shortcut-field" type="text" readonly
+                     aria-label="Shortcut" />
+              <p id="settings-shortcut-status" class="field-hint" hidden></p>
+              <div id="settings-shortcut-actions" class="action-row" hidden>
+                <button id="settings-shortcut-confirm" class="primary" type="button" data-i18n="settings.shortcutConfirm">Confirm</button>
+                <button id="settings-shortcut-cancel" class="secondary" type="button" data-i18n="settings.shortcutCancel">Cancel</button>
+              </div>
+              <p class="field-hint" data-i18n="settings.shortcutEditHint">Double-click the field to record a new combination.</p>
+            </div>
+
+            <div class="settings-card" id="settings-rich-presence-card">
+              <h3 class="settings-card-title" data-i18n="settings.richPresenceTitle">Discord Rich Presence</h3>
+
+              <label class="toggle-row" for="settings-rich-presence-enabled">
+                <input id="settings-rich-presence-enabled" type="checkbox" />
+                <span data-i18n="settings.richPresence">Rich Presence</span>
+              </label>
+              <p class="field-hint" data-i18n="settings.richPresenceHint">Shows the current Dust activity in Discord while the game is running.</p>
+
+              <div class="presence-preview" id="presence-preview" aria-live="polite">
+                <div class="presence-preview-top">
+                  <span class="presence-preview-app" data-i18n="settings.richPresencePreviewApp">Dust: An Elysian Tail</span>
+                  <span class="presence-preview-badge" data-i18n="settings.richPresencePreviewSample">Sample data</span>
+                </div>
+                <div class="presence-preview-details" id="presence-preview-details"></div>
+                <div class="presence-preview-state" id="presence-preview-state"></div>
+                <div class="presence-preview-timer" id="presence-preview-timer"></div>
+                <div class="presence-preview-counter" id="presence-preview-counter"></div>
+              </div>
+
+              <label class="field-label" for="settings-presence-preview-mode" data-i18n="settings.richPresencePreviewMode">Preview mode</label>
+              <select id="settings-presence-preview-mode" class="field-select">
+                <option value="game" data-i18n="settings.richPresenceModeGame">Exploring</option>
+                <option value="mainMenu" data-i18n="settings.richPresenceModeMainMenu">Main menu</option>
+                <option value="menu" data-i18n="settings.richPresenceModeMenu">Menu</option>
+                <option value="inventory" data-i18n="settings.richPresenceModeInventory">Inventory</option>
+                <option value="dialogue" data-i18n="settings.richPresenceModeDialogue">Dialogue</option>
+                <option value="worldMap" data-i18n="settings.richPresenceModeWorldMap">World map</option>
+              </select>
+
+              <fieldset class="presence-preset-group">
+                <legend class="field-label" data-i18n="settings.richPresencePreset">Style</legend>
+                <label class="presence-preset">
+                  <input type="radio" name="presence-preset" value="minimal" />
+                  <span data-i18n="settings.richPresencePresetMinimal">Minimal</span>
+                </label>
+                <label class="presence-preset">
+                  <input type="radio" name="presence-preset" value="standard" />
+                  <span data-i18n="settings.richPresencePresetStandard">Standard</span>
+                </label>
+                <label class="presence-preset">
+                  <input type="radio" name="presence-preset" value="detailed" />
+                  <span data-i18n="settings.richPresencePresetDetailed">Detailed</span>
+                </label>
+                <label class="presence-preset">
+                  <input type="radio" name="presence-preset" value="custom" />
+                  <span data-i18n="settings.richPresencePresetCustom">Custom</span>
+                </label>
+              </fieldset>
+
+              <p class="field-label" data-i18n="settings.richPresenceSecondLine">Second line</p>
+              <div class="presence-token-grid">
+                <label class="toggle-row" for="settings-presence-region">
+                  <input id="settings-presence-region" type="checkbox" />
+                  <span data-i18n="settings.richPresenceRegion">Region</span>
+                </label>
+                <label class="toggle-row" for="settings-presence-level">
+                  <input id="settings-presence-level" type="checkbox" />
+                  <span data-i18n="settings.richPresenceLevel">Level</span>
+                </label>
+                <label class="toggle-row" for="settings-presence-progress">
+                  <input id="settings-presence-progress" type="checkbox" />
+                  <span data-i18n="settings.richPresenceProgress">Progress</span>
+                </label>
+                <label class="toggle-row" for="settings-presence-gold">
+                  <input id="settings-presence-gold" type="checkbox" />
+                  <span data-i18n="settings.richPresenceGold">Gold</span>
+                </label>
+                <label class="toggle-row" for="settings-presence-quests">
+                  <input id="settings-presence-quests" type="checkbox" />
+                  <span data-i18n="settings.richPresenceQuests">Quests</span>
+                </label>
+                <label class="toggle-row is-disabled" for="settings-presence-save-time">
+                  <input id="settings-presence-save-time" type="checkbox" disabled />
+                  <span data-i18n="settings.richPresenceSaveTime">Save time</span>
+                </label>
+              </div>
+              <p class="field-hint" data-i18n="settings.richPresenceSaveTimeUnavailable">Save time is unavailable in this version.</p>
+
+              <label class="toggle-row" for="settings-presence-timer">
+                <input id="settings-presence-timer" type="checkbox" />
+                <span data-i18n="settings.richPresenceTimer">Show elapsed timer</span>
+              </label>
+
+              <p class="field-hint" data-i18n="settings.richPresencePrivacy">Selected data is visible to your friends on Discord.</p>
+
+              <div class="action-row">
+                <button id="settings-presence-reset" class="secondary" type="button" data-i18n="settings.richPresenceReset">Restore defaults</button>
+              </div>
+            </div>
+
             <div id="settings-uninstall-card" class="settings-card settings-card-danger" hidden>
               <h3 class="settings-card-title" data-i18n="settings.removal">Removal</h3>
 
               <div class="settings-removal-option">
-                <h4 class="settings-removal-title" data-i18n="settings.safeUninstall">Safe uninstallation</h4>
-                <p class="help-text" data-i18n="settings.safeUninstallDesc">Removes Asher through this app using the files already in your local Asher folder, restores the original game executable, and keeps logs/backup data where applicable so you can install again easily.</p>
-                <button id="settings-safe-uninstall" class="danger" type="button" data-i18n="settings.safeUninstallAction">Safe uninstall</button>
-              </div>
-
-              <div class="settings-removal-option">
-                <h4 class="settings-removal-title" data-i18n="settings.totalExclusion">Total exclusion</h4>
-                <p class="help-text" data-i18n="settings.totalExclusionDesc">Runs Uninstall-Asher.cmd from the game folder to fully revert DustAET.exe and delete the entire Asher environment (including the helper scripts). Use this for a complete wipe without relying on the manager UI afterward.</p>
-                <button id="settings-total-exclusion" class="danger" type="button" data-i18n="settings.totalExclusionAction">Total exclusion</button>
+                <h4 class="settings-removal-title" data-i18n="settings.emergencyCleanup">Emergency file cleanup</h4>
+                <p class="help-text" data-i18n="settings.emergencyCleanupDesc">Runs Uninstall-Asher.cmd from the game folder to delete the entire Asher environment, including backups and helper scripts. Use only when the normal removal actions cannot run. This does not remove the installation registration.</p>
+                <button id="settings-total-exclusion" class="danger" type="button" data-i18n="settings.emergencyCleanupAction">Run emergency cleanup</button>
               </div>
             </div>
 

@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <Platforms>AnyCPU;x86</Platforms>
+    <PlatformTarget Condition="'$(OS)' == 'Windows_NT' AND '$(Platform)' == 'x86'">x86</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Asher.Core\Asher.Core.csproj" />
+    <ProjectReference Include="..\..\..\Asher.Services\Asher.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Framework-agnostic ownership helper from the net472 mod; linked so its exact algorithm is
+         covered by the net8 test runner without referencing XNA or adding a net472 test project. -->
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\ReplacementCache.cs"
+             Link="ContentPatcher\ReplacementCache.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\ReplacementOwnership.cs"
+             Link="ContentPatcher\ReplacementOwnership.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\ReplacementSession.cs"
+             Link="ContentPatcher\ReplacementSession.cs" />
+    <!-- ContentPatcher v2 foundation: manifest/parser/path policy/loader registry (no runtime wiring yet). -->
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\AssetManifestModels.cs"
+             Link="ContentPatcherV2\AssetManifestModels.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\AssetManifestParser.cs"
+             Link="ContentPatcherV2\AssetManifestParser.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\AssetPathPolicy.cs"
+             Link="ContentPatcherV2\AssetPathPolicy.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\AssetReplacementLoader.cs"
+             Link="ContentPatcherV2\AssetReplacementLoader.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\AssetMetadata.cs"
+             Link="ContentPatcherV2\AssetMetadata.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\Texture2DReplacementLoader.cs"
+             Link="ContentPatcherV2\Texture2DReplacementLoader.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\SongAssetContracts.cs"
+             Link="ContentPatcherV2\SongAssetContracts.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\SongAudioSignature.cs"
+             Link="ContentPatcherV2\SongAudioSignature.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\SongReplacementLoader.cs"
+             Link="ContentPatcherV2\SongReplacementLoader.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\EffectAssetContracts.cs"
+             Link="ContentPatcherV2\EffectAssetContracts.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\EffectContainer.cs"
+             Link="ContentPatcherV2\EffectContainer.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\EffectReplacementLoader.cs"
+             Link="ContentPatcherV2\EffectReplacementLoader.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\ContentManagerIdentity.cs"
+             Link="ContentPatcherV2\ContentManagerIdentity.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.ContentPatcher\V2\V2ReplacementSession.cs"
+             Link="ContentPatcherV2\V2ReplacementSession.cs" />
+    <!-- Framework-agnostic session provider logic, linked so net8 tests exercise the same code. -->
+    <Compile Include="..\..\..\Asher.SDK\Session\ISessionStateSource.cs" Link="Session\ISessionStateSource.cs" />
+    <Compile Include="..\..\..\Asher.SDK\Session\SessionGameMode.cs" Link="Session\SessionGameMode.cs" />
+    <Compile Include="..\..\..\Asher.SDK\Session\SessionSnapshot.cs" Link="Session\SessionSnapshot.cs" />
+    <Compile Include="..\..\..\Asher.SDK\Session\SessionStateHub.cs" Link="Session\SessionStateHub.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.SessionState\ReflectionSessionStateReader.cs"
+             Link="Session\ReflectionSessionStateReader.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.SessionState\SessionMemberBinder.cs"
+             Link="Session\SessionMemberBinder.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.SessionState\SessionModeMapper.cs"
+             Link="Session\SessionModeMapper.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.SessionState\SessionRawState.cs"
+             Link="Session\SessionRawState.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.SessionState\SessionStateProvider.cs"
+             Link="Session\SessionStateProvider.cs" />
+    <!-- Platform-agnostic Rich Presence composition and update policy. -->
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\DiscordIpcTransport.cs"
+             Link="RichPresence\DiscordIpcTransport.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\IPresenceTransport.cs"
+             Link="RichPresence\IPresenceTransport.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceActivity.cs"
+             Link="RichPresence\PresenceActivity.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceComposer.cs"
+             Link="RichPresence\PresenceComposer.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceConfig.cs"
+             Link="RichPresence\PresenceConfig.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceModuleRunner.cs"
+             Link="RichPresence\PresenceModuleRunner.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceOptions.cs"
+             Link="RichPresence\PresenceOptions.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceSendResult.cs"
+             Link="RichPresence\PresenceSendResult.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceService.cs"
+             Link="RichPresence\PresenceService.cs" />
+    <Compile Include="..\..\..\Patches\Asher.Patching.RichPresence\PresenceText.cs"
+             Link="RichPresence\PresenceText.cs" />
+  </ItemGroup>
+
+</Project>

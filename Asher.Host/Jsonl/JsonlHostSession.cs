@@ -147,13 +147,43 @@ namespace Asher.Host.Jsonl
                         return;
                     }
 
-                    _application.SaveSettings(settings);
+                    try
+                    {
+                        _application.SaveSettings(settings);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                        {
+                            Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                            Message = ex.Message
+                        });
+                        return;
+                    }
+
                     await WriteResponseAsync(request.RequestId, true, new { saved = true }, null);
                     return;
                 }
 
-                case JsonlProtocol.Methods.GetApplicationMode:
-                    await WriteResponseAsync(request.RequestId, true, new
+                case JsonlProtocol.Methods.ValidateFullscreenShortcut:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("shortcut", out var shortcutElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "validateFullscreenShortcut requires params.shortcut.");
+                        return;
+                    }
+
+                    var shortcut = shortcutElement.GetString() ?? string.Empty;
+                    await WriteResponseAsync(
+                        request.RequestId,
+                        true,
+                        _application.ValidateFullscreenShortcut(shortcut),
+                        null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.GetApplicationMode:                    await WriteResponseAsync(request.RequestId, true, new
                     {
                         mode = _application.GetApplicationMode()
                     }, null);
@@ -183,6 +213,107 @@ namespace Asher.Host.Jsonl
                     }
 
                     await WriteResponseAsync(request.RequestId, true, _application.GetGameFolderInfo(folderPath), null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.GetInstallations:
+                    await WriteResponseAsync(request.RequestId, true, _application.GetInstallations(), null);
+                    return;
+
+                case JsonlProtocol.Methods.ScanInstallations:
+                    await WriteResponseAsync(request.RequestId, true, _application.ScanInstallations(), null);
+                    return;
+
+                case JsonlProtocol.Methods.AddInstallation:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("folderPath", out var folderPathElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "addInstallation requires params.folderPath.");
+                        return;
+                    }
+
+                    var folderPath = folderPathElement.GetString();
+                    if (string.IsNullOrWhiteSpace(folderPath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.folderPath must be a non-empty string.");
+                        return;
+                    }
+
+                    var result = _application.AddInstallation(folderPath);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { added = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = result.ErrorMessage ?? "Installation could not be added."
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveInstallation:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var idElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "removeInstallation requires params.installationId.");
+                        return;
+                    }
+
+                    var installationId = idElement.GetString();
+                    if (string.IsNullOrWhiteSpace(installationId))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.installationId must be a non-empty string.");
+                        return;
+                    }
+
+                    var result = _application.RemoveInstallation(installationId);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { removed = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = result.ErrorMessage ?? "Installation could not be removed."
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.SetActiveInstallation:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var idElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "setActiveInstallation requires params.installationId.");
+                        return;
+                    }
+
+                    var installationId = idElement.GetString();
+                    if (string.IsNullOrWhiteSpace(installationId))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.installationId must be a non-empty string.");
+                        return;
+                    }
+
+                    var result = _application.SetActiveInstallation(installationId);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { active = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = result.ErrorMessage ?? "Installation could not be activated."
+                    });
                     return;
                 }
 
@@ -241,6 +372,150 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.GetStagingProfiles:
+                {
+                    string? installationId = null;
+                    if (request.Params.ValueKind == JsonValueKind.Object
+                        && request.Params.TryGetProperty("installationId", out var installationElement))
+                    {
+                        installationId = installationElement.GetString();
+                    }
+
+                    await WriteResponseAsync(request.RequestId, true, _application.GetStagingProfiles(installationId), null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.CanCreateStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var canCreateId)
+                        || string.IsNullOrWhiteSpace(canCreateId.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "canCreateStaging requires params.installationId.");
+                        return;
+                    }
+
+                    await WriteResponseAsync(
+                        request.RequestId,
+                        true,
+                        _application.CanCreateStaging(canCreateId.GetString()!),
+                        null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.CreateStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("installationId", out var createId)
+                        || string.IsNullOrWhiteSpace(createId.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "createStaging requires params.installationId.");
+                        return;
+                    }
+
+                    string? stagingRoot = null;
+                    if (request.Params.TryGetProperty("stagingRoot", out var rootElement))
+                    {
+                        stagingRoot = rootElement.GetString();
+                    }
+
+                    var profile = _application.CreateStaging(createId.GetString()!, stagingRoot);
+                    await WriteResponseAsync(request.RequestId, true, profile, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.ValidateStaging:
+                case JsonlProtocol.Methods.RefreshStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var stagingIdElement)
+                        || string.IsNullOrWhiteSpace(stagingIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "stagingId is required.");
+                        return;
+                    }
+
+                    var id = stagingIdElement.GetString()!;
+                    var result = request.Method == JsonlProtocol.Methods.RefreshStaging
+                        ? _application.RefreshStaging(id)
+                        : _application.ValidateStaging(
+                            id,
+                            request.Params.TryGetProperty("full", out var fullElement)
+                            && fullElement.ValueKind == JsonValueKind.True);
+                    await WriteResponseAsync(request.RequestId, true, result, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RebuildStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var rebuildIdElement)
+                        || string.IsNullOrWhiteSpace(rebuildIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "rebuildStaging requires params.stagingId.");
+                        return;
+                    }
+
+                    var rebuilt = _application.RebuildStaging(rebuildIdElement.GetString()!);
+                    await WriteResponseAsync(request.RequestId, true, rebuilt, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.ResolveStagingFolder:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var folderIdElement)
+                        || string.IsNullOrWhiteSpace(folderIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "resolveStagingFolder requires params.stagingId.");
+                        return;
+                    }
+
+                    var folder = _application.ResolveStagingFolder(folderIdElement.GetString()!);
+                    if (!folder.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                        {
+                            Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                            Message = folder.ErrorMessage
+                        });
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, true, folder, null);
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var removeIdElement)
+                        || string.IsNullOrWhiteSpace(removeIdElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "removeStaging requires params.stagingId.");
+                        return;
+                    }
+
+                    var confirmed = request.Params.TryGetProperty("confirmed", out var confirmedElement)
+                                    && confirmedElement.ValueKind == JsonValueKind.True;
+                    var preserveSaves = request.Params.TryGetProperty("preserveSaves", out var preserveElement)
+                                        && preserveElement.ValueKind == JsonValueKind.True;
+
+                    var removal = _application.RemoveStaging(removeIdElement.GetString()!, confirmed, preserveSaves);
+                    if (removal.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, new { removed = true }, null);
+                        return;
+                    }
+
+                    await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                    {
+                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
+                        Message = removal.ErrorMessage ?? "Staging could not be removed."
+                    });
+                    return;
+                }
+
                 case JsonlProtocol.Methods.GetMods:
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
@@ -269,6 +544,234 @@ namespace Asher.Host.Jsonl
                     {
                         var result = await _application.SetModEnabledAsync(fileName, enabledElement.GetBoolean(), ct);
                         return result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.GetContentReplacements:
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var replacements = await _application.GetContentReplacementsAsync(ct);
+                        return (object)replacements;
+                    });
+                    return;
+
+                case JsonlProtocol.Methods.GetAudioManagerState:
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var state = await _application.GetAudioManagerStateAsync(ct);
+                        return (object)state;
+                    });
+                    return;
+
+                case JsonlProtocol.Methods.ImportAudioReplacement:
+                {
+                    if (!request.Params.TryGetProperty("cue", out var cueElement)
+                        || !request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "importAudioReplacement requires params.cue and params.sourceFilePath.");
+                        return;
+                    }
+                    var cue = cueElement.GetString();
+                    var sourceFilePath = sourceElement.GetString();
+                    if (string.IsNullOrWhiteSpace(cue) || string.IsNullOrWhiteSpace(sourceFilePath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.cue and params.sourceFilePath must be non-empty strings.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.ImportAudioReplacementAsync(cue, sourceFilePath, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveAudioReplacement:
+                {
+                    if (!request.Params.TryGetProperty("cue", out var cueElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "removeAudioReplacement requires params.cue.");
+                        return;
+                    }
+                    var cue = cueElement.GetString();
+                    if (string.IsNullOrWhiteSpace(cue))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.cue must be a non-empty string.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.RemoveAudioReplacementAsync(cue, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.SetAudioReplacementGain:
+                {
+                    if (!request.Params.TryGetProperty("cue", out var cueElement)
+                        || !request.Params.TryGetProperty("gainDb", out var gainElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "setAudioReplacementGain requires params.cue and params.gainDb.");
+                        return;
+                    }
+                    var cue = cueElement.GetString();
+                    if (string.IsNullOrWhiteSpace(cue))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.cue must be a non-empty string.");
+                        return;
+                    }
+                    if (gainElement.ValueKind != JsonValueKind.Number || !gainElement.TryGetDouble(out double gainDb))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.gainDb must be a number.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.SetAudioReplacementGainAsync(cue, gainDb, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.InspectAudioFile:
+                {
+                    if (!request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "inspectAudioFile requires params.sourceFilePath.");
+                        return;
+                    }
+                    var sourceFilePath = sourceElement.GetString();
+                    if (string.IsNullOrWhiteSpace(sourceFilePath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId,
+                            "params.sourceFilePath must be a non-empty string.");
+                        return;
+                    }
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.InspectAudioFileAsync(sourceFilePath, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.AddContentReplacement:
+                {
+                    if (!request.Params.TryGetProperty("target", out var targetElement)
+                        || !request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "addContentReplacement requires params.target and params.sourceFilePath.");
+                        return;
+                    }
+
+                    var target = targetElement.GetString();
+                    var sourceFilePath = sourceElement.GetString();
+                    if (string.IsNullOrWhiteSpace(target) || string.IsNullOrWhiteSpace(sourceFilePath))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.target and params.sourceFilePath must be non-empty strings.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.AddContentReplacementAsync(target, sourceFilePath, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.UpdateContentReplacement:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("originalTarget", out var originalElement)
+                        || !request.Params.TryGetProperty("target", out var targetElement)
+                        || !request.Params.TryGetProperty("enabled", out var enabledElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "updateContentReplacement requires params.originalTarget, params.target and params.enabled.");
+                        return;
+                    }
+
+                    var originalTarget = originalElement.GetString();
+                    var target = targetElement.GetString();
+                    if (string.IsNullOrWhiteSpace(originalTarget) || string.IsNullOrWhiteSpace(target))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.originalTarget and params.target must be non-empty strings.");
+                        return;
+                    }
+
+                    string? sourceFilePath = null;
+                    if (request.Params.TryGetProperty("sourceFilePath", out var sourceElement)
+                        && sourceElement.ValueKind == JsonValueKind.String)
+                    {
+                        sourceFilePath = sourceElement.GetString();
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.UpdateContentReplacementAsync(
+                            originalTarget,
+                            target,
+                            string.IsNullOrWhiteSpace(sourceFilePath) ? null : sourceFilePath,
+                            enabledElement.GetBoolean(),
+                            ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.RemoveContentReplacement:
+                {
+                    if (!request.Params.TryGetProperty("target", out var targetElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "removeContentReplacement requires params.target.");
+                        return;
+                    }
+
+                    var target = targetElement.GetString();
+                    if (string.IsNullOrWhiteSpace(target))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.target must be a non-empty string.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.RemoveContentReplacementAsync(target, ct);
+                        return (object)result;
+                    });
+                    return;
+                }
+
+                case JsonlProtocol.Methods.SetContentReplacementEnabled:
+                {
+                    if (!request.Params.TryGetProperty("target", out var targetElement)
+                        || !request.Params.TryGetProperty("enabled", out var enabledElement))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "setContentReplacementEnabled requires params.target and params.enabled.");
+                        return;
+                    }
+
+                    var target = targetElement.GetString();
+                    if (string.IsNullOrWhiteSpace(target))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "params.target must be a non-empty string.");
+                        return;
+                    }
+
+                    await RunCancellableAsync(request.RequestId, async ct =>
+                    {
+                        var result = await _application.SetContentReplacementEnabledAsync(target, enabledElement.GetBoolean(), ct);
+                        return (object)result;
                     });
                     return;
                 }
@@ -341,7 +844,14 @@ namespace Asher.Host.Jsonl
 
                 case JsonlProtocol.Methods.MarkUninstalled:
                 {
-                    _application.MarkUninstalled();
+                    string? path = null;
+                    if (request.Params.ValueKind == JsonValueKind.Object
+                        && request.Params.TryGetProperty("gameFolderPath", out var pathElement))
+                    {
+                        path = pathElement.GetString();
+                    }
+
+                    _application.MarkUninstalled(path);
                     await WriteResponseAsync(request.RequestId, true, new { marked = true }, null);
                     return;
                 }
@@ -555,3 +1065,5 @@ namespace Asher.Host.Jsonl
         }
     }
 }
+
+
