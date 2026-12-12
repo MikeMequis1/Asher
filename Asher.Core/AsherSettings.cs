@@ -12,8 +12,8 @@ namespace Asher.Core
     /// </summary>
     public class AsherSettings
     {
-        private static readonly string AppDataSettingsPath = Path.Combine(
-            PlatformInfo.Current.UserSettingsDirectory,
+        private static string AppDataSettingsPath => Path.Combine(
+            AsherPaths.GetConfigDirectory(),
             AsherPaths.SettingsFileName
         );
 
@@ -125,6 +125,14 @@ namespace Asher.Core
 
         private static IEnumerable<string> GetSettingsLoadOrder()
         {
+            if (AsherPaths.ConfigDirectoryOverride != null)
+            {
+                // Isolated mode: read only the explicit directory, never the real user profile
+                // or the game-relative legacy manager settings.
+                yield return AppDataSettingsPath;
+                yield break;
+            }
+
             yield return AsherPaths.GetLocalSettingsPath();
             yield return AppDataSettingsPath;
 

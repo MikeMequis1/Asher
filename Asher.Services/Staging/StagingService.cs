@@ -75,10 +75,7 @@ namespace Asher.Services.Staging
         }
 
         public string DefaultStagingRoot =>
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Asher",
-                "Staging");
+            Path.Combine(AsherPaths.GetLocalDataDirectory(), "Staging");
 
         public IReadOnlyList<StagingProfile> GetProfiles(string? installationId = null)
         {

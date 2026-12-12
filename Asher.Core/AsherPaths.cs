@@ -13,6 +13,38 @@ namespace Asher.Core
     /// </summary>
     public static class AsherPaths
     {
+        /// <summary>
+        /// Optional process-wide config directory. Set only by an explicit host argument
+        /// (<c>--data-dir</c>) used by test tooling; production never sets it, so the normal
+        /// platform directories apply. When set, it fully replaces both the user settings
+        /// directory and the portable settings next to the executable.
+        /// </summary>
+        private static string? _configDirectoryOverride;
+
+        public static string? ConfigDirectoryOverride => _configDirectoryOverride;
+
+        /// <summary>
+        /// Redirects all settings/data paths to <paramref name="directory"/>.
+        /// Pass <c>null</c> to restore normal behavior.
+        /// </summary>
+        public static void SetConfigDirectoryOverride(string? directory)
+        {
+            _configDirectoryOverride = string.IsNullOrWhiteSpace(directory)
+                ? null
+                : Path.GetFullPath(directory);
+        }
+
+        /// <summary>Per-process user settings directory (override or platform default).</summary>
+        public static string GetConfigDirectory() =>
+            _configDirectoryOverride ?? PlatformInfo.Current.UserSettingsDirectory;
+
+        /// <summary>Per-process staging/user-data directory (override or platform default).</summary>
+        public static string GetLocalDataDirectory() =>
+            _configDirectoryOverride
+            ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Asher");
+
         // --- Game-relative layout (identical across platforms) ---
         public const string RuntimeFolderName = "Asher";
         public const string BackupFolderName = "Asher.Backup";
@@ -46,7 +78,9 @@ namespace Asher.Core
             AppDomain.CurrentDomain.BaseDirectory;
 
         public static string GetLocalSettingsPath() =>
-            Path.Combine(GetAppBaseDirectory(), SettingsFileName);
+            _configDirectoryOverride != null
+                ? Path.Combine(GetConfigDirectory(), SettingsFileName)
+                : Path.Combine(GetAppBaseDirectory(), SettingsFileName);
 
         // --- Game-relative path builders ---
         public static string GetRuntimeFolderPath(string gameFolderPath) =>
