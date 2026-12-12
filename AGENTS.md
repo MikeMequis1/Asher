@@ -66,6 +66,8 @@ Windows uses the launcher-swap model; Linux keeps the native `DustAET` and attac
 | ContentPatcher v1 status, architecture, limitations | `docs/content-patcher/CONTENTPATCHER-V1.md` |
 | ContentPatcher v2 contract, asset inventory, observability | `docs/content-patcher/CONTENTPATCHER-V2.md` |
 | ContentPatcher v2 runtime isolation/authorization plan | `docs/content-patcher/RUNTIME-ISOLATION.md` |
+| Audio replacement (config, SDK API, FAudio distribution) | `docs/Audio-Replacement.md` |
+| Licensing, third-party notices, non-affiliation | `docs/Licensing.md` |
 | Discord Rich Presence: architecture, investigation, settings, limitations | `docs/Rich-Presence.md` |
 | Fullscreen shortcut editing, validation policy, runtime path | `docs/Fullscreen-Shortcut.md` |
 | Session state provider architecture, model, hook, limitations | `docs/Session-State-Provider.md` |

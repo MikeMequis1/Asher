@@ -286,3 +286,25 @@ Windows launcher payload. `build/` and `dist/` are gitignored; no generated bina
 - Linux `mono_thread_attach` timing: mitigated by `ASHER_BOOTSTRAP_SETTLE_MS` (default 1000 ms) after the
   root domain appears; see `Asher.Linux/README.md`.
 - Shell-script recovery helper on Linux (normal installation stays app-driven).
+
+### Linux third-party notices (known gap, deferred)
+
+The Windows payload ships `THIRD-PARTY-NOTICES.md` for `0Harmony.dll` (Lib.Harmony + MonoMod +
+Mono.Cecil, MIT) and the audio module ships FAudio's `LICENSE` and notices. The Linux flow does
+**not** carry the runtime notice yet. It is deferred together with Linux packaging and is not a
+statement that Linux support is active.
+
+Exact change needed before any future Linux packaging or distribution:
+
+1. `Asher.Linux/build-managed.sh` (or `build.sh`) — copy `Asher.Host/THIRD-PARTY-NOTICES.md` into the
+   managed output directory next to `0Harmony.dll`.
+2. `Asher.Electron/scripts/stage-linux-payload.mjs` — add `THIRD-PARTY-NOTICES.md` to
+   `REQUIRED_RUNTIME_FILES` so staging fails without it.
+3. `Asher.Electron/scripts/verify-linux-package.mjs` — add
+   `resources/asher-host/install-payload/THIRD-PARTY-NOTICES.md` to the verified file list.
+4. `Asher.Services/Platform/LinuxRuntimeDeployment.cs` — add `THIRD-PARTY-NOTICES.md` to
+   `ManagedFiles` so deployment requires it.
+
+The Windows path needs none of this: it is already enforced by
+`WindowsRuntimeDeployment.RequiredRuntimeFiles`, `InstallPayload.targets` and
+`payload-smoke-test.mjs` (including a negative test).

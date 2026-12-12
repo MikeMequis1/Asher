@@ -10,7 +10,9 @@ namespace Asher.Services.Platform
         {
             "Asher.Runtime.dll",
             "Asher.SDK.dll",
-            "0Harmony.dll"
+            "0Harmony.dll",
+            // MIT notice for 0Harmony and the MonoMod/Cecil code merged into it.
+            "THIRD-PARTY-NOTICES.md"
         };
 
         public override IReadOnlyList<string> ManagedRuntimeFiles => RequiredRuntimeFiles;
@@ -25,7 +27,15 @@ namespace Asher.Services.Platform
             "Asher.Patching.PrevStateFix.dll",
             "Asher.Patching.SwitchLang.dll",
             "Asher.Patching.FullscreenSwitch.dll",
-            "Asher.Patching.SessionState.dll"
+            "Asher.Patching.SessionState.dll",
+            "Asher.Patching.Audio.dll"
+        };
+
+        public override IReadOnlyList<string> DefaultModSupportFiles { get; } = new[]
+        {
+            "Asher.Patching.Audio/FAudio.dll",
+            "Asher.Patching.Audio/LICENSE",
+            "Asher.Patching.Audio/THIRD-PARTY-NOTICES.md"
         };
 
         public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]

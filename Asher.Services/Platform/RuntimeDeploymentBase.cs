@@ -19,6 +19,9 @@ namespace Asher.Services.Platform
 
         public abstract IReadOnlyList<string> DefaultModsSourceFolderNames { get; }
 
+        /// <summary>Exact support files (native dependencies) copied next to the default mod DLLs.</summary>
+        public virtual IReadOnlyList<string> DefaultModSupportFiles => Array.Empty<string>();
+
         /// <summary>
         /// Mods deployed into <c>Asher/Mods/disabled</c> so the manager lists them turned off.
         /// Used for gameplay changes that must not alter the vanilla game by default.
@@ -82,6 +85,7 @@ namespace Asher.Services.Platform
 
                 copied += CopyMods(sourceFolder, modsFolder, DefaultModFiles);
                 copied += CopyDisabledMods(sourceFolder, modsFolder, disabledModsFolder);
+                copied += CopySupportFiles(sourceFolder, modsFolder);
 
                 if (copied > 0)
                     return copied;
@@ -128,6 +132,30 @@ namespace Asher.Services.Platform
                 copied++;
             }
 
+            return copied;
+        }
+
+        /// <summary>
+        /// Copies only explicitly listed support files (native dependencies). User-owned files such
+        /// as audio.json are never overwritten by this path.
+        /// </summary>
+        private int CopySupportFiles(string sourceFolder, string modsFolder)
+        {
+            var copied = 0;
+            foreach (var relative in DefaultModSupportFiles)
+            {
+                if (string.IsNullOrWhiteSpace(relative))
+                    continue;
+                var source = Path.Combine(sourceFolder, relative);
+                if (!File.Exists(source))
+                    continue;
+                var target = Path.Combine(modsFolder, relative);
+                var targetDirectory = Path.GetDirectoryName(target);
+                if (!string.IsNullOrEmpty(targetDirectory))
+                    Directory.CreateDirectory(targetDirectory);
+                File.Copy(source, target, overwrite: true);
+                copied++;
+            }
             return copied;
         }
 

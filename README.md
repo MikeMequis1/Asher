@@ -6,6 +6,8 @@
 
 Inspired by mod loaders such as **SMAPI**, Asher favors explicit initialization order, runtime lifecycle control, and clean debugging over fragile early-injection.
 
+Asher is an unofficial community project. It is not affiliated with, sponsored by, or endorsed by the creators or publishers of *Dust: An Elysian Tail*.
+
 ## What it includes
 
 - **Windows launcher** — replaces `DustAET.exe` and controls startup order (the original is kept as `DustAET.real.exe`)

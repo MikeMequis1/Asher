@@ -35,6 +35,12 @@
           DestinationFolder="$(_InstallPayloadDir)"
           SkipUnchangedFiles="true"
           Condition="Exists('$(_HarmonyDll)')" />
+    <!-- MIT notice for 0Harmony (and the MonoMod/Cecil code merged into it). Keep it next to the
+         binary in the payload and in the installed Asher folder. -->
+    <Copy SourceFiles="$(_RepoRoot)Asher.Host\THIRD-PARTY-NOTICES.md"
+          DestinationFolder="$(_InstallPayloadDir)"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Asher.Host\THIRD-PARTY-NOTICES.md')" />
 
     <Copy SourceFiles="$(_DistributionOut)Asher.Launcher.exe"
           DestinationFolder="$(_InstallPayloadDir)"
@@ -68,6 +74,7 @@
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.FullscreenSwitch\bin\x86\$(Configuration)\Asher.Patching.FullscreenSwitch.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableAirSeek\bin\x86\$(Configuration)\Asher.Patching.DisableAirSeek.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableDropDespawn\bin\x86\$(Configuration)\Asher.Patching.DisableDropDespawn.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.Audio\bin\x86\$(Configuration)\Asher.Patching.Audio.dll" />
       <_ExistingDefaultModDll Include="@(_DefaultModDll)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
 
@@ -82,6 +89,21 @@
           DestinationFolder="$(_InstallPayloadModsDir)"
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true" />
+
+    <!-- Audio support folder: native FAudio only. The replacement config/assets are user content. -->
+    <MakeDir Directories="$(_InstallPayloadModsDir)\Asher.Patching.Audio" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\FAudio.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\FAudio.dll')" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\LICENSE"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\LICENSE')" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\THIRD-PARTY-NOTICES.md"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          SkipUnchangedFiles="true"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\THIRD-PARTY-NOTICES.md')" />
 
     <!-- Distribution fallback: per-mod only when project output is still missing -->
     <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DebugEnabler.dll"
