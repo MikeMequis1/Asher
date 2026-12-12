@@ -261,6 +261,23 @@ ipcMain.handle('dialog:pick-file', async () => {
   return result.filePaths[0];
 });
 
+ipcMain.handle('dialog:pick-audio-file', async () => {
+  const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
+    title: 'Select a PCM16 WAV file',
+    properties: ['openFile'],
+    filters: [
+      { name: 'WAV audio', extensions: ['wav'] },
+      { name: 'All files', extensions: ['*'] }
+    ]
+  });
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+
+  return result.filePaths[0];
+});
+
 ipcMain.handle('asher:invoke', async (_event, { method, params, trackProgress, allowFailure }) => {
   const client = hostManager.client;
   if (!client || hostManager.status !== 'ready') {
@@ -328,3 +345,4 @@ app.on('before-quit', async (event) => {
   await hostManager.stop();
   app.exit(0);
 });
+

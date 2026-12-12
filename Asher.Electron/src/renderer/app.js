@@ -19,6 +19,7 @@ import {
 } from './localization.js';
 import { ModManagerController } from './mod-manager.js';
 import { ContentPatcherController } from './content-patcher.js';
+import { AudioManagerController } from './audio-manager.js';
 import { supportsRecoveryHelper } from './platform.js';
 import {
   PRESENCE_DEFAULT_SETTINGS,
@@ -58,6 +59,7 @@ const installations = new InstallationsController(client);
 const uninstallation = new UninstallationController(client);
 const manager = new ModManagerController(client);
 const contentPatcher = new ContentPatcherController(client);
+const audioManager = new AudioManagerController(client);
 const launchGame = new LaunchGameController(client);
 const settings = new SettingsController(client);
 
@@ -189,6 +191,35 @@ const replacementStats = document.getElementById('replacement-stats');
 const replacementActiveCountEl = document.getElementById('replacement-active-count');
 const replacementTotalCountEl = document.getElementById('replacement-total-count');
 
+const audioView = document.getElementById('audio-view');
+const audioRefreshButton = document.getElementById('audio-refresh');
+const audioInstallationEl = document.getElementById('audio-installation');
+const audioModuleStateEl = document.getElementById('audio-module-state');
+const audioConfigStateEl = document.getElementById('audio-config-state');
+const audioConfiguredCountEl = document.getElementById('audio-configured-count');
+const audioValidCountEl = document.getElementById('audio-valid-count');
+const audioProblemCountEl = document.getElementById('audio-problem-count');
+const audioAssetsPathEl = document.getElementById('audio-assets-path');
+const audioConfigPathEl = document.getElementById('audio-config-path');
+const audioConfigErrorEl = document.getElementById('audio-config-error');
+const audioSearchInput = document.getElementById('audio-search');
+const audioLoading = document.getElementById('audio-loading');
+const audioError = document.getElementById('audio-error');
+const audioEmpty = document.getElementById('audio-empty');
+const audioCueList = document.getElementById('audio-cue-list');
+const audioSelectedCueEl = document.getElementById('audio-selected-cue');
+const audioFileInput = document.getElementById('audio-file-input');
+const audioBrowseButton = document.getElementById('audio-browse');
+const audioFileInfo = document.getElementById('audio-file-info');
+const audioActionError = document.getElementById('audio-action-error');
+const audioImportButton = document.getElementById('audio-import');
+const audioRemoveButton = document.getElementById('audio-remove');
+
+// Must match AudioReplacementService / GainMath limits in the C# backend.
+const AUDIO_GAIN_MIN_DB = -24;
+const AUDIO_GAIN_MAX_DB = 12;
+const AUDIO_GAIN_STEP_DB = 0.5;
+
 const replacementEditDialog = document.getElementById('replacement-edit-dialog');
 const editTargetInput = document.getElementById('edit-target-input');
 const editCurrentFile = document.getElementById('edit-current-file');
@@ -261,6 +292,7 @@ installation.onChange = renderInstall;
 uninstallation.onChange = renderUninstall;
 manager.onChange = renderManager;
 contentPatcher.onChange = renderContentPatcher;
+audioManager.onChange = renderAudioManager;
 launchGame.onChange = renderHome;
 settings.onChange = renderSettings;
 installations.onChange = renderSettings;
@@ -366,6 +398,13 @@ function renderSidebar() {
           label: t('nav.contentPatcher'),
           icon: NAV_ICONS.contentPatcher,
           screen: 'contentPatcher',
+          enabled: shell.canShowManager
+        },
+        {
+          id: 'audio',
+          label: t('nav.audio'),
+          icon: NAV_ICONS.contentPatcher,
+          screen: 'audio',
           enabled: shell.canShowManager
         },
         { id: 'settings', label: t('nav.settings'), icon: NAV_ICONS.settings, screen: 'settings', enabled: true }
@@ -527,6 +566,14 @@ shell.onEnterScreen = async (screen) => {
 
   if (screen === 'contentPatcher') {
     await contentPatcher.loadReplacements();
+    if (!shell.canShowManager) {
+      await shell.handleConfigurationLost();
+    }
+    return;
+  }
+
+  if (screen === 'audio') {
+    await audioManager.load();
     if (!shell.canShowManager) {
       await shell.handleConfigurationLost();
     }
@@ -729,6 +776,7 @@ function renderShellPhase() {
       home: 'app.subtitle.home',
       manager: 'app.subtitle.manager',
       contentPatcher: 'app.subtitle.contentPatcher',
+      audio: 'app.subtitle.audio',
       settings: 'app.subtitle.settings',
       setup: 'app.subtitle.setup'
     };
@@ -741,6 +789,7 @@ function renderShellPhase() {
   setupView.hidden = true;
   managerView.hidden = true;
   contentPatcherView.hidden = true;
+  audioView.hidden = true;
   settingsView.hidden = true;
   installView.hidden = true;
   uninstallView.hidden = true;
@@ -776,6 +825,11 @@ function renderShellPhase() {
 
   if (shell.screen === 'contentPatcher') {
     contentPatcherView.hidden = false;
+    return;
+  }
+
+  if (shell.screen === 'audio') {
+    audioView.hidden = false;
     return;
   }
 
@@ -1412,6 +1466,185 @@ function updatePresencePreview() {
     : t('settings.richPresenceCounter', { used: preview.stateLength, limit: preview.limit });
 }
 
+function renderAudioManager() {
+  if (!shell.isApplicationReady || shell.screen !== 'audio') {
+    return;
+  }
+
+  const state = audioManager.state;
+  audioLoading.hidden = audioManager.loadState !== 'loading';
+  audioError.hidden = audioManager.loadState !== 'error';
+  audioError.textContent = audioManager.error ?? '';
+  audioCueList.hidden = audioManager.loadState !== 'loaded';
+  audioEmpty.hidden = true;
+  audioRefreshButton.disabled =
+    !shell.isHostReady || audioManager.loadState === 'loading' || audioManager.busyCue !== null;
+
+  const moduleLabel = !state
+    ? '-'
+    : !state.moduleInstalled
+      ? t('audio.state.moduleMissing')
+      : !state.nativePresent
+        ? t('audio.state.nativeMissing')
+        : t('audio.state.moduleInstalled');
+  const configLabel = !state
+    ? '-'
+    : state.configurationState === 'valid'
+      ? t('audio.state.valid')
+      : state.configurationState === 'no_config'
+        ? t('audio.state.noConfig')
+        : state.configurationState === 'module_missing'
+          ? t('audio.state.moduleMissing')
+          : state.configurationState === 'native_missing'
+            ? t('audio.state.nativeMissing')
+            : t('audio.state.invalid');
+
+  audioInstallationEl.textContent = state?.gameFolderPath ?? t('audio.noInstallation');
+  audioModuleStateEl.textContent = moduleLabel;
+  audioConfigStateEl.textContent = configLabel;
+  audioConfiguredCountEl.textContent = String(state?.configuredCount ?? 0);
+  audioValidCountEl.textContent = String(state?.validCount ?? 0);
+  audioProblemCountEl.textContent = String(state?.problemCount ?? 0);
+  audioAssetsPathEl.textContent = state?.assetsDirectory ?? '-';
+  audioConfigPathEl.textContent = state?.configPath ?? '-';
+  audioConfigErrorEl.hidden = !state?.configError;
+  audioConfigErrorEl.textContent = state?.configError ?? '';
+
+  if (!state || audioManager.loadState !== 'loaded') {
+    audioCueList.innerHTML = '';
+    return;
+  }
+
+  const query = audioSearchInput.value.trim().toLowerCase();
+  const cues = state.cues.filter((cue) => !query || cue.cue.toLowerCase().includes(query));
+  audioCueList.innerHTML = '';
+  for (const cue of cues) {
+    audioCueList.appendChild(createAudioCueItem(cue));
+  }
+
+  const selected = state.cues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
+  audioSelectedCueEl.textContent = selected
+    ? `${selected.cue} · wave ${selected.wave}`
+    : t('audio.selectCue');
+  audioFileInput.value = audioManager.selectedFile ?? '';
+  audioFileInfo.hidden = !audioManager.fileInfo && !selected?.configured;
+  if (audioManager.fileInfo?.success) {
+    const info = audioManager.fileInfo;
+    audioFileInfo.textContent = t('audio.fileInfo', {
+      file: info.fileName,
+      duration: info.durationSeconds,
+      rate: info.sampleRate,
+      channels: info.channels
+    });
+  } else if (selected?.configured) {
+    audioFileInfo.textContent = selected.valid
+      ? t('audio.currentFile', {
+          file: selected.fileName,
+          duration: selected.durationSeconds,
+          rate: selected.sampleRate,
+          channels: selected.channels
+        })
+      : selected.error ?? t('audio.invalidAsset');
+  } else {
+    audioFileInfo.textContent = '';
+  }
+
+  audioActionError.hidden = !audioManager.actionError;
+  audioActionError.textContent = audioManager.actionError ?? '';
+  audioImportButton.disabled =
+    !shell.isHostReady ||
+    audioManager.busyCue !== null ||
+    !audioManager.fileInfo?.success ||
+    !audioManager.selectedCue;
+  audioRemoveButton.disabled =
+    !shell.isHostReady ||
+    audioManager.busyCue !== null ||
+    !selected?.configured;
+}
+
+function createAudioCueItem(cue) {
+  const item = document.createElement('li');
+  item.className = 'mod-item audio-cue-item';
+  item.dataset.cue = cue.cue;
+  if (cue.cue === audioManager.selectedCue) item.classList.add('audio-cue-selected');
+
+  const info = document.createElement('div');
+  info.className = 'mod-info';
+  const title = document.createElement('div');
+  title.className = 'mod-name';
+  title.textContent = `${cue.cue} · wave ${cue.wave}`;
+  const description = document.createElement('div');
+  description.className = 'mod-description';
+  if (!cue.configured) {
+    description.textContent = t('audio.notConfigured');
+  } else {
+    const status = !cue.enabled
+      ? t('audio.disabled')
+      : cue.valid
+        ? t('audio.valid')
+        : t('audio.invalidAsset');
+    const shared = cue.sharedBy?.length ? ` · ${t('audio.shared', { cues: cue.sharedBy.join(', ') })}` : '';
+    description.textContent = `${cue.fileName ?? cue.asset} · ${status}${shared}`;
+  }
+  info.append(title, description);
+
+  const actions = document.createElement('div');
+  actions.className = 'audio-cue-actions';
+  const select = document.createElement('button');
+  select.type = 'button';
+  select.className = 'secondary';
+  select.dataset.action = 'select';
+  select.textContent = t('audio.select');
+  actions.appendChild(select);
+  if (cue.configured) {
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'danger';
+    remove.dataset.action = 'remove';
+    remove.textContent = t('audio.remove');
+    remove.disabled = audioManager.busyCue !== null;
+    actions.appendChild(remove);
+    info.appendChild(createAudioGainRow(cue));
+  }
+  item.append(info, actions);
+  return item;
+}
+
+function createAudioGainRow(cue) {
+  const row = document.createElement('div');
+  row.className = 'audio-gain-row';
+  const label = document.createElement('span');
+  label.className = 'audio-gain-label';
+  label.textContent = t('audio.gainLabel');
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.className = 'audio-gain-slider';
+  slider.min = String(AUDIO_GAIN_MIN_DB);
+  slider.max = String(AUDIO_GAIN_MAX_DB);
+  slider.step = String(AUDIO_GAIN_STEP_DB);
+  slider.value = String(cue.gainDb ?? 0);
+  slider.dataset.action = 'gain';
+  slider.disabled = audioManager.busyCue !== null;
+  const value = document.createElement('span');
+  value.className = 'audio-gain-value';
+  value.textContent = formatGainDb(cue.gainDb ?? 0);
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'secondary audio-gain-reset';
+  reset.dataset.action = 'gain-reset';
+  reset.textContent = t('audio.gainReset');
+  reset.disabled = audioManager.busyCue !== null || Number(slider.value) === 0;
+  slider.addEventListener('input', () => {
+    value.textContent = formatGainDb(Number(slider.value));
+  });
+  row.append(label, slider, value, reset);
+  return row;
+}
+
+function formatGainDb(gainDb) {
+  const rounded = Math.round(gainDb * 10) / 10;
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} dB`;
+}
 function renderSettings() {
   if (!shell.isApplicationReady || shell.screen !== 'settings') {
     return;
@@ -2000,6 +2233,76 @@ editCancel.addEventListener('click', () => closeEditReplacement());
 editSave.addEventListener('click', () => saveEditReplacement());
 replacementEditDialog.addEventListener('close', () => {
   editingReplacementTarget = null;
+});
+
+audioRefreshButton.addEventListener('click', () => audioManager.load());
+audioSearchInput.addEventListener('input', () => renderAudioManager());
+audioCueList.addEventListener('click', async (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  const row = target.closest('.audio-cue-item');
+  if (!(row instanceof HTMLLIElement) || !row.dataset.cue) return;
+  const action = target.closest('button')?.dataset.action;
+  if (action === 'gain-reset') {
+    if (audioManager.busyCue !== null) return;
+    await saveAudioGain(row.dataset.cue, 0);
+    return;
+  }
+  if (action === 'remove') {
+    if (!window.confirm(t('audio.removeConfirm', { cue: row.dataset.cue }))) return;
+    const removed = await audioManager.remove(row.dataset.cue);
+    if (removed) {
+      showActionBanner('success', t('audio.removeSuccess'));
+    } else {
+      showActionBanner('error', audioManager.actionError || t('audio.removeFailed'));
+    }
+    return;
+  }
+  audioManager.selectCue(row.dataset.cue);
+});
+
+audioCueList.addEventListener('change', async (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.dataset.action !== 'gain') return;
+  const row = target.closest('.audio-cue-item');
+  if (!row?.dataset.cue) return;
+  await saveAudioGain(row.dataset.cue, Number(target.value));
+});
+
+async function saveAudioGain(cue, gainDb) {
+  const saved = await audioManager.setGain(cue, gainDb);
+  if (saved) {
+    showActionBanner('success', t('audio.gainSaved', { gain: formatGainDb(gainDb) }));
+  } else {
+    showActionBanner('error', audioManager.actionError || t('audio.gainFailed'));
+  }
+}
+
+audioBrowseButton.addEventListener('click', async () => {
+  const selected = await client.pickAudioFile();
+  if (selected) {
+    await audioManager.inspectFile(selected);
+  }
+});
+
+audioImportButton.addEventListener('click', async () => {
+  const imported = await audioManager.importSelected();
+  if (imported) {
+    showActionBanner('success', t('audio.importSuccess'));
+  } else {
+    showActionBanner('error', audioManager.actionError || t('audio.importFailed'));
+  }
+});
+
+audioRemoveButton.addEventListener('click', async () => {
+  const cue = audioManager.selectedCue;
+  if (!cue || !window.confirm(t('audio.removeConfirm', { cue }))) return;
+  const removed = await audioManager.remove(cue);
+  if (removed) {
+    showActionBanner('success', t('audio.removeSuccess'));
+  } else {
+    showActionBanner('error', audioManager.actionError || t('audio.removeFailed'));
+  }
 });
 
 installationsScanButton.addEventListener('click', async () => {
@@ -2596,3 +2899,4 @@ await shell.start();
 applyAppearanceFromShell();
 applyLocalizedText();
 await loadSettingsAppVersion();
+

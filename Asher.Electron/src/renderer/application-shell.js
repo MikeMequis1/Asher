@@ -5,7 +5,7 @@ import { logDiagnostic, refreshDiagnosticLogFooter } from './diagnostic-log.js';
 /** @typedef {import('./application-state.js').ApplicationState} ApplicationState */
 /** @typedef {import('./environment-preflight.js').PreflightResult} PreflightResult */
 /** @typedef {'booting' | 'connecting' | 'loading-app' | 'ready' | 'host-error' | 'preflight'} ShellPhase */
-/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'contentPatcher' | 'settings' | 'install' | 'uninstall'} AppScreen */
+/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'contentPatcher' | 'audio' | 'settings' | 'install' | 'uninstall'} AppScreen */
 
 /**
  * Central application shell — startup, host lifecycle, navigation, shared state.

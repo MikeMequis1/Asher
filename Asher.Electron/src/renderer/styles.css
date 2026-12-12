@@ -1343,3 +1343,56 @@ button.danger {
     justify-items: center;
   }
 }
+
+/* Audio Manager */
+.audio-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.audio-overview-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-primary, inherit);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.audio-cue-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.audio-cue-selected {
+  border-color: var(--accent, #7fd3ff);
+}
+.audio-gain-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.audio-gain-label {
+  font-size: 0.85rem;
+  color: var(--text-muted, inherit);
+}
+.audio-gain-slider {
+  flex: 1 1 160px;
+  min-width: 120px;
+  max-width: 260px;
+  accent-color: var(--accent, #7fd3ff);
+}
+.audio-gain-value {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.audio-gain-reset {
+  padding: 2px 10px;
+  font-size: 0.8rem;
+}
+.audio-selected-cue {
+  font-weight: 600;
+  margin: 0 0 10px;
+}

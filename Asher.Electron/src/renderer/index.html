@@ -340,6 +340,60 @@
             </div>
           </section>
 
+          <section id="audio-view" class="panel page-view" hidden>
+            <div class="page-header manager-header">
+              <div>
+                <h2 data-i18n="audio.title">Audio Manager</h2>
+                <p class="help-text" data-i18n="audio.help">Replace Dust music cues with your own PCM16 WAV files.</p>
+              </div>
+              <div class="manager-actions">
+                <button id="audio-refresh" class="secondary" disabled data-i18n="audio.refresh">Refresh</button>
+              </div>
+            </div>
+
+            <div class="settings-card audio-overview">
+              <div class="audio-overview-grid">
+                <div><span class="stat-label" data-i18n="audio.installation">Installation</span><span id="audio-installation" class="audio-overview-value">-</span></div>
+                <div><span class="stat-label" data-i18n="audio.moduleState">Module</span><span id="audio-module-state" class="audio-overview-value">-</span></div>
+                <div><span class="stat-label" data-i18n="audio.configState">Configuration</span><span id="audio-config-state" class="audio-overview-value">-</span></div>
+                <div><span class="stat-label" data-i18n="audio.configured">Configured</span><span id="audio-configured-count" class="audio-overview-value">0</span></div>
+                <div><span class="stat-label" data-i18n="audio.valid">Valid</span><span id="audio-valid-count" class="audio-overview-value">0</span></div>
+                <div><span class="stat-label" data-i18n="audio.problems">Problems</span><span id="audio-problem-count" class="audio-overview-value">0</span></div>
+              </div>
+              <p class="field-hint"><span data-i18n="audio.assetsPath">Assets:</span> <span id="audio-assets-path">-</span></p>
+              <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
+              <p id="audio-config-error" class="error" hidden></p>
+            </div>
+
+            <div class="settings-card">
+              <h3 class="settings-card-title" data-i18n="audio.cuesTitle">Music cues</h3>
+              <input id="audio-search" class="field-select" type="search" data-i18n-placeholder="audio.searchPlaceholder" placeholder="Search a cue..." />
+              <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
+              <div id="audio-error" class="error" hidden></div>
+              <div id="audio-empty" class="empty-state" hidden data-i18n="audio.empty">No replacements configured. Select a cue below to add one.</div>
+              <ul id="audio-cue-list" class="mod-list audio-cue-list" hidden></ul>
+            </div>
+
+            <div class="settings-card" id="audio-editor">
+              <h3 class="settings-card-title" data-i18n="audio.editorTitle">Selected cue</h3>
+              <p id="audio-selected-cue" class="audio-selected-cue">-</p>
+              <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">Replacement WAV</label>
+              <div class="path-row">
+                <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file..." />
+                <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse...</button>
+              </div>
+              <p id="audio-file-info" class="field-hint" hidden></p>
+              <p class="field-hint" data-i18n="audio.formatHelp">Only PCM16 WAV is accepted. OGG, MP3 and FLAC are not supported.</p>
+              <div id="audio-action-error" class="error" hidden></div>
+              <div class="action-row action-row-end">
+                <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import and associate</button>
+                <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove association</button>
+              </div>
+            </div>
+
+            <p class="help-text" data-i18n="audio.appliedOnLaunch">Changes are applied the next time the game starts.</p>
+          </section>
+
           <section id="settings-view" class="panel page-view" hidden>
             <div class="page-header">
               <h2 data-i18n="settings.title">Settings</h2>
