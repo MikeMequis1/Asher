@@ -85,6 +85,22 @@ jobs:
       - name: Audio module tests (net472 x86)
         run: dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Release --logger "console;verbosity=normal"
 
+      # The game-facing projects reference the XNA Framework assemblies installed in the GAC
+      # ($(WINDIR)\Microsoft.NET\assembly\GAC_32\...). GitHub's windows-2022 image does not ship
+      # them, which produced MSB3245/CS0234. Install the official redistributable and fail loudly
+      # if the GAC assembly is still missing, instead of masking the build.
+      - name: Install XNA Framework 4.0 Refresh
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'xnafx40_redist.msi'
+          Invoke-WebRequest -Uri 'https://download.microsoft.com/download/5/3/A/53A804C8-EC78-43CD-A0F0-2FB4D45603D3/xnafx40_redist.msi' -OutFile $msi
+          $process = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          Write-Host "msiexec exit code: $($process.ExitCode)"
+          $gac = Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_32\Microsoft.Xna.Framework.Game\v4.0_4.0.0.0__842cf8be1de50553\Microsoft.Xna.Framework.Game.dll'
+          if (-not (Test-Path $gac)) {
+            throw "XNA Framework 4.0 Refresh did not register Microsoft.Xna.Framework.Game in the GAC."
+          }
+
       - name: Solution builds (Debug and Release, x86)
         run: |
           dotnet build Asher.sln -c Debug -p:Platform=x86
