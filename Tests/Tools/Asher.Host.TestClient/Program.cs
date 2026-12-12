@@ -15,12 +15,43 @@ namespace Asher.Host.TestClient
             var hostPath = ResolveHostPath();
             Console.Error.WriteLine($"[test-client] launching: {hostPath}");
 
+            // Isolation: the host reads/writes settings only inside this throwaway directory.
+            var dataDirectory = Path.Combine(
+                Path.GetTempPath(),
+                "asher-testclient-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dataDirectory);
+            var realSettings = RealSettingsPaths(hostPath);
+            var realBefore = realSettings.ToDictionary(path => path, Snapshot);
+
+            try
+            {
+                return RunSession(hostPath, dataDirectory, realBefore);
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(dataDirectory))
+                        Directory.Delete(dataDirectory, recursive: true);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"[WARN] could not delete {dataDirectory}: {ex.Message}");
+                }
+            }
+        }
+
+        private static int RunSession(
+            string hostPath,
+            string dataDirectory,
+            IReadOnlyDictionary<string, string> realBefore)
+        {
             using var process = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = hostPath,
-                    Arguments = "--jsonl",
+                    Arguments = $"--jsonl --data-dir \"{dataDirectory}\"",
                     UseShellExecute = false,
                     RedirectStandardInput = true,
                     RedirectStandardOutput = true,
@@ -57,9 +88,11 @@ namespace Asher.Host.TestClient
             failures += TestGetMods(writer, reader);
             failures += TestGetAudioManagerState(writer, reader);
             failures += TestInvalidRequest(writer, reader);
-                failures += TestInstallProgress(writer, reader);
-                failures += TestCancellation(writer, reader);
-                failures += TestShutdown(writer, reader);
+            failures += TestInstallProgress(writer, reader);
+            failures += TestCancellation(writer, reader);
+            failures += TestOptInModules(writer, reader);
+            failures += TestIsolatedSettings(dataDirectory, realBefore);
+            failures += TestShutdown(writer, reader);
 
             if (!process.WaitForExit(10000))
             {
@@ -72,6 +105,73 @@ namespace Asher.Host.TestClient
                 : $"[test-client] completed with {failures} failure(s)");
 
             return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>
+        /// Settings files the host would use in production: the portable copy next to the host
+        /// executable and the per-user profile under %APPDATA%.
+        /// </summary>
+        private static string[] RealSettingsPaths(string hostPath)
+        {
+            var portable = Path.Combine(
+                Path.GetDirectoryName(hostPath) ?? string.Empty,
+                "settings.json");
+            var roaming = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "Asher",
+                "settings.json");
+            return new[] { portable, roaming };
+        }
+
+        private static string Snapshot(string path)
+        {
+            try
+            {
+                return File.Exists(path)
+                    ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)))
+                    : "<missing>";
+            }
+            catch (Exception ex)
+            {
+                return "<error:" + ex.GetType().Name + ">";
+            }
+        }
+
+        private static int TestIsolatedSettings(
+            string dataDirectory,
+            IReadOnlyDictionary<string, string> realBefore)
+        {
+            var failures = 0;
+            var isolated = Path.Combine(dataDirectory, "settings.json");
+            if (!File.Exists(isolated))
+            {
+                Console.Error.WriteLine("[FAIL] isolated settings were not written to --data-dir");
+                failures++;
+            }
+            else if (!File.ReadAllText(isolated).Contains("asher-jsonl-mark-"))
+            {
+                Console.Error.WriteLine("[FAIL] isolated settings did not record the probe installation");
+                failures++;
+            }
+            else
+            {
+                Console.Error.WriteLine("[OK] isolated settings persisted inside --data-dir");
+            }
+
+            foreach (var (path, before) in realBefore)
+            {
+                var after = Snapshot(path);
+                if (after != before)
+                {
+                    Console.Error.WriteLine($"[FAIL] real settings changed: {path}");
+                    failures++;
+                }
+            }
+
+            if (failures == 0)
+                Console.Error.WriteLine("[OK] real settings untouched (byte-identical)");
+
+            return failures;
         }
 
         private static int WaitForReady(StreamReader reader)
@@ -281,6 +381,233 @@ namespace Asher.Host.TestClient
             return 0;
         }
 
+        private static int TestOptInModules(StreamWriter writer, StreamReader reader)
+        {
+            var game = Path.Combine(Path.GetTempPath(), "asher-optin-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(game);
+            File.WriteAllText(Path.Combine(game, "DustAET.exe"), "stub");
+
+            try
+            {
+                WriteRequest(writer, "optin-install", "install", new
+                {
+                    path = game,
+                    version = "test",
+                    isValid = true,
+                    source = "test-client"
+                });
+                var installed = ReadResultElement(reader, "optin-install");
+                if (installed is not { } installResult
+                    || !installResult.TryGetProperty("success", out var installOk)
+                    || !installOk.GetBoolean())
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: Asher install did not succeed");
+                    return 1;
+                }
+                Console.Error.WriteLine("[OK] opt-in: Asher installed into a disposable folder");
+
+                // The UI marks the installation after a successful install; module resolution
+                // depends on an active installation with Asher installed.
+                WriteRequest(writer, "optin-mark", "markInstalled", new
+                {
+                    gameFolderPath = game,
+                    gameVersion = "test"
+                });
+                if (!ReadResponse(reader, "optin-mark").Success)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: markInstalled failed");
+                    return 1;
+                }
+
+                WriteRequest(writer, "optin-list", "listOptInModules");
+                var list = ReadResultElement(reader, "optin-list");
+                if (list is not { ValueKind: JsonValueKind.Array } modules)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: listOptInModules returned no array");
+                    return 1;
+                }
+
+                var contentPatcher = FindModule(modules, "content-patcher");
+                if (contentPatcher is null)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: content-patcher missing from the catalog");
+                    return 1;
+                }
+                if (contentPatcher.Value.GetProperty("availability").GetString() != "available")
+                {
+                    Console.Error.WriteLine("[WARN] opt-in: payload has no usable content-patcher; skipped");
+                    return 0;
+                }
+
+                var installCode = InstallModule(writer, reader, "optin-cp", "content-patcher");
+                if (installCode != "installed")
+                {
+                    Console.Error.WriteLine($"[FAIL] opt-in: content-patcher install code {installCode ?? "<null>"}");
+                    return 1;
+                }
+
+                if (!TryGetModState(writer, reader, "Asher.Patching.ContentPatcher.dll", out var enabledAfterInstall)
+                    || enabledAfterInstall)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: content-patcher should be installed and disabled");
+                    return 1;
+                }
+
+                WriteRequest(writer, "optin-enable", "setModEnabled", new
+                {
+                    fileName = "Asher.Patching.ContentPatcher.dll",
+                    enabled = true
+                });
+                if (!ReadResponse(reader, "optin-enable").Success
+                    || !TryGetModState(writer, reader, "Asher.Patching.ContentPatcher.dll", out var enabled)
+                    || !enabled)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: enabling content-patcher failed");
+                    return 1;
+                }
+
+                WriteRequest(writer, "optin-disable", "setModEnabled", new
+                {
+                    fileName = "Asher.Patching.ContentPatcher.dll",
+                    enabled = false
+                });
+                if (!ReadResponse(reader, "optin-disable").Success
+                    || !TryGetModState(writer, reader, "Asher.Patching.ContentPatcher.dll", out var disabled)
+                    || disabled)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: disabling content-patcher failed");
+                    return 1;
+                }
+
+                var secondCode = InstallModule(writer, reader, "optin-cp-again", "content-patcher");
+                if (secondCode != "already_installed")
+                {
+                    Console.Error.WriteLine($"[FAIL] opt-in: repeated install code {secondCode ?? "<null>"}");
+                    return 1;
+                }
+                Console.Error.WriteLine("[OK] opt-in: content-patcher install/enable/disable/idempotence");
+
+                var richPresence = FindModule(modules, "rich-presence");
+                if (richPresence is not null
+                    && richPresence.Value.GetProperty("availability").GetString() == "available")
+                {
+                    var presenceCode = InstallModule(writer, reader, "optin-rp", "rich-presence");
+                    if (presenceCode is not ("installed" or "already_installed"))
+                    {
+                        Console.Error.WriteLine($"[FAIL] opt-in: rich-presence install code {presenceCode ?? "<null>"}");
+                        return 1;
+                    }
+                    Console.Error.WriteLine("[OK] opt-in: rich-presence installed");
+                }
+                else
+                {
+                    Console.Error.WriteLine("[WARN] opt-in: rich-presence not available in this payload");
+                }
+
+                WriteRequest(writer, "optin-uninstall", "uninstall", new { gameFolderPath = game });
+                var uninstalled = ReadResultElement(reader, "optin-uninstall");
+                if (uninstalled is not { } uninstallResult
+                    || !uninstallResult.TryGetProperty("success", out var uninstallOk)
+                    || !uninstallOk.GetBoolean())
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: uninstall did not succeed");
+                    return 1;
+                }
+
+                if (Directory.GetFiles(
+                        Path.Combine(game, "Asher"),
+                        "Asher.Patching.*.dll",
+                        SearchOption.AllDirectories).Length > 0)
+                {
+                    Console.Error.WriteLine("[FAIL] opt-in: module DLLs survived the uninstall");
+                    return 1;
+                }
+
+                Console.Error.WriteLine("[OK] opt-in: uninstall removed the module files");
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[FAIL] opt-in: {ex.Message}");
+                return 1;
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(game))
+                        Directory.Delete(game, recursive: true);
+                }
+                catch
+                {
+                    // Best effort cleanup of the disposable game folder.
+                }
+            }
+        }
+
+        private static JsonElement? FindModule(JsonElement modules, string id)
+        {
+            foreach (var module in modules.EnumerateArray())
+            {
+                if (module.TryGetProperty("id", out var idElement)
+                    && idElement.GetString() == id)
+                {
+                    return module;
+                }
+            }
+
+            return null;
+        }
+
+        private static string? InstallModule(
+            StreamWriter writer,
+            StreamReader reader,
+            string requestId,
+            string moduleId)
+        {
+            WriteRequest(writer, requestId, "installModule", new { moduleId });
+            var result = ReadResultElement(reader, requestId);
+            if (result is not { } element)
+                return null;
+
+            var success = element.GetProperty("success").GetBoolean();
+            var code = element.TryGetProperty("code", out var codeElement) ? codeElement.GetString() : null;
+            if (!success)
+            {
+                var message = element.TryGetProperty("errorMessage", out var messageElement)
+                    ? messageElement.GetString()
+                    : null;
+                Console.Error.WriteLine($"[INFO] installModule {moduleId}: code={code} message={message}");
+            }
+
+            return code;
+        }
+
+        private static bool TryGetModState(
+            StreamWriter writer,
+            StreamReader reader,
+            string fileName,
+            out bool enabled)
+        {
+            enabled = false;
+            WriteRequest(writer, "optin-mods", "getMods");
+            var mods = ReadResultElement(reader, "optin-mods");
+            if (mods is not { ValueKind: JsonValueKind.Array } list)
+                return false;
+
+            foreach (var mod in list.EnumerateArray())
+            {
+                if (mod.TryGetProperty("fileName", out var name)
+                    && name.GetString() == fileName)
+                {
+                    enabled = mod.GetProperty("isEnabled").GetBoolean();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static int TestShutdown(StreamWriter writer, StreamReader reader)
         {
             WriteRequest(writer, "5", "shutdown");
@@ -352,6 +679,37 @@ namespace Asher.Host.TestClient
                 Console.Error.WriteLine($"[INFO] response {requestId} failed: {errorCode}");
 
             return (success, requestId, errorCode);
+        }
+
+        /// <summary>Reads the raw result payload of one response, skipping progress events.</summary>
+        private static JsonElement? ReadResultElement(StreamReader reader, string requestId)
+        {
+            while (true)
+            {
+                var line = reader.ReadLine();
+                if (line == null)
+                    throw new InvalidOperationException("Host stdout closed unexpectedly.");
+
+                using var doc = JsonDocument.Parse(line);
+                var root = doc.RootElement;
+                var type = root.GetProperty("type").GetString();
+                if (type == "progress")
+                    continue;
+                if (type != "response")
+                    throw new InvalidOperationException($"Unexpected message type: {type}");
+
+                var id = root.TryGetProperty("requestId", out var requestIdElement)
+                    ? requestIdElement.GetString()
+                    : null;
+                if (id != requestId)
+                    continue;
+                if (!root.GetProperty("success").GetBoolean())
+                    return null;
+
+                return root.TryGetProperty("result", out var result) && result.ValueKind != JsonValueKind.Null
+                    ? result.Clone()
+                    : null;
+            }
         }
 
         private static string ResolveHostPath()
