@@ -77,7 +77,7 @@ public sealed class RichPresenceComposerTests
             now);
 
         Assert.NotNull(activity);
-        Assert.Equal("Exploring Dust", activity!.Details);
+        Assert.Equal("Exploring", activity!.Details);
         Assert.Equal("Abadis Forest • Level 24", activity.State);
         Assert.Equal(now.AddSeconds(-30), activity.StartTimestamp);
     }
@@ -110,7 +110,7 @@ public sealed class RichPresenceComposerTests
             PresenceOptions.Minimal);
 
         Assert.NotNull(activity);
-        Assert.Equal("Exploring Dust", activity!.Details);
+        Assert.Equal("Exploring", activity!.Details);
         Assert.Equal(string.Empty, activity.State);
     }
 
@@ -225,18 +225,18 @@ public sealed class RichPresenceComposerTests
         var composer = new PresenceComposer();
         var game = Snapshot(SessionGameMode.Game, region: "The Glade", level: 24);
 
-        Assert.Equal("Explorando Dust", composer.Compose(game, "pt-BR", now)!.Details);
+        Assert.Equal("Explorando", composer.Compose(game, "pt-BR", now)!.Details);
         Assert.Equal("The Glade • Nível 24", composer.Compose(game, "pt-BR", now)!.State);
-        Assert.Equal("Explorando Dust", composer.Compose(game, "es-ES", now)!.Details);
+        Assert.Equal("Explorando", composer.Compose(game, "es-ES", now)!.Details);
         Assert.Equal("The Glade • Nivel 24", composer.Compose(game, "es-ES", now)!.State);
     }
 
     [Fact]
     public void Key_ignores_timestamp_and_changes_with_content()
     {
-        var first = new PresenceActivity("Exploring Dust", "The Glade", DateTimeOffset.UnixEpoch);
-        var later = new PresenceActivity("Exploring Dust", "The Glade", DateTimeOffset.UnixEpoch.AddSeconds(5));
-        var other = new PresenceActivity("Exploring Dust", "Aurora Village", DateTimeOffset.UnixEpoch);
+        var first = new PresenceActivity("Exploring", "The Glade", DateTimeOffset.UnixEpoch);
+        var later = new PresenceActivity("Exploring", "The Glade", DateTimeOffset.UnixEpoch.AddSeconds(5));
+        var other = new PresenceActivity("Exploring", "Aurora Village", DateTimeOffset.UnixEpoch);
 
         Assert.Equal(first.Key, later.Key);
         Assert.NotEqual(first.Key, other.Key);
@@ -537,13 +537,13 @@ public sealed class PresenceServiceTests
         var clock = new Clock();
         var service = Create(transport, clock, () => Game());
         Assert.True(service.Poll());
-        Assert.Equal("Exploring Dust", transport.LastActivity!.Details);
+        Assert.Equal("Exploring", transport.LastActivity!.Details);
         Assert.Equal("The Glade • Level 24", transport.LastActivity!.State);
 
         service.UpdateConfig(true, "pt-BR", PresenceOptions.Minimal);
         clock.Now = clock.Now.AddSeconds(2);
         Assert.True(service.Poll());
-        Assert.Equal("Explorando Dust", transport.LastActivity!.Details);
+        Assert.Equal("Explorando", transport.LastActivity!.Details);
         Assert.Equal(string.Empty, transport.LastActivity!.State);
     }
 

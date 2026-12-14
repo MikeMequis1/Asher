@@ -16,7 +16,7 @@ public sealed class DiscordIpcTransportTests
         using var server = CreateServer(prefix);
         var serverTask = RunServer(
             server,
-            _ => """{"cmd":"SET_ACTIVITY","evt":null,"data":{"details":"Exploring Dust"},"nonce":"1"}""");
+            _ => """{"cmd":"SET_ACTIVITY","evt":null,"data":{"details":"Exploring"},"nonce":"1"}""");
 
         var transport = new DiscordIpcTransport(
             applicationId: "123",
@@ -24,7 +24,7 @@ public sealed class DiscordIpcTransportTests
             pipeNamePrefix: prefix);
 
         Assert.True(transport.Connect());
-        var result = transport.Send(new PresenceActivity("Exploring Dust", "The Glade", null));
+        var result = transport.Send(new PresenceActivity("Exploring", "The Glade", null));
 
         Assert.True(result.Success);
         Assert.Equal(PresenceSendStatus.Sent, result.Status);
@@ -50,7 +50,7 @@ public sealed class DiscordIpcTransportTests
             pipeNamePrefix: prefix);
 
         Assert.True(transport.Connect());
-        var result = transport.Send(new PresenceActivity("Exploring Dust", "The Glade", null));
+        var result = transport.Send(new PresenceActivity("Exploring", "The Glade", null));
 
         Assert.False(result.Success);
         Assert.Equal(PresenceSendStatus.Rejected, result.Status);
@@ -76,7 +76,7 @@ public sealed class DiscordIpcTransportTests
             pipeNamePrefix: prefix);
 
         Assert.True(transport.Connect());
-        var result = transport.Send(new PresenceActivity("Exploring Dust", "The Glade", null));
+        var result = transport.Send(new PresenceActivity("Exploring", "The Glade", null));
 
         Assert.False(result.Success);
         Assert.Equal(PresenceSendStatus.TransportFailure, result.Status);

@@ -11,7 +11,7 @@ import {
 } from '../src/renderer/rich-presence-preview.js';
 
 const translations = {
-  'presence.mode.game': 'Exploring Dust',
+  'presence.mode.game': 'Exploring',
   'presence.mode.mainMenu': 'In the main menu',
   'presence.mode.menu': 'In a menu',
   'presence.mode.inventory': 'Managing inventory',
@@ -25,7 +25,7 @@ const translations = {
 
 const ptTranslations = {
   ...translations,
-  'presence.mode.game': 'Explorando Dust',
+  'presence.mode.game': 'Explorando',
   'presence.level': 'Nível {level}',
   'presence.gold': '{value} ouro',
   'presence.quests': '{count} missões'
@@ -91,7 +91,7 @@ test('standard preview shows region, level and timer', () => {
     language: 'en-US'
   });
 
-  assert.equal(preview.details, 'Exploring Dust');
+  assert.equal(preview.details, 'Exploring');
   assert.equal(preview.state, 'Abadis Forest • Level 24');
   assert.equal(preview.timer, '12:34');
   assert.equal(preview.overLimit, false);
@@ -105,7 +105,7 @@ test('detailed preview localizes progress and gold', () => {
     language: 'pt-BR'
   });
 
-  assert.equal(preview.details, 'Explorando Dust');
+  assert.equal(preview.details, 'Explorando');
   assert.equal(preview.state, 'Abadis Forest • Nível 24 • 62,5% • 2.318 ouro');
 });
 

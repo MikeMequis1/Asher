@@ -29,7 +29,7 @@ PresenceModuleRunner         (thread, 5s config reload, last known-good config)
 - Public Dust application id: `496580906916511764`.
 - IPC: `discord-ipc-0..9`, handshake `{"v":1,"client_id":"496580906916511764"}`, then
   `SET_ACTIVITY` with `{"pid": <game pid>, "activity": {...}}`.
-- The first Discord line is always the current activity (`Exploring Dust`, `In a menu`, ...).
+- The first Discord line is always the current activity (`Exploring`, `In a menu`, ...).
   The second line is the user-configured data.
 - `PresenceSendResult` distinguishes a published activity, a Discord rejection, a transport
   failure and a disconnected transport. A rejection is not counted as sent.

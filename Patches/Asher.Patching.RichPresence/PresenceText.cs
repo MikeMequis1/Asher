@@ -17,7 +17,7 @@ namespace Asher.Patching.RichPresence
 
         public string Starting => Get("Starting Dust", "Iniciando Dust", "Iniciando Dust");
         public string MainMenu => Get("In the main menu", "No menu principal", "En el menú principal");
-        public string Playing => Get("Exploring Dust", "Explorando Dust", "Explorando Dust");
+        public string Playing => Get("Exploring", "Explorando", "Explorando");
         public string Menu => Get("In a menu", "Em um menu", "En un menú");
         public string WorldMap => Get("Viewing the world map", "Consultando o mapa-múndi", "Consultando el mapa del mundo");
         public string Inventory => Get("Managing inventory", "Gerenciando inventário", "Gestionando el inventario");
