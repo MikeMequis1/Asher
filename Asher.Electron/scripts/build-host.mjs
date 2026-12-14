@@ -23,6 +23,7 @@ const steps = [
   { project: 'Patches/Asher.Patching.MuteVoiceActing/Asher.Patching.MuteVoiceActing.csproj', required: false },
   { project: 'Patches/Asher.Patching.OverheatDisabler/Asher.Patching.OverheatDisabler.csproj', required: false },
   { project: 'Patches/Asher.Patching.ContentPatcher/Asher.Patching.ContentPatcher.csproj', required: false },
+  { project: 'Patches/Asher.Patching.RichPresence/Asher.Patching.RichPresence.csproj', required: false },
   { project: 'Patches/Asher.Patching.SessionState/Asher.Patching.SessionState.csproj', required: false },
   { project: 'Patches/Asher.Patching.PrevStateFix/Asher.Patching.PrevStateFix.csproj', required: false },
   { project: 'Patches/Asher.Patching.SwitchLang/Asher.Patching.SwitchLang.csproj', required: false },

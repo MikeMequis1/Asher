@@ -33,6 +33,8 @@ namespace Asher.Services.Platform
             "Asher.Patching.MuteVoiceActing.dll",
             "Asher.Patching.OverheatDisabler.dll",
             "Asher.Patching.PrevStateFix.dll",
+            "Asher.Patching.ContentPatcher.dll",
+            "Asher.Patching.RichPresence.dll",
             "Asher.Patching.SwitchLang.dll",
             "Asher.Patching.FullscreenSwitch.dll",
             "Asher.Patching.SessionState.dll",

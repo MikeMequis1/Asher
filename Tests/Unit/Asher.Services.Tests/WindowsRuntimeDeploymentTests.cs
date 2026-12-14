@@ -74,10 +74,6 @@ public sealed class WindowsRuntimeDeploymentTests
         Assert.Contains("Asher.Runtime.Staging.dll", error.Message);
     }
 
-    /// <summary>
-    /// Rich Presence is an opt-in feature: it is neither a launcher dependency nor a default mod, so
-    /// a payload without it is still valid and the manager must not stage it by default.
-    /// </summary>
     [Fact]
     public void IsRuntimeInstalled_AcceptsLegacyCoreFilesAndRequiresAllOfThem()
     {
@@ -116,21 +112,18 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void RichPresence_IsNeitherARequiredRuntimeFileNorADefaultMod()
+    public void FeatureModules_DeployAsDefaultMods()
     {
         var deployment = new WindowsRuntimeDeployment();
 
+        Assert.Contains("Asher.Patching.ContentPatcher.dll", deployment.DefaultModFiles);
+        Assert.Contains("Asher.Patching.RichPresence.dll", deployment.DefaultModFiles);
+        Assert.Contains("Asher.Patching.Audio.dll", deployment.DefaultModFiles);
         Assert.DoesNotContain("Asher.Patching.RichPresence.dll", deployment.RequiredRuntimeFiles);
-        Assert.DoesNotContain("Asher.Patching.RichPresence.dll", deployment.DefaultModFiles);
-        Assert.DoesNotContain("Asher.Patching.RichPresence.dll", deployment.DefaultDisabledModFiles);
     }
 
-    /// <summary>
-    /// Default mods must deploy exactly as listed even when the optional Rich Presence folder entry
-    /// is absent from the payload; the count proves nothing else is picked up implicitly.
-    /// </summary>
     [Fact]
-    public void DeployDefaultMods_SucceedsWithoutOptionalRichPresenceInPayload()
+    public void DeployDefaultMods_CopiesEveryListedMod()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -147,8 +140,8 @@ public sealed class WindowsRuntimeDeploymentTests
         Assert.Equal(
             deployment.DefaultModFiles.Count + deployment.DefaultDisabledModFiles.Count,
             copied);
-        Assert.False(
-            File.Exists(Path.Combine(AsherPaths.GetModsFolderPath(game), "Asher.Patching.RichPresence.dll")));
+        Assert.True(File.Exists(Path.Combine(
+            AsherPaths.GetModsFolderPath(game), "Asher.Patching.RichPresence.dll")));
     }
 
     [Fact]

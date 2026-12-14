@@ -144,18 +144,15 @@ adapter, because the XNA private-field behavior is not shared.
   replace a texture does not imply a song or shader works.
 - **Per-manager cache and ownership.** Replacements are disposable and are released on `Unload`;
   sharing state across managers would break disposal order.
-- **Opt-in module.** The module is not part of the default installed set (see the deployment note
-  below), so a fresh installation reports "module not installed" until the DLL is present.
+- **Default module (retired opt-in model).** The module now deploys with the default mods and is
+  toggled as a normal Configurable patch in the Patch Manager list.
 - **No hot reload.** The manifest is read when the game starts.
 
 ### Deployment note (current, verified)
 
-The DLL is staged into the manager payload by `Asher.Host/InstallPayload.targets` (which copies each
-`Asher.Patching.*` DLL that exists under `Patches/.../bin`), but it is **not** in
-`DefaultModFiles`. The Patch Manager now installs it explicitly from the payload into
-`Mods/disabled` (see [Opt-in modules](Patch-Manager-Opt-In-Modules.md)); the user still enables it
-manually. This keeps the default set unchanged: a fresh installation does not deploy Content
-Patcher, and the in-app hints that point to the Patch Manager are accurate as of this implementation.
+The DLL is staged into the manager payload by `Asher.Host/InstallPayload.targets` and listed in
+`WindowsRuntimeDeployment.DefaultModFiles`, so installations deploy it as a normal mod. The earlier
+opt-in install/remove model and its in-app prompts were retired.
 
 ### Known limitations
 
@@ -173,5 +170,5 @@ Patcher, and the in-app hints that point to the Patch Manager are accurate as of
 | No game assets (banks, WAVs, textures, assemblies) in the repository or payload | Copyright and licensing; only interoperability metadata is embedded |
 | Investigate, then ship the smallest runtime | Bank readers and the ADPCM decoder were useful to learn the format, but the product only needs cue mapping + user WAVs |
 | Fail open, never duplicate audio | A broken module must not silence the game; the original path stays authoritative |
-| Opt-in feature modules | Content Patcher and Rich Presence have compatibility/risk profiles that do not belong in a default install |
+| Default feature modules | Earlier opt-in install/remove flow was retired; feature modules now deploy as default Configurable patches |
 | Separate Configured / Installed / Enabled / Available | Prevents the UI from claiming a feature runs when only its configuration exists |

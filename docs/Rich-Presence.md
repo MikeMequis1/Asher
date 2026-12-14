@@ -6,10 +6,10 @@ unproven; see the approval note below.
 
 ## Installation
 
-The module ships in the manager payload as an **opt-in** module: a standard installation does not
-deploy it. Open **Patch Manager → Available modules** and choose **Install module**; the DLL is
-copied to `Asher/Mods/disabled/` and must then be enabled with the module toggle. Existing files are
-never overwritten. See [Opt-in modules](Patch-Manager-Opt-In-Modules.md) for the full lifecycle.
+The module deploys as a regular default mod with the Windows runtime payload. It appears in the
+**Patch Manager** list under the **Configurable** tag (at the top of the list) and can be enabled or
+disabled with the normal toggle. Its settings live in **Patch Configuration -> Rich Presence** only
+while the module is enabled. Session State is hidden and follows Rich Presence automatically.
 
 ## Architecture
 

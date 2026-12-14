@@ -122,10 +122,9 @@ the module/hooks active for the rest of the session.
 
 ### Installation
 
-The module is **opt-in** and is not part of a standard installation. Install it from the Patch
-Manager's *Available modules* list; the DLL is copied to `Asher/Mods/disabled/` and then enabled with
-the module toggle. The manager never overwrites an existing DLL. Full lifecycle:
-[Opt-in modules](../Patch-Manager-Opt-In-Modules.md).
+The module deploys as a regular default mod and appears in the **Patch Manager** list under the
+**Configurable** tag (at the top of the list). Enable or disable it with the normal toggle; its
+settings live in **Patch Configuration → Content** only while the module is enabled.
 
 ### Manager editing
 

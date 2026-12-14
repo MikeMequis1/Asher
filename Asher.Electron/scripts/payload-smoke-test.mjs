@@ -20,6 +20,7 @@ const REQUIRED_MOD_FILES = [
   'Asher.Patching.MuteVoiceActing.dll',
   'Asher.Patching.OverheatDisabler.dll',
   'Asher.Patching.ContentPatcher.dll',
+  'Asher.Patching.RichPresence.dll',
   'Asher.Patching.PrevStateFix.dll',
   'Asher.Patching.SwitchLang.dll',
   'Asher.Patching.FullscreenSwitch.dll',
@@ -32,15 +33,11 @@ const REQUIRED_MOD_FILES = [
 // Optional mods may be absent from a valid payload. Each entry carries the reason it is optional.
 const OPTIONAL_MOD_FILES = [
   // Needs the XNA 4.0 GAC assemblies at build time.
-  'Asher.Patching.GraphicsDeprofiler.dll',
-  // Not built by build-host.mjs and not a default mod: Rich Presence is a feature the user opts
-  // into from the manager, so a payload without it is still complete.
-  'Asher.Patching.RichPresence.dll'
+  'Asher.Patching.GraphicsDeprofiler.dll'
 ];
 
 const OPTIONAL_MOD_REASONS = new Map([
-  ['Asher.Patching.GraphicsDeprofiler.dll', 'needs XNA 4.0 GAC'],
-  ['Asher.Patching.RichPresence.dll', 'opt-in feature, not built by build-host']
+  ['Asher.Patching.GraphicsDeprofiler.dll', 'needs XNA 4.0 GAC']
 ]);
 
 /** Runtime files copied into <game>/Asher/. Mirrors WindowsRuntimeDeployment.RequiredRuntimeFiles. */

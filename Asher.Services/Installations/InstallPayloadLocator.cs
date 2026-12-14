@@ -6,8 +6,8 @@ using Asher.Services.Interfaces;
 namespace Asher.Services.Installations
 {
     /// <summary>
-    /// Resolves the install payload once, so the installer and the opt-in module installer read from
-    /// the same places instead of keeping two candidate lists in sync.
+    /// Resolves the install payload once, so installers read from the same places instead of
+    /// keeping two candidate lists in sync.
     /// </summary>
     public static class InstallPayloadLocator
     {

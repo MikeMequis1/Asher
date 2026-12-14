@@ -73,8 +73,6 @@ namespace Asher.Host.Jsonl
         private static bool IsConcurrentMethod(string? method) =>
             method is JsonlProtocol.Methods.GetMods
                 or JsonlProtocol.Methods.SetModEnabled
-                or JsonlProtocol.Methods.ListOptInModules
-                or JsonlProtocol.Methods.InstallModule
                 or JsonlProtocol.Methods.GetContentReplacements
                 or JsonlProtocol.Methods.GetAudioManagerState
                 or JsonlProtocol.Methods.ImportAudioReplacement
@@ -469,7 +467,13 @@ namespace Asher.Host.Jsonl
                         stagingRoot = rootElement.GetString();
                     }
 
-                    var profile = _application.CreateStaging(createId.GetString()!, stagingRoot);
+                    string? displayName = null;
+                    if (request.Params.TryGetProperty("name", out var nameElement))
+                    {
+                        displayName = nameElement.GetString();
+                    }
+
+                    var profile = _application.CreateStaging(createId.GetString()!, stagingRoot, displayName);
                     await WriteResponseAsync(request.RequestId, true, profile, null);
                     return;
                 }
@@ -595,34 +599,6 @@ namespace Asher.Host.Jsonl
                         var result = await _application.SetModEnabledAsync(fileName, enabledElement.GetBoolean(), ct);
                         return result;
                     });
-                    return;
-                }
-
-                case JsonlProtocol.Methods.ListOptInModules:
-                    await RunCancellableAsync(request.RequestId, async ct =>
-                    {
-                        var modules = await _application.GetOptInModulesAsync(ct);
-                        return (object)modules;
-                    });
-                    return;
-
-                case JsonlProtocol.Methods.InstallModule:
-                {
-                    if (!request.Params.TryGetProperty("moduleId", out var moduleIdElement))
-                    {
-                        await WriteInvalidParamsAsync(request.RequestId, "installModule requires params.moduleId.");
-                        return;
-                    }
-
-                    var moduleId = moduleIdElement.GetString();
-                    if (string.IsNullOrWhiteSpace(moduleId))
-                    {
-                        await WriteInvalidParamsAsync(request.RequestId, "params.moduleId must be a non-empty string.");
-                        return;
-                    }
-
-                    await RunCancellableAsync(request.RequestId, async ct =>
-                        (object)await _application.InstallModuleAsync(moduleId, ct));
                     return;
                 }
 
