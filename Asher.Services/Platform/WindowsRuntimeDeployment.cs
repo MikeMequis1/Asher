@@ -18,6 +18,13 @@ namespace Asher.Services.Platform
 
         public override IReadOnlyList<string> ManagedRuntimeFiles => RequiredRuntimeFiles;
 
+        protected override IReadOnlyList<string> InstallationDetectionFiles { get; } = new[]
+        {
+            "Asher.Runtime.dll",
+            "Asher.SDK.dll",
+            "0Harmony.dll"
+        };
+
         public override IReadOnlyList<string> DefaultModFiles { get; } = new[]
         {
             "Asher.Patching.DebugEnabler.dll",

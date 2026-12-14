@@ -79,15 +79,16 @@ public sealed class WindowsRuntimeDeploymentTests
     /// a payload without it is still valid and the manager must not stage it by default.
     /// </summary>
     [Fact]
-    public void IsRuntimeInstalled_RequiresEveryRequiredRuntimeFile()
+    public void IsRuntimeInstalled_AcceptsLegacyCoreFilesAndRequiresAllOfThem()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
         var deployment = new WindowsRuntimeDeployment();
         var asherFolder = AsherPaths.GetRuntimeFolderPath(game);
 
-        foreach (var fileName in deployment.RequiredRuntimeFiles)
-            temp.WriteFile(Path.Combine("game", "Asher", fileName), string.Empty);
+        temp.WriteFile(Path.Combine("game", "Asher", "Asher.Runtime.dll"), string.Empty);
+        temp.WriteFile(Path.Combine("game", "Asher", "Asher.SDK.dll"), string.Empty);
+        temp.WriteFile(Path.Combine("game", "Asher", "0Harmony.dll"), string.Empty);
         Assert.True(deployment.IsRuntimeInstalled(game));
 
         File.Delete(Path.Combine(asherFolder, "0Harmony.dll"));

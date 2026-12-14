@@ -49,13 +49,20 @@ namespace Asher.Services.Platform
                 File.Exists(Path.Combine(asherFolder, fileName)));
         }
 
+        /// <summary>
+        /// Files that prove a usable installation. Windows keeps the pre-staging/notices core set
+        /// so installations created by older Asher versions remain usable, while still requiring
+        /// every core managed file (not the old "any file" check).
+        /// </summary>
+        protected virtual IReadOnlyList<string> InstallationDetectionFiles => RequiredRuntimeFiles;
+
         public virtual bool IsRuntimeInstalled(string gameFolderPath)
         {
             var asherFolder = AsherPaths.GetRuntimeFolderPath(gameFolderPath);
             if (!Directory.Exists(asherFolder))
                 return false;
 
-            return RequiredRuntimeFiles.All(fileName =>
+            return InstallationDetectionFiles.All(fileName =>
                 File.Exists(Path.Combine(asherFolder, fileName)));
         }
 
