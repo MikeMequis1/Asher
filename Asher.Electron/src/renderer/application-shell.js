@@ -240,7 +240,10 @@ export class ApplicationShell {
 
   async #loadApplicationState(options = {}) {
     const reenterScreen = options.reenterScreen === true;
-    this.#setPhase('loading-app');
+    const background = options.background === true;
+    if (!background) {
+      this.#setPhase('loading-app');
+    }
     this.#errorMessage = null;
 
     logDiagnostic('info', 'shell', 'loadApplicationState start', {
@@ -270,7 +273,11 @@ export class ApplicationShell {
         this.#screen = state.recommendedScreen;
       }
 
-      this.#setPhase('ready');
+      if (background) {
+        this.#notify();
+      } else {
+        this.#setPhase('ready');
+      }
 
       if (reenterScreen) {
         await this.#enterScreen(this.#screen);
@@ -294,7 +301,9 @@ export class ApplicationShell {
       return;
     }
 
-    await this.#loadApplicationState({ reenterScreen: false });
+    // Refresh shared state without flipping the shell to loading-app; that would hide the active
+    // page, reset its scroll position and look like a reload after every settings change.
+    await this.#loadApplicationState({ reenterScreen: false, background: true });
   }
 
   /**
