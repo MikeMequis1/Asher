@@ -1603,11 +1603,6 @@ export function t(key, params = {}) {
   return text;
 }
 
-/** @returns {SupportedLanguage} */
-export function getLanguage() {
-  return currentLanguage;
-}
-
 /**
  * @param {string} language
  */

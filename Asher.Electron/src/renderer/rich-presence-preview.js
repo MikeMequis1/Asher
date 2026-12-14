@@ -24,7 +24,7 @@ export const PRESENCE_DEFAULT_SETTINGS = {
 
 export const PRESENCE_MODES = ['game', 'mainMenu', 'menu', 'inventory', 'dialogue', 'worldMap'];
 
-export const PRESENCE_SAMPLE = {
+const PRESENCE_SAMPLE = {
   region: 'Abadis Forest',
   level: 24,
   completion: 62.5,

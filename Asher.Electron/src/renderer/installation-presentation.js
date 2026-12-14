@@ -9,7 +9,7 @@
  * @param {string | undefined} distribution
  * @param {(key: string) => string} t
  */
-export function distributionLabel(distribution, t) {
+function distributionLabel(distribution, t) {
   switch (String(distribution ?? '').toLowerCase()) {
     case 'steam':
       return t('settings.distribution.steam');

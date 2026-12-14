@@ -1,8 +1,5 @@
 /** @typedef {'Light' | 'Dark'} AppTheme */
 
-/** @type {AppTheme} */
-let currentTheme = 'Light';
-
 /**
  * @param {string | null | undefined} theme
  * @returns {AppTheme}
@@ -15,15 +12,7 @@ export function normalizeTheme(theme) {
  * @param {AppTheme} theme
  */
 export function applyTheme(theme) {
-  currentTheme = theme;
   document.documentElement.dataset.theme = theme.toLowerCase();
-}
-
-/**
- * @returns {AppTheme}
- */
-export function getTheme() {
-  return currentTheme;
 }
 
 /**

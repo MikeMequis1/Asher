@@ -77,13 +77,3 @@ function removeToast(toast) {
     { once: true }
   );
 }
-
-export function hideActionBanner() {
-  if (!hostEl) {
-    return;
-  }
-
-  hostEl.querySelectorAll('.action-banner').forEach((toast) => {
-    removeToast(/** @type {HTMLElement} */ (toast));
-  });
-}
