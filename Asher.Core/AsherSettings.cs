@@ -22,6 +22,9 @@ namespace Asher.Core
 
         /// <summary>Persistent staging profiles derived from GOG installations.</summary>
         public List<StagingProfile> StagingProfiles { get; set; } = new();
+
+        /// <summary>Default folder for new staging copies (empty = Asher app data Staging).</summary>
+        public string StagingRootPath { get; set; } = string.Empty;
         public string ActiveInstallationId { get; set; } = string.Empty;
         public bool IsInstalled { get; set; }
         public DateTime? InstallationDate { get; set; }

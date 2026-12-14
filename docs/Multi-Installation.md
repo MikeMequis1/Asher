@@ -120,6 +120,19 @@ mid-way.
 - the UI lists every registered installation, including ones without Asher, and identifies the
   active one independently of its Asher state.
 
+## Staging profiles
+
+Staging copies are derived from GOG installations and stored separately from the installation
+catalog. Each profile has its own id, user-facing name, working copy and saves. Several profiles can
+exist for the same installation; the newest creation becomes the active profile, and removing the
+active profile promotes the newest remaining one.
+
+`AsherSettings.StagingRootPath` is the default folder for new profiles (empty = app-data
+`Staging`). A profile remembers the absolute root it was created in, so changing the default never
+moves existing copies. Create/rebuild/remove run through the same staging service and continue to
+require explicit confirmation and save preservation. The UI lists every profile per installation
+and shows a spinner while a staging operation is running.
+
 ## Configuration scope
 
 | Setting | Scope | Persistence | Consumer |
@@ -127,6 +140,7 @@ mid-way.
 | `Language`, `Theme`, `FirstRun`, update/auto-launch flags | Global user preference | `settings.json` | Electron; Host settings |
 | `GameLanguage`, `GameLanguageEnabled`, `FullscreenShortcut*` | Global user preference, mirrored per active installation | `settings.json` → `<game>/Asher/Mods/config/gameplay.json` | Language Switcher / Fullscreen Switch mods |
 | `Installations`, `ActiveInstallationId` | Catalog | `settings.json` | Catalog service, launch, services |
+| `StagingRootPath`, `StagingProfiles` | Global default + derived copies | `settings.json` | Staging service |
 | `GameFolderPath`, `IsInstalled`, `InstallationDate`, `GameVersion` | Legacy mirror of the active installation | `settings.json` | Compatibility only; `saveSettings.gameFolderPath` never selects |
 | `content.json` + `assets/` | Per installation | `<game>/Asher/patches/` | ContentPatcher runtime |
 | ContentPatcher entries | Per installation | `content.json` `Changes[]`; edit via `updateContentReplacement` | ContentPatcher runtime |

@@ -35,6 +35,7 @@ namespace Asher.Services.Application
             GameLanguageEnabled = settings.GameLanguageEnabled,
             FullscreenShortcut = settings.FullscreenShortcut,
             FullscreenShortcutEnabled = settings.FullscreenShortcutEnabled,
+            StagingRootPath = settings.StagingRootPath,
             RichPresenceEnabled = settings.RichPresenceEnabled,
             RichPresencePreset = settings.RichPresencePreset,
             RichPresenceShowRegion = settings.RichPresenceShowRegion,
@@ -61,6 +62,7 @@ namespace Asher.Services.Application
             GameLanguageEnabled = dto.GameLanguageEnabled,
             FullscreenShortcut = dto.FullscreenShortcut,
             FullscreenShortcutEnabled = dto.FullscreenShortcutEnabled,
+            StagingRootPath = dto.StagingRootPath,
             RichPresenceEnabled = dto.RichPresenceEnabled,
             RichPresencePreset = dto.RichPresencePreset,
             RichPresenceShowRegion = dto.RichPresenceShowRegion,
@@ -74,6 +76,7 @@ namespace Asher.Services.Application
         public static StagingProfileDto ToDto(StagingProfile profile) => new()
         {
             Id = profile.Id,
+            DisplayName = profile.DisplayName,
             SourceInstallationId = profile.SourceInstallationId,
             SourcePath = profile.SourcePath,
             SourceDistribution = profile.SourceDistribution,
@@ -159,22 +162,6 @@ namespace Asher.Services.Application
             Name = mod.Name,
             Description = mod.Description,
             IsEnabled = mod.IsEnabled
-        };
-
-        public static OptInModuleDto ToDto(OptInModuleStatus module) => new()
-        {
-            Id = module.Id,
-            FileName = module.FileName,
-            Availability = module.Availability,
-            Installed = module.Installed,
-            Enabled = module.Enabled
-        };
-
-        public static ModuleInstallResultDto ToDto(ModuleInstallResult result) => new()
-        {
-            Success = result.Success,
-            Code = result.Code,
-            ErrorMessage = result.Message
         };
 
         public static InstallationResultDto ToDto(InstallationResult result) => new()

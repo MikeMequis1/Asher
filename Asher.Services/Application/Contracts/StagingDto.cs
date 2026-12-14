@@ -3,6 +3,7 @@ namespace Asher.Services.Application.Contracts
     public sealed class StagingProfileDto
     {
         public string Id { get; set; } = string.Empty;
+        public string DisplayName { get; set; } = string.Empty;
         public string SourceInstallationId { get; set; } = string.Empty;
         public string SourcePath { get; set; } = string.Empty;
         public string SourceDistribution { get; set; } = "gog";

@@ -8,6 +8,7 @@ namespace Asher.Core.Models
     public sealed class StagingProfile
     {
         public string Id { get; set; } = string.Empty;
+        public string DisplayName { get; set; } = string.Empty;
         public string SourceInstallationId { get; set; } = string.Empty;
         public string SourcePath { get; set; } = string.Empty;
         public string SourceDistribution { get; set; } = "gog";

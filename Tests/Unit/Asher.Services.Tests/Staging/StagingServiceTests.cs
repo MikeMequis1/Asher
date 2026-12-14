@@ -117,19 +117,29 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Creation_is_idempotent_for_a_ready_profile()
+    public void Creates_multiple_named_profiles_and_uses_configured_default_root()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
-        var root = Path.Combine(temp.Root, "staging");
-        var service = CreateService(temp, install, out _);
+        var configuredRoot = Path.Combine(temp.Root, "custom-root");
+        var service = CreateService(temp, install, out var settings);
+        settings.Current.StagingRootPath = configuredRoot;
 
-        var first = service.Create("install-1", root);
-        var second = service.Create("install-1", root);
+        var first = service.Create("install-1", null, "Main run");
+        var second = service.Create("install-1", null, "Main run");
 
-        Assert.Equal(first.Id, second.Id);
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.Equal("Main run", first.DisplayName);
+        Assert.Equal("Main run (2)", second.DisplayName);
         Assert.Equal(StagingService.StatusReady, second.Status);
-        Assert.Single(service.GetProfiles("install-1"));
+        Assert.StartsWith(
+            Path.GetFullPath(configuredRoot),
+            Path.GetFullPath(second.RootPath),
+            StringComparison.OrdinalIgnoreCase);
+        var profiles = service.GetProfiles("install-1");
+        Assert.Equal(2, profiles.Count);
+        Assert.Single(profiles, profile => profile.IsActive);
+        Assert.Equal(second.Id, profiles.Single(profile => profile.IsActive).Id);
     }
 
     [Fact]
@@ -232,6 +242,23 @@ public sealed class StagingServiceTests
         Assert.False(service.Remove(profile.Id, confirmed: false, preserveSaves: true).Success);
         Assert.False(service.Remove(profile.Id, confirmed: true, preserveSaves: false).Success);
         Assert.True(Directory.Exists(profile.RootPath));
+    }
+
+    [Fact]
+    public void Removing_active_profile_promotes_the_remaining_copy()
+    {
+        using var temp = new TempDirectory();
+        var install = CreateGogInstall(temp.Root);
+        var root = Path.Combine(temp.Root, "staging");
+        var service = CreateService(temp, install, out _);
+        var first = service.Create("install-1", root, "First");
+        var second = service.Create("install-1", root, "Second");
+
+        Assert.True(service.Remove(second.Id, confirmed: true, preserveSaves: true).Success);
+
+        var remaining = service.GetProfiles("install-1").Single();
+        Assert.Equal(first.Id, remaining.Id);
+        Assert.True(remaining.IsActive);
     }
 
     [Fact]

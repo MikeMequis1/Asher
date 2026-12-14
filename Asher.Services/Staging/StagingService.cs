@@ -16,7 +16,7 @@ namespace Asher.Services.Staging
     {
         IReadOnlyList<StagingProfile> GetProfiles(string? installationId = null);
         StagingEligibility CanCreate(string installationId);
-        StagingProfile Create(string installationId, string? stagingRoot = null);
+        StagingProfile Create(string installationId, string? stagingRoot = null, string? displayName = null);
         StagingProfile Rebuild(string stagingId);
         StagingValidation Validate(string stagingId, bool full = false);
         StagingValidation Refresh(string stagingId);
@@ -124,21 +124,13 @@ namespace Asher.Services.Staging
                 };
             }
 
-            var existing = GetProfiles(installationId).Where(p => p.IsActive).ToList();
-            if (existing.Count > 0)
-            {
-                return new StagingEligibility
-                {
-                    CanCreate = false,
-                    ReasonCode = "already_exists",
-                    Reason = "A staging profile already exists for this installation."
-                };
-            }
-
             return new StagingEligibility { CanCreate = true, ReasonCode = "ok", Reason = "Eligible." };
         }
 
-        public StagingProfile Create(string installationId, string? stagingRoot = null)
+        public StagingProfile Create(
+            string installationId,
+            string? stagingRoot = null,
+            string? displayName = null)
         {
             var settings = _settings.Load();
             var installation = settings.Installations?.FirstOrDefault(i => i.Id == installationId);
@@ -148,21 +140,18 @@ namespace Asher.Services.Staging
             }
 
             var eligibility = CanCreate(installationId);
-            var existing = GetProfiles(installationId).FirstOrDefault(p => p.IsActive);
             if (!eligibility.CanCreate)
             {
-                if (existing != null && eligibility.ReasonCode == "already_exists")
-                {
-                    // Idempotent creation: a ready, still-valid profile is returned as-is.
-                    var validation = Validate(existing.Id);
-                    if (validation.Status == StatusReady) return ReloadProfile(existing.Id) ?? existing;
-                }
-
-                return FailedProfile(existing?.Id ?? string.Empty, installationId, installation.Path,
+                return FailedProfile(string.Empty, installationId, installation.Path,
                     eligibility.ReasonCode + ": " + eligibility.Reason);
             }
 
-            var root = string.IsNullOrWhiteSpace(stagingRoot) ? DefaultStagingRoot : stagingRoot!;
+            var root = string.IsNullOrWhiteSpace(stagingRoot)
+                ? string.IsNullOrWhiteSpace(settings.StagingRootPath)
+                    ? DefaultStagingRoot
+                    : settings.StagingRootPath
+                : stagingRoot!;
+            var name = NormalizeDisplayName(settings, installationId, displayName);
             string sourcePath;
             try
             {
@@ -195,6 +184,7 @@ namespace Asher.Services.Staging
             var profile = new StagingProfile
             {
                 Id = stagingId,
+                DisplayName = name,
                 SourceInstallationId = installationId,
                 SourcePath = sourcePath,
                 SourceDistribution = "gog",
@@ -324,6 +314,7 @@ namespace Asher.Services.Staging
                 var next = new StagingProfile
                 {
                     Id = stagingIdNew,
+                    DisplayName = previous.DisplayName,
                     SourceInstallationId = previous.SourceInstallationId,
                     SourcePath = sourcePath,
                     SourceDistribution = "gog",
@@ -663,7 +654,18 @@ namespace Asher.Services.Staging
                 if (Directory.Exists(root)) Directory.Delete(root, true);
 
                 var settings = _settings.Load();
-                settings.StagingProfiles?.RemoveAll(p => string.Equals(p.Id, stagingId, StringComparison.Ordinal));
+                var removed = settings.StagingProfiles?.RemoveAll(
+                    p => string.Equals(p.Id, stagingId, StringComparison.Ordinal)) ?? 0;
+                if (removed > 0 && !settings.StagingProfiles!.Any(
+                        p => string.Equals(p.SourceInstallationId, profile.SourceInstallationId, StringComparison.Ordinal)
+                             && p.IsActive))
+                {
+                    var replacement = settings.StagingProfiles!
+                        .Where(p => string.Equals(p.SourceInstallationId, profile.SourceInstallationId, StringComparison.Ordinal))
+                        .OrderByDescending(p => p.CreatedAtUtc)
+                        .FirstOrDefault();
+                    if (replacement != null) replacement.IsActive = true;
+                }
                 _settings.Save(settings, writeGameplayConfig: false);
                 return OperationResult.Succeeded();
             }
@@ -919,6 +921,7 @@ namespace Asher.Services.Staging
                 var manifest = new SessionManifest();
                 manifest.Set("kind", "staging-profile");
                 manifest.Set("id", profile.Id);
+                manifest.Set("display_name", profile.DisplayName);
                 manifest.Set("source_installation_id", profile.SourceInstallationId);
                 manifest.Set("source", profile.SourcePath);
                 manifest.Set("root", profile.RootPath);
@@ -943,8 +946,42 @@ namespace Asher.Services.Staging
         private void AddProfile(AsherSettings settings, StagingProfile profile)
         {
             settings.StagingProfiles ??= new List<StagingProfile>();
+            foreach (var existing in settings.StagingProfiles.Where(
+                         p => string.Equals(p.SourceInstallationId, profile.SourceInstallationId, StringComparison.Ordinal)))
+            {
+                existing.IsActive = false;
+            }
+            profile.IsActive = true;
             settings.StagingProfiles.Add(profile);
             _settings.Save(settings, writeGameplayConfig: false);
+        }
+
+        /// <summary>
+        /// User-facing profile name; never used to build a path. Duplicate names get a numeric suffix.
+        /// </summary>
+        private static string NormalizeDisplayName(
+            AsherSettings settings,
+            string installationId,
+            string? requested)
+        {
+            var fallback = "Staging " + ((settings.StagingProfiles?.Count(
+                p => string.Equals(p.SourceInstallationId, installationId, StringComparison.Ordinal)) ?? 0) + 1);
+            var name = (requested ?? string.Empty).Trim();
+            if (name.Length > 80) name = name.Substring(0, 80).Trim();
+            if (name.Length == 0) name = fallback;
+
+            var used = new HashSet<string>(
+                (settings.StagingProfiles ?? new List<StagingProfile>())
+                    .Where(p => string.Equals(p.SourceInstallationId, installationId, StringComparison.Ordinal))
+                    .Select(p => p.DisplayName),
+                StringComparer.OrdinalIgnoreCase);
+            if (!used.Contains(name)) return name;
+
+            for (var suffix = 2; ; suffix++)
+            {
+                var candidate = name + " (" + suffix + ")";
+                if (!used.Contains(candidate)) return candidate;
+            }
         }
 
         private void SaveProfile(StagingProfile profile)

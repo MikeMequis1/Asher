@@ -115,8 +115,11 @@ namespace Asher.Services.Application
         public StagingEligibilityDto CanCreateStaging(string installationId) =>
             ApplicationContractMapper.ToDto(_services.Staging.CanCreate(installationId));
 
-        public StagingProfileDto CreateStaging(string installationId, string? stagingRoot = null) =>
-            ApplicationContractMapper.ToDto(_services.Staging.Create(installationId, stagingRoot));
+        public StagingProfileDto CreateStaging(
+            string installationId,
+            string? stagingRoot = null,
+            string? displayName = null) =>
+            ApplicationContractMapper.ToDto(_services.Staging.Create(installationId, stagingRoot, displayName));
 
         public StagingProfileDto RebuildStaging(string stagingId) =>
             ApplicationContractMapper.ToDto(_services.Staging.Rebuild(stagingId));
@@ -208,42 +211,6 @@ namespace Asher.Services.Application
                 return OperationResult.Succeeded();
 
             return OperationResult.Failed($"Failed to set mod '{modFileName}' enabled={enabled}.");
-        }
-
-        public async Task<IReadOnlyList<OptInModuleDto>> GetOptInModulesAsync(
-            CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var modules = await _services.Patches.GetOptInModulesAsync();
-            return modules.Select(ApplicationContractMapper.ToDto).ToList();
-        }
-
-        public async Task<ModuleInstallResultDto> InstallModuleAsync(
-            string moduleId,
-            CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (!_services.OperationGate.TryEnter())
-            {
-                return new ModuleInstallResultDto
-                {
-                    Success = false,
-                    Code = "busy",
-                    ErrorMessage = "Another installation operation is already running."
-                };
-            }
-
-            try
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var result = await _services.Patches.InstallOptInModuleAsync(moduleId);
-                return ApplicationContractMapper.ToDto(result);
-            }
-            finally
-            {
-                _services.OperationGate.Exit();
-            }
         }
 
         public async Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(

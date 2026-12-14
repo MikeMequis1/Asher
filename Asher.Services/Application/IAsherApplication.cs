@@ -32,7 +32,7 @@ namespace Asher.Services.Application
 
         IReadOnlyList<StagingProfileDto> GetStagingProfiles(string? installationId = null);
         StagingEligibilityDto CanCreateStaging(string installationId);
-        StagingProfileDto CreateStaging(string installationId, string? stagingRoot = null);
+        StagingProfileDto CreateStaging(string installationId, string? stagingRoot = null, string? displayName = null);
         StagingProfileDto RebuildStaging(string stagingId);
         StagingValidationDto ValidateStaging(string stagingId, bool full = false);
         StagingFolderDto ResolveStagingFolder(string stagingId);
@@ -43,11 +43,6 @@ namespace Asher.Services.Application
         Task<OperationResult> SetModEnabledAsync(
             string modFileName,
             bool enabled,
-            CancellationToken cancellationToken = default);
-
-        Task<IReadOnlyList<OptInModuleDto>> GetOptInModulesAsync(CancellationToken cancellationToken = default);
-        Task<ModuleInstallResultDto> InstallModuleAsync(
-            string moduleId,
             CancellationToken cancellationToken = default);
 
         Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(

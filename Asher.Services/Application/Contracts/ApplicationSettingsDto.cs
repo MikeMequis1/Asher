@@ -16,6 +16,7 @@ namespace Asher.Services.Application.Contracts
         public bool GameLanguageEnabled { get; set; }
         public string FullscreenShortcut { get; set; } = "Alt+Enter";
         public bool FullscreenShortcutEnabled { get; set; } = true;
+        public string StagingRootPath { get; set; } = string.Empty;
         public bool RichPresenceEnabled { get; set; } = true;
         public string RichPresencePreset { get; set; } = "standard";
         public bool RichPresenceShowRegion { get; set; } = true;
