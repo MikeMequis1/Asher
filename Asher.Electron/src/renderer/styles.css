@@ -8,9 +8,16 @@
   --border: #d0d7de;
   --text: #1f2328;
   --text-muted: #656d76;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #dbeafe;
+  --accent: #1d6fe0;
+  --accent-hover: #1558b0;
+  --accent-soft: #e3efff;
+  --accent-warm: #e7a007;
+  --accent-warm-soft: #fff4d6;
+  --accent-orange: #e6670b;
+  --accent-orange-soft: #fff0e4;
+  --feature-content: #2563eb;
+  --feature-audio: #d99000;
+  --feature-presence: #1d6fe0;
   --accent-contrast: #ffffff;
   --success-bg: #d1e7dd;
   --success-text: #0f5132;
@@ -83,9 +90,16 @@ textarea:focus-visible,
   --border: #30363d;
   --text: #e6edf3;
   --text-muted: #8b949e;
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-soft: #1c2a4a;
+  --accent: #4c9aff;
+  --accent-hover: #77b3ff;
+  --accent-soft: #16243a;
+  --accent-warm: #f2b53a;
+  --accent-warm-soft: #3a2d13;
+  --accent-orange: #ff8a3d;
+  --accent-orange-soft: #3d2516;
+  --feature-content: #4c9aff;
+  --feature-audio: #f2b53a;
+  --feature-presence: #4c9aff;
   --accent-contrast: #ffffff;
   --success-bg: #1a3d2e;
   --success-text: #7ee2a8;
@@ -290,8 +304,8 @@ html {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 1.5rem;
-  max-width: 900px;
+  width: 100%;
+  padding: clamp(1rem, 2.2vw, 2rem) clamp(1rem, 3vw, 3rem);
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -802,7 +816,8 @@ button.danger {
 
 .action-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  align-items: stretch;
   gap: 1rem;
 }
 
@@ -811,10 +826,12 @@ button.danger {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.35rem;
+  height: 100%;
   padding: 1.1rem;
   border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
   border-radius: 10px;
-  background: var(--surface-muted);
+  background: linear-gradient(135deg, var(--surface), var(--surface-muted));
   text-align: left;
   box-shadow: var(--shadow);
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
@@ -833,8 +850,21 @@ button.danger {
 }
 
 .action-card-primary {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--accent-orange);
+  background: linear-gradient(135deg, var(--accent-orange-soft), var(--accent-warm-soft));
+}
+
+.action-card-primary .action-card-icon {
+  color: var(--accent-orange);
+}
+
+.action-card-patch {
+  border-color: var(--accent-warm);
+  background: linear-gradient(135deg, var(--accent-soft), var(--accent-warm-soft));
+}
+
+.action-card-patch .action-card-icon {
+  color: var(--accent-warm);
 }
 
 .action-card-icon {
@@ -853,7 +883,8 @@ button.danger {
 }
 
 .action-card-status {
-  margin-top: 0.15rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
   font-size: 0.78rem;
   color: var(--text-muted);
 }
@@ -1454,6 +1485,70 @@ button.danger {
   font-size: 0.85rem;
   word-break: break-word;
 }
+/* Unified patch configuration */
+.patch-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.patch-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.patch-tab:hover:not(:disabled) {
+  border-color: var(--accent-warm);
+  background: var(--accent-warm-soft);
+  color: var(--text);
+}
+
+.patch-tab[aria-selected='true'] {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--accent-soft), var(--accent-warm-soft));
+  color: var(--accent);
+}
+
+.patch-panel {
+  min-width: 0;
+}
+
+.patch-panel .settings-card {
+  border-left: 4px solid var(--feature-content);
+}
+
+.patch-panel[data-patch-panel='audio'] .settings-card {
+  border-left-color: var(--feature-audio);
+}
+
+.patch-panel[data-patch-panel='presence'] .settings-card {
+  border-left-color: var(--feature-presence);
+}
+
+.audio-details {
+  margin: 0.5rem 0;
+  color: var(--text-muted);
+}
+
+.audio-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.audio-editor-controls {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+}
+
 /* Audio Manager */
 .audio-overview-grid {
   display: grid;
@@ -1501,6 +1596,16 @@ button.danger {
 .audio-gain-reset {
   padding: 2px 10px;
   font-size: 0.8rem;
+  border-color: var(--accent-warm);
+}
+
+.audio-cue-select {
+  margin-bottom: 0.5rem;
+}
+
+.audio-card .stat-value,
+.audio-card .audio-overview-value {
+  color: var(--feature-audio);
 }
 .audio-selected-cue {
   font-weight: 600;

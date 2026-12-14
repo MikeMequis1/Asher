@@ -30,9 +30,7 @@ const PREFERENCE_DEFAULTS = {
   gameLanguage: DEFAULT_SETTINGS.gameLanguage,
   gameLanguageEnabled: DEFAULT_SETTINGS.gameLanguageEnabled,
   fullscreenShortcut: DEFAULT_SETTINGS.fullscreenShortcut,
-  fullscreenShortcutEnabled: DEFAULT_SETTINGS.fullscreenShortcutEnabled,
-  richPresenceEnabled: DEFAULT_SETTINGS.richPresenceEnabled,
-  ...PRESENCE_DEFAULT_SETTINGS
+  fullscreenShortcutEnabled: DEFAULT_SETTINGS.fullscreenShortcutEnabled
 };
 
 /**

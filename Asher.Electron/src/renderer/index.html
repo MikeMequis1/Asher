@@ -116,17 +116,11 @@
                 <span class="action-card-desc" data-i18n="home.card.managerDesc">Enable or disable individual mods</span>
                 <span id="home-card-manager-status" class="action-card-status" hidden></span>
               </button>
-              <button id="home-card-content" class="action-card" type="button">
-                <span class="action-card-icon" data-icon="palette" aria-hidden="true"></span>
-                <span class="action-card-title" data-i18n="home.card.content">Content Patcher</span>
-                <span class="action-card-desc" data-i18n="home.card.contentDesc">Replace game assets with your own images</span>
-                <span id="home-card-content-status" class="action-card-status" hidden></span>
-              </button>
-              <button id="home-card-audio" class="action-card" type="button">
-                <span class="action-card-icon" data-icon="music_note" aria-hidden="true"></span>
-                <span class="action-card-title" data-i18n="home.card.audio">Audio Manager</span>
-                <span class="action-card-desc" data-i18n="home.card.audioDesc">Replace music cues with your own WAV files</span>
-                <span id="home-card-audio-status" class="action-card-status" hidden></span>
+              <button id="home-card-patch-config" class="action-card action-card-patch" type="button">
+                <span class="action-card-icon" data-icon="tune" aria-hidden="true"></span>
+                <span class="action-card-title" data-i18n="home.card.patchConfig">Patch Configuration</span>
+                <span class="action-card-desc" data-i18n="home.card.patchConfigDesc">Content, audio and Rich Presence settings</span>
+                <span id="home-card-patch-config-status" class="action-card-status" hidden></span>
               </button>
               <button id="home-card-settings" class="action-card" type="button">
                 <span class="action-card-icon" data-icon="settings" aria-hidden="true"></span>
@@ -289,141 +283,243 @@
             </div>
           </section>
 
-          <section id="content-patcher-view" class="panel page-view" hidden>
+          <section id="patch-config-view" class="panel page-view" hidden>
             <div class="page-header manager-header">
               <div>
-                <h2 data-i18n="contentPatcher.title">Content Patcher</h2>
-                <p class="help-text" data-i18n="contentPatcher.help">Replace game assets with your own image files.</p>
+                <h2 data-i18n="patchConfig.title">Patch Configuration</h2>
+                <p class="help-text" data-i18n="patchConfig.help">Configure content replacements, music and Rich Presence in one place.</p>
               </div>
               <div class="manager-actions">
-                <button id="refresh-replacements" class="secondary" disabled data-i18n="contentPatcher.refresh">Refresh</button>
+                <button id="refresh-patch-config" class="secondary" disabled data-i18n="patchConfig.refresh">Refresh</button>
               </div>
             </div>
 
-            <div class="settings-card content-patcher-form">
-              <p id="content-module-status" class="field-hint module-status" hidden></p>
-              <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
-              <div class="path-row">
-                <input
-                  id="content-target-input"
-                  type="text"
-                  data-i18n-placeholder="contentPatcher.targetPlaceholder"
-                  placeholder="e.g. gfx/ui/main_menu"
-                />
+            <div id="patch-tabs" class="patch-tabs" role="tablist" aria-label="Patch configuration sections" data-i18n-aria="patchConfig.tabsAria">
+              <button id="patch-tab-content" class="patch-tab" type="button" role="tab" data-patch-tab="content" aria-controls="patch-panel-content" aria-selected="false" data-i18n="patchConfig.tab.content">Content</button>
+              <button id="patch-tab-audio" class="patch-tab" type="button" role="tab" data-patch-tab="audio" aria-controls="patch-panel-audio" aria-selected="false" data-i18n="patchConfig.tab.audio">Audio</button>
+              <button id="patch-tab-presence" class="patch-tab" type="button" role="tab" data-patch-tab="presence" aria-controls="patch-panel-presence" aria-selected="false" data-i18n="patchConfig.tab.presence">Rich Presence</button>
+            </div>
+
+            <div id="patch-panel-content" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-content" data-patch-panel="content" hidden>
+              <div class="settings-card content-patcher-form">
+                <p id="content-module-status" class="field-hint module-status" hidden></p>
+                <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
+                <div class="path-row">
+                  <input
+                    id="content-target-input"
+                    type="text"
+                    data-i18n-placeholder="contentPatcher.targetPlaceholder"
+                    placeholder="e.g. gfx/ui/main_menu"
+                  />
+                </div>
+
+                <label class="field-label" for="content-source-input" data-i18n="contentPatcher.sourceLabel">Replacement image</label>
+                <div class="path-row">
+                  <input
+                    id="content-source-input"
+                    type="text"
+                    readonly
+                    data-i18n-placeholder="contentPatcher.sourcePlaceholder"
+                    placeholder="Select an image file..."
+                  />
+                  <button id="content-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+                </div>
+
+                <div id="content-add-error" class="error" hidden></div>
+
+                <div class="action-row action-row-end">
+                  <button id="content-add" class="primary" type="button" disabled data-i18n="contentPatcher.add">Add replacement</button>
+                </div>
               </div>
 
-              <label class="field-label" for="content-source-input" data-i18n="contentPatcher.sourceLabel">Replacement image</label>
-              <div class="path-row">
-                <input
-                  id="content-source-input"
-                  type="text"
-                  readonly
-                  data-i18n-placeholder="contentPatcher.sourcePlaceholder"
-                  placeholder="Select an image file..."
-                />
-                <button id="content-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
-              </div>
+              <p class="help-text" data-i18n="contentPatcher.appliedOnLaunch">Changes are applied the next time the game starts.</p>
 
-              <div id="content-add-error" class="error" hidden></div>
+              <dialog id="replacement-edit-dialog" class="edit-dialog" aria-labelledby="replacement-edit-title">
+                <h3 id="replacement-edit-title" class="settings-card-title" data-i18n="contentPatcher.editTitle">Edit replacement</h3>
+                <label class="field-label" for="edit-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
+                <input id="edit-target-input" class="field-select" type="text" />
+                <p class="field-hint" id="edit-current-file"></p>
+                <label class="field-label" for="edit-source-input" data-i18n="contentPatcher.newSourceLabel">New image (optional)</label>
+                <div class="path-row">
+                  <input id="edit-source-input" type="text" readonly
+                         data-i18n-placeholder="contentPatcher.keepSourcePlaceholder"
+                         placeholder="Leave empty to keep the current file" />
+                  <button id="edit-source-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+                </div>
+                <p class="field-hint"><span data-i18n="contentPatcher.actionLabel">Action</span>: <span id="edit-action">Load</span></p>
+                <label class="toggle-row" for="edit-enabled">
+                  <input id="edit-enabled" type="checkbox" />
+                  <span data-i18n="contentPatcher.enabledLabel">Enabled</span>
+                </label>
+                <div id="edit-error" class="error" hidden></div>
+                <div class="action-row action-row-end">
+                  <button id="edit-cancel" class="secondary" type="button" data-i18n="common.cancel">Cancel</button>
+                  <button id="edit-save" class="primary" type="button" data-i18n="contentPatcher.save">Save changes</button>
+                </div>
+              </dialog>
 
-              <div class="action-row action-row-end">
-                <button id="content-add" class="primary" type="button" disabled data-i18n="contentPatcher.add">Add replacement</button>
+              <div id="replacement-loading" class="loading" hidden data-i18n="contentPatcher.loading">Loading replacements...</div>
+              <div id="replacement-empty" class="empty-state" hidden data-i18n="contentPatcher.empty">No content replacements configured.</div>
+              <div id="replacement-error" class="error" hidden></div>
+              <div id="replacement-action-error" class="error" hidden></div>
+
+              <ul id="replacement-list" class="mod-list" hidden></ul>
+
+              <div id="replacement-stats" class="manager-stats" hidden>
+                <div><span class="stat-label" data-i18n="contentPatcher.active">Active</span><span id="replacement-active-count" class="stat-value">0</span></div>
+                <div><span class="stat-label" data-i18n="contentPatcher.total">Total</span><span id="replacement-total-count" class="stat-value">0</span></div>
               </div>
             </div>
 
-            <p class="help-text" data-i18n="contentPatcher.appliedOnLaunch">Changes are applied the next time the game starts.</p>
+            <div id="patch-panel-audio" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-audio" data-patch-panel="audio" hidden>
+              <div class="settings-card audio-card">
+                <div class="audio-overview-grid">
+                  <div><span class="stat-label" data-i18n="audio.installation">Installation</span><span id="audio-installation" class="audio-overview-value">-</span></div>
+                  <div><span class="stat-label" data-i18n="audio.moduleState">Module</span><span id="audio-module-state" class="audio-overview-value">-</span></div>
+                  <div><span class="stat-label" data-i18n="audio.configState">Configuration</span><span id="audio-config-state" class="audio-overview-value">-</span></div>
+                  <div><span class="stat-label" data-i18n="audio.configured">Configured</span><span id="audio-configured-count" class="audio-overview-value">0</span></div>
+                  <div><span class="stat-label" data-i18n="audio.valid">Valid</span><span id="audio-valid-count" class="audio-overview-value">0</span></div>
+                  <div><span class="stat-label" data-i18n="audio.problems">Problems</span><span id="audio-problem-count" class="audio-overview-value">0</span></div>
+                </div>
+                <details class="audio-details">
+                  <summary data-i18n="audio.details">Details</summary>
+                  <p class="field-hint"><span data-i18n="audio.assetsPath">Assets:</span> <span id="audio-assets-path">-</span></p>
+                  <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
+                </details>
+                <p id="audio-config-error" class="error" hidden></p>
+                <p id="audio-module-status" class="module-status warning-note" hidden></p>
 
-            <dialog id="replacement-edit-dialog" class="edit-dialog" aria-labelledby="replacement-edit-title">
-              <h3 id="replacement-edit-title" class="settings-card-title" data-i18n="contentPatcher.editTitle">Edit replacement</h3>
-              <label class="field-label" for="edit-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
-              <input id="edit-target-input" class="field-select" type="text" />
-              <p class="field-hint" id="edit-current-file"></p>
-              <label class="field-label" for="edit-source-input" data-i18n="contentPatcher.newSourceLabel">New image (optional)</label>
-              <div class="path-row">
-                <input id="edit-source-input" type="text" readonly
-                       data-i18n-placeholder="contentPatcher.keepSourcePlaceholder"
-                       placeholder="Leave empty to keep the current file" />
-                <button id="edit-source-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+                <div class="audio-editor-controls">
+                  <label class="field-label" for="audio-search" data-i18n="audio.searchLabel">Search music cues</label>
+                  <input id="audio-search" class="field-select" type="search" data-i18n-placeholder="audio.searchPlaceholder" placeholder="Search a cue..." />
+                  <label class="field-label" for="audio-cue-select" data-i18n="audio.cueLabel">Music cue</label>
+                  <select id="audio-cue-select" class="field-select audio-cue-select"></select>
+                  <p id="audio-selected-cue" class="audio-selected-cue"></p>
+
+                  <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
+                  <div id="audio-error" class="error" hidden></div>
+
+                  <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">Replacement WAV</label>
+                  <div class="path-row">
+                    <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file..." />
+                    <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse...</button>
+                  </div>
+                  <p id="audio-file-info" class="field-hint" hidden></p>
+                  <p class="field-hint" data-i18n="audio.formatHelp">Only PCM16 WAV is accepted. OGG, MP3 and FLAC are not supported.</p>
+
+                  <div class="audio-gain-row">
+                    <label class="audio-gain-label" for="audio-gain-slider" data-i18n="audio.gainLabel">Gain</label>
+                    <input id="audio-gain-slider" class="audio-gain-slider" type="range" />
+                    <span id="audio-gain-value" class="audio-gain-value">0.0 dB</span>
+                    <button id="audio-gain-reset" class="secondary audio-gain-reset" type="button" data-i18n="audio.gainReset">Reset to 0 dB</button>
+                  </div>
+
+                  <div id="audio-action-error" class="error" hidden></div>
+                  <div class="action-row action-row-end">
+                    <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import and associate</button>
+                    <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove association</button>
+                  </div>
+                </div>
               </div>
-              <p class="field-hint"><span data-i18n="contentPatcher.actionLabel">Action</span>: <span id="edit-action">Load</span></p>
-              <label class="toggle-row" for="edit-enabled">
-                <input id="edit-enabled" type="checkbox" />
-                <span data-i18n="contentPatcher.enabledLabel">Enabled</span>
-              </label>
-              <div id="edit-error" class="error" hidden></div>
-              <div class="action-row action-row-end">
-                <button id="edit-cancel" class="secondary" type="button" data-i18n="common.cancel">Cancel</button>
-                <button id="edit-save" class="primary" type="button" data-i18n="contentPatcher.save">Save changes</button>
-              </div>
-            </dialog>
 
-            <div id="replacement-loading" class="loading" hidden data-i18n="contentPatcher.loading">Loading replacements...</div>
-            <div id="replacement-empty" class="empty-state" hidden data-i18n="contentPatcher.empty">No content replacements configured.</div>
-            <div id="replacement-error" class="error" hidden></div>
-            <div id="replacement-action-error" class="error" hidden></div>
-
-            <ul id="replacement-list" class="mod-list" hidden></ul>
-
-            <div id="replacement-stats" class="manager-stats" hidden>
-              <div><span class="stat-label" data-i18n="contentPatcher.active">Active</span><span id="replacement-active-count" class="stat-value">0</span></div>
-              <div><span class="stat-label" data-i18n="contentPatcher.total">Total</span><span id="replacement-total-count" class="stat-value">0</span></div>
-            </div>
-          </section>
-
-          <section id="audio-view" class="panel page-view" hidden>
-            <div class="page-header manager-header">
-              <div>
-                <h2 data-i18n="audio.title">Audio Manager</h2>
-                <p class="help-text" data-i18n="audio.help">Replace Dust music cues with your own PCM16 WAV files.</p>
-              </div>
-              <div class="manager-actions">
-                <button id="audio-refresh" class="secondary" disabled data-i18n="audio.refresh">Refresh</button>
-              </div>
-            </div>
-
-            <div class="settings-card audio-overview">
-              <div class="audio-overview-grid">
-                <div><span class="stat-label" data-i18n="audio.installation">Installation</span><span id="audio-installation" class="audio-overview-value">-</span></div>
-                <div><span class="stat-label" data-i18n="audio.moduleState">Module</span><span id="audio-module-state" class="audio-overview-value">-</span></div>
-                <div><span class="stat-label" data-i18n="audio.configState">Configuration</span><span id="audio-config-state" class="audio-overview-value">-</span></div>
-                <div><span class="stat-label" data-i18n="audio.configured">Configured</span><span id="audio-configured-count" class="audio-overview-value">0</span></div>
-                <div><span class="stat-label" data-i18n="audio.valid">Valid</span><span id="audio-valid-count" class="audio-overview-value">0</span></div>
-                <div><span class="stat-label" data-i18n="audio.problems">Problems</span><span id="audio-problem-count" class="audio-overview-value">0</span></div>
-              </div>
-              <p class="field-hint"><span data-i18n="audio.assetsPath">Assets:</span> <span id="audio-assets-path">-</span></p>
-              <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
-              <p id="audio-config-error" class="error" hidden></p>
-              <p id="audio-module-status" class="module-status warning-note" hidden></p>
+              <p class="help-text" data-i18n="audio.appliedOnLaunch">Changes are applied the next time the game starts.</p>
             </div>
 
-            <div class="settings-card">
-              <h3 class="settings-card-title" data-i18n="audio.cuesTitle">Music cues</h3>
-              <label class="sr-only" for="audio-search" data-i18n="audio.searchLabel">Search music cues</label>
-              <input id="audio-search" class="field-select" type="search" data-i18n-placeholder="audio.searchPlaceholder" placeholder="Search a cue..." />
-              <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
-              <div id="audio-error" class="error" hidden></div>
-              <div id="audio-empty" class="empty-state" hidden data-i18n="audio.empty">No replacements configured. Select a cue below to add one.</div>
-              <ul id="audio-cue-list" class="mod-list audio-cue-list" hidden></ul>
-            </div>
+            <div id="patch-panel-presence" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-presence" data-patch-panel="presence" hidden>
+              <div class="settings-card" id="settings-rich-presence-card">
+                <h3 class="settings-card-title" data-i18n="settings.richPresenceTitle">Discord Rich Presence</h3>
 
-            <div class="settings-card" id="audio-editor">
-              <h3 class="settings-card-title" data-i18n="audio.editorTitle">Selected cue</h3>
-              <p id="audio-selected-cue" class="audio-selected-cue">-</p>
-              <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">Replacement WAV</label>
-              <div class="path-row">
-                <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file..." />
-                <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse...</button>
-              </div>
-              <p id="audio-file-info" class="field-hint" hidden></p>
-              <p class="field-hint" data-i18n="audio.formatHelp">Only PCM16 WAV is accepted. OGG, MP3 and FLAC are not supported.</p>
-              <div id="audio-action-error" class="error" hidden></div>
-              <div class="action-row action-row-end">
-                <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import and associate</button>
-                <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove association</button>
+                <label class="toggle-row" for="settings-rich-presence-enabled">
+                  <input id="settings-rich-presence-enabled" type="checkbox" />
+                  <span data-i18n="settings.richPresence">Rich Presence</span>
+                </label>
+                <p class="field-hint" data-i18n="settings.richPresenceHint">Shows the current Dust activity in Discord while the game is running.</p>
+                <p id="presence-module-status" class="field-hint module-status" hidden></p>
+
+                <div class="presence-preview" id="presence-preview" aria-live="polite">
+                  <div class="presence-preview-top">
+                    <span class="presence-preview-app" data-i18n="settings.richPresencePreviewApp">Dust: An Elysian Tail</span>
+                    <span class="presence-preview-badge" data-i18n="settings.richPresencePreviewSample">Sample data</span>
+                    <span id="presence-preview-demo-badge" class="presence-preview-badge" data-i18n="settings.richPresencePreviewDemo" hidden>Demo preview</span>
+                  </div>
+                  <div class="presence-preview-details" id="presence-preview-details"></div>
+                  <div class="presence-preview-state" id="presence-preview-state"></div>
+                  <div class="presence-preview-timer" id="presence-preview-timer"></div>
+                  <div class="presence-preview-counter" id="presence-preview-counter"></div>
+                </div>
+                <p id="presence-preview-note" class="field-hint" hidden></p>
+
+                <label class="field-label" for="settings-presence-preview-mode" data-i18n="settings.richPresencePreviewMode">Preview mode</label>
+                <select id="settings-presence-preview-mode" class="field-select">
+                  <option value="game" data-i18n="settings.richPresenceModeGame">Exploring</option>
+                  <option value="mainMenu" data-i18n="settings.richPresenceModeMainMenu">Main menu</option>
+                  <option value="menu" data-i18n="settings.richPresenceModeMenu">Menu</option>
+                  <option value="inventory" data-i18n="settings.richPresenceModeInventory">Inventory</option>
+                  <option value="dialogue" data-i18n="settings.richPresenceModeDialogue">Dialogue</option>
+                  <option value="worldMap" data-i18n="settings.richPresenceModeWorldMap">World map</option>
+                </select>
+
+                <fieldset class="presence-preset-group">
+                  <legend class="field-label" data-i18n="settings.richPresencePreset">Style</legend>
+                  <label class="presence-preset">
+                    <input type="radio" name="presence-preset" value="minimal" />
+                    <span data-i18n="settings.richPresencePresetMinimal">Minimal</span>
+                  </label>
+                  <label class="presence-preset">
+                    <input type="radio" name="presence-preset" value="standard" />
+                    <span data-i18n="settings.richPresencePresetStandard">Standard</span>
+                  </label>
+                  <label class="presence-preset">
+                    <input type="radio" name="presence-preset" value="detailed" />
+                    <span data-i18n="settings.richPresencePresetDetailed">Detailed</span>
+                  </label>
+                  <label class="presence-preset">
+                    <input type="radio" name="presence-preset" value="custom" />
+                    <span data-i18n="settings.richPresencePresetCustom">Custom</span>
+                  </label>
+                </fieldset>
+
+                <p class="field-label" data-i18n="settings.richPresenceSecondLine">Second line</p>
+                <div class="presence-token-grid">
+                  <label class="toggle-row" for="settings-presence-region">
+                    <input id="settings-presence-region" type="checkbox" />
+                    <span data-i18n="settings.richPresenceRegion">Region</span>
+                  </label>
+                  <label class="toggle-row" for="settings-presence-level">
+                    <input id="settings-presence-level" type="checkbox" />
+                    <span data-i18n="settings.richPresenceLevel">Level</span>
+                  </label>
+                  <label class="toggle-row" for="settings-presence-progress">
+                    <input id="settings-presence-progress" type="checkbox" />
+                    <span data-i18n="settings.richPresenceProgress">Progress</span>
+                  </label>
+                  <label class="toggle-row" for="settings-presence-gold">
+                    <input id="settings-presence-gold" type="checkbox" />
+                    <span data-i18n="settings.richPresenceGold">Gold</span>
+                  </label>
+                  <label class="toggle-row" for="settings-presence-quests">
+                    <input id="settings-presence-quests" type="checkbox" />
+                    <span data-i18n="settings.richPresenceQuests">Quests</span>
+                  </label>
+                  <label class="toggle-row is-disabled" for="settings-presence-save-time">
+                    <input id="settings-presence-save-time" type="checkbox" disabled />
+                    <span data-i18n="settings.richPresenceSaveTime">Save time</span>
+                  </label>
+                </div>
+                <p class="field-hint" data-i18n="settings.richPresenceSaveTimeUnavailable">Save time is unavailable in this version.</p>
+
+                <label class="toggle-row" for="settings-presence-timer">
+                  <input id="settings-presence-timer" type="checkbox" />
+                  <span data-i18n="settings.richPresenceTimer">Show elapsed timer</span>
+                </label>
+
+                <p class="field-hint" data-i18n="settings.richPresencePrivacy">Selected data is visible to your friends on Discord.</p>
+
+                <div class="action-row">
+                  <button id="settings-presence-reset" class="secondary" type="button" data-i18n="settings.richPresenceReset">Restore defaults</button>
+                </div>
               </div>
             </div>
-
-            <p class="help-text" data-i18n="audio.appliedOnLaunch">Changes are applied the next time the game starts.</p>
           </section>
 
           <section id="settings-view" class="panel page-view" hidden>
@@ -498,101 +594,6 @@
                 <button id="settings-shortcut-cancel" class="secondary" type="button" data-i18n="settings.shortcutCancel">Cancel</button>
               </div>
               <p class="field-hint" data-i18n="settings.shortcutEditHint">Double-click the field to record a new combination.</p>
-            </div>
-
-            <h2 class="settings-section-title" data-i18n="settings.section.richPresence">Rich Presence</h2>
-            <div class="settings-card" id="settings-rich-presence-card">
-              <h3 class="settings-card-title" data-i18n="settings.richPresenceTitle">Discord Rich Presence</h3>
-
-              <label class="toggle-row" for="settings-rich-presence-enabled">
-                <input id="settings-rich-presence-enabled" type="checkbox" />
-                <span data-i18n="settings.richPresence">Rich Presence</span>
-              </label>
-              <p class="field-hint" data-i18n="settings.richPresenceHint">Shows the current Dust activity in Discord while the game is running.</p>
-              <p id="presence-module-status" class="field-hint module-status" hidden></p>
-
-              <div class="presence-preview" id="presence-preview" aria-live="polite">
-                <div class="presence-preview-top">
-                  <span class="presence-preview-app" data-i18n="settings.richPresencePreviewApp">Dust: An Elysian Tail</span>
-                  <span class="presence-preview-badge" data-i18n="settings.richPresencePreviewSample">Sample data</span>
-                  <span id="presence-preview-demo-badge" class="presence-preview-badge" data-i18n="settings.richPresencePreviewDemo" hidden>Demo preview</span>
-                </div>
-                <div class="presence-preview-details" id="presence-preview-details"></div>
-                <div class="presence-preview-state" id="presence-preview-state"></div>
-                <div class="presence-preview-timer" id="presence-preview-timer"></div>
-                <div class="presence-preview-counter" id="presence-preview-counter"></div>
-              </div>
-              <p id="presence-preview-note" class="field-hint" hidden></p>
-
-              <label class="field-label" for="settings-presence-preview-mode" data-i18n="settings.richPresencePreviewMode">Preview mode</label>
-              <select id="settings-presence-preview-mode" class="field-select">
-                <option value="game" data-i18n="settings.richPresenceModeGame">Exploring</option>
-                <option value="mainMenu" data-i18n="settings.richPresenceModeMainMenu">Main menu</option>
-                <option value="menu" data-i18n="settings.richPresenceModeMenu">Menu</option>
-                <option value="inventory" data-i18n="settings.richPresenceModeInventory">Inventory</option>
-                <option value="dialogue" data-i18n="settings.richPresenceModeDialogue">Dialogue</option>
-                <option value="worldMap" data-i18n="settings.richPresenceModeWorldMap">World map</option>
-              </select>
-
-              <fieldset class="presence-preset-group">
-                <legend class="field-label" data-i18n="settings.richPresencePreset">Style</legend>
-                <label class="presence-preset">
-                  <input type="radio" name="presence-preset" value="minimal" />
-                  <span data-i18n="settings.richPresencePresetMinimal">Minimal</span>
-                </label>
-                <label class="presence-preset">
-                  <input type="radio" name="presence-preset" value="standard" />
-                  <span data-i18n="settings.richPresencePresetStandard">Standard</span>
-                </label>
-                <label class="presence-preset">
-                  <input type="radio" name="presence-preset" value="detailed" />
-                  <span data-i18n="settings.richPresencePresetDetailed">Detailed</span>
-                </label>
-                <label class="presence-preset">
-                  <input type="radio" name="presence-preset" value="custom" />
-                  <span data-i18n="settings.richPresencePresetCustom">Custom</span>
-                </label>
-              </fieldset>
-
-              <p class="field-label" data-i18n="settings.richPresenceSecondLine">Second line</p>
-              <div class="presence-token-grid">
-                <label class="toggle-row" for="settings-presence-region">
-                  <input id="settings-presence-region" type="checkbox" />
-                  <span data-i18n="settings.richPresenceRegion">Region</span>
-                </label>
-                <label class="toggle-row" for="settings-presence-level">
-                  <input id="settings-presence-level" type="checkbox" />
-                  <span data-i18n="settings.richPresenceLevel">Level</span>
-                </label>
-                <label class="toggle-row" for="settings-presence-progress">
-                  <input id="settings-presence-progress" type="checkbox" />
-                  <span data-i18n="settings.richPresenceProgress">Progress</span>
-                </label>
-                <label class="toggle-row" for="settings-presence-gold">
-                  <input id="settings-presence-gold" type="checkbox" />
-                  <span data-i18n="settings.richPresenceGold">Gold</span>
-                </label>
-                <label class="toggle-row" for="settings-presence-quests">
-                  <input id="settings-presence-quests" type="checkbox" />
-                  <span data-i18n="settings.richPresenceQuests">Quests</span>
-                </label>
-                <label class="toggle-row is-disabled" for="settings-presence-save-time">
-                  <input id="settings-presence-save-time" type="checkbox" disabled />
-                  <span data-i18n="settings.richPresenceSaveTime">Save time</span>
-                </label>
-              </div>
-              <p class="field-hint" data-i18n="settings.richPresenceSaveTimeUnavailable">Save time is unavailable in this version.</p>
-
-              <label class="toggle-row" for="settings-presence-timer">
-                <input id="settings-presence-timer" type="checkbox" />
-                <span data-i18n="settings.richPresenceTimer">Show elapsed timer</span>
-              </label>
-
-              <p class="field-hint" data-i18n="settings.richPresencePrivacy">Selected data is visible to your friends on Discord.</p>
-
-              <div class="action-row">
-                <button id="settings-presence-reset" class="secondary" type="button" data-i18n="settings.richPresenceReset">Restore defaults</button>
-              </div>
             </div>
 
             <h2 class="settings-section-title" data-i18n="settings.section.maintenance">Maintenance</h2>

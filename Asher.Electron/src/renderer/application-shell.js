@@ -5,7 +5,7 @@ import { logDiagnostic, refreshDiagnosticLogFooter } from './diagnostic-log.js';
 /** @typedef {import('./application-state.js').ApplicationState} ApplicationState */
 /** @typedef {import('./environment-preflight.js').PreflightResult} PreflightResult */
 /** @typedef {'booting' | 'connecting' | 'loading-app' | 'ready' | 'host-error' | 'preflight'} ShellPhase */
-/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'contentPatcher' | 'audio' | 'settings' | 'install' | 'uninstall'} AppScreen */
+/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'patchConfig' | 'settings' | 'install' | 'uninstall'} AppScreen */
 
 /**
  * Central application shell — startup, host lifecycle, navigation, shared state.
@@ -267,6 +267,7 @@ export class ApplicationShell {
       if (
         !this.#screen ||
         (this.#screen === 'manager' && !state.isConfigured) ||
+        (this.#screen === 'patchConfig' && !state.isConfigured) ||
         (this.#screen === 'home' && !state.isConfigured) ||
         (this.#screen === 'welcome' && state.mode === 'manager' && state.isConfigured)
       ) {
@@ -315,6 +316,10 @@ export class ApplicationShell {
       return;
     }
 
+    if (screen === 'contentPatcher' || screen === 'audio') {
+      screen = 'patchConfig';
+    }
+
     if (screen === 'home' && !this.canShowHome && !options.force) {
       this.#screen = this.canShowManager ? 'manager' : 'setup';
       this.#notify();
@@ -333,7 +338,7 @@ export class ApplicationShell {
       return;
     }
 
-    if (screen === 'contentPatcher' && !this.canShowManager && !options.force) {
+    if (screen === 'patchConfig' && !this.canShowManager && !options.force) {
       this.#screen = 'setup';
       this.#notify();
       await this.#enterScreen('setup');

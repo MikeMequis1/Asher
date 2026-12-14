@@ -31,9 +31,10 @@ import {
 } from './rich-presence-preview.js';
 import { SettingsController } from './settings-controller.js';
 import { progressText } from './progress-text.js';
-import { audioCueLabel } from './dust-regions.js';
+import { audioCueLabel, audioCuePresence } from './dust-regions.js';
 import {
   MODULE_FILES,
+  activePatchFeatures,
   audioAvailability,
   canImportAudio,
   moduleState,
@@ -83,6 +84,7 @@ async function loadFeatureMods() {
   } catch {
     featureMods = null;
   }
+  renderSidebar();
 }
 
 function renderModuleStatus(element, moduleLabelKey, state, hintKey) {
@@ -99,6 +101,21 @@ function renderModuleStatus(element, moduleLabelKey, state, hintKey) {
 function currentModuleState(fileName) {
   return moduleState(featureMods, fileName);
 }
+
+function activeFeatures() {
+  return activePatchFeatures(featureMods);
+}
+
+const PATCH_TAB_ORDER = ['content', 'audio', 'presence'];
+let patchConfigTab = null;
+
+function availablePatchTabs() {
+  const features = activeFeatures();
+  return PATCH_TAB_ORDER.filter((tab) =>
+    tab === 'content' ? features.content : tab === 'audio' ? features.audio : features.richPresence
+  );
+}
+
 const settings = new SettingsController(client);
 
 const appShell = document.querySelector('.app-shell');
@@ -139,12 +156,10 @@ const homeActiveWarningText = document.getElementById('home-active-warning-text'
 const homeInstallRow = document.getElementById('home-install-row');
 const homeInstallActive = document.getElementById('home-install-active');
 const homeCardManager = document.getElementById('home-card-manager');
-const homeCardContent = document.getElementById('home-card-content');
-const homeCardAudio = document.getElementById('home-card-audio');
+const homeCardPatchConfig = document.getElementById('home-card-patch-config');
 const homeCardSettings = document.getElementById('home-card-settings');
 const homeCardManagerStatus = document.getElementById('home-card-manager-status');
-const homeCardContentStatus = document.getElementById('home-card-content-status');
-const homeCardAudioStatus = document.getElementById('home-card-audio-status');
+const homeCardPatchConfigStatus = document.getElementById('home-card-patch-config-status');
 const homeCardSettingsStatus = document.getElementById('home-card-settings-status');
 const homeCardNewInstallation = document.getElementById('home-card-new-installation');
 const homeCardLaunch = document.getElementById('home-card-launch');
@@ -223,8 +238,10 @@ const managerStats = document.getElementById('manager-stats');
 const activeCountEl = document.getElementById('active-count');
 const totalCountEl = document.getElementById('total-count');
 
-const contentPatcherView = document.getElementById('content-patcher-view');
-const refreshReplacementsButton = document.getElementById('refresh-replacements');
+const patchConfigView = document.getElementById('patch-config-view');
+const patchTabs = Array.from(document.querySelectorAll('[data-patch-tab]'));
+const patchPanels = Array.from(document.querySelectorAll('[data-patch-panel]'));
+const refreshPatchConfigButton = document.getElementById('refresh-patch-config');
 const contentTargetInput = document.getElementById('content-target-input');
 const contentSourceInput = document.getElementById('content-source-input');
 const contentBrowseButton = document.getElementById('content-browse');
@@ -239,8 +256,6 @@ const replacementStats = document.getElementById('replacement-stats');
 const replacementActiveCountEl = document.getElementById('replacement-active-count');
 const replacementTotalCountEl = document.getElementById('replacement-total-count');
 
-const audioView = document.getElementById('audio-view');
-const audioRefreshButton = document.getElementById('audio-refresh');
 const audioInstallationEl = document.getElementById('audio-installation');
 const audioModuleStateEl = document.getElementById('audio-module-state');
 const audioConfigStateEl = document.getElementById('audio-config-state');
@@ -251,10 +266,12 @@ const audioAssetsPathEl = document.getElementById('audio-assets-path');
 const audioConfigPathEl = document.getElementById('audio-config-path');
 const audioConfigErrorEl = document.getElementById('audio-config-error');
 const audioSearchInput = document.getElementById('audio-search');
+const audioCueSelect = document.getElementById('audio-cue-select');
+const audioGainSlider = document.getElementById('audio-gain-slider');
+const audioGainValue = document.getElementById('audio-gain-value');
+const audioGainReset = document.getElementById('audio-gain-reset');
 const audioLoading = document.getElementById('audio-loading');
 const audioError = document.getElementById('audio-error');
-const audioEmpty = document.getElementById('audio-empty');
-const audioCueList = document.getElementById('audio-cue-list');
 const audioSelectedCueEl = document.getElementById('audio-selected-cue');
 const audioFileInput = document.getElementById('audio-file-input');
 const audioBrowseButton = document.getElementById('audio-browse');
@@ -345,10 +362,13 @@ setup.onChange = renderSetup;
 installation.onChange = renderInstall;
 uninstallation.onChange = renderUninstall;
 manager.onChange = renderManager;
-contentPatcher.onChange = renderContentPatcher;
-audioManager.onChange = renderAudioManager;
+contentPatcher.onChange = renderPatchConfig;
+audioManager.onChange = renderPatchConfig;
 launchGame.onChange = renderHome;
-settings.onChange = renderSettings;
+settings.onChange = () => {
+  renderSettings();
+  renderPatchConfig();
+};
 installations.onChange = renderSettings;
 
 onLanguageChange(() => {
@@ -457,6 +477,7 @@ function renderSidebar() {
     return;
   }
 
+  const features = activeFeatures();
   const items = shell.isManagerMode
     ? [
         { id: 'home', label: t('nav.home'), icon: NAV_ICONS.home, screen: 'home', enabled: shell.canShowHome },
@@ -467,20 +488,17 @@ function renderSidebar() {
           screen: 'manager',
           enabled: shell.canShowManager
         },
-        {
-          id: 'contentPatcher',
-          label: t('nav.contentPatcher'),
-          icon: NAV_ICONS.contentPatcher,
-          screen: 'contentPatcher',
-          enabled: shell.canShowManager
-        },
-        {
-          id: 'audio',
-          label: t('nav.audio'),
-          icon: NAV_ICONS.contentPatcher,
-          screen: 'audio',
-          enabled: shell.canShowManager
-        },
+        ...(features.any
+          ? [
+              {
+                id: 'patchConfig',
+                label: t('nav.patchConfig'),
+                icon: NAV_ICONS.contentPatcher,
+                screen: 'patchConfig',
+                enabled: shell.canShowManager
+              }
+            ]
+          : []),
         { id: 'settings', label: t('nav.settings'), icon: NAV_ICONS.settings, screen: 'settings', enabled: true }
       ]
     : [
@@ -657,18 +675,17 @@ shell.onEnterScreen = async (screen) => {
     return;
   }
 
-  if (screen === 'contentPatcher') {
+  if (screen === 'patchConfig') {
     await loadFeatureMods();
-    await contentPatcher.loadReplacements();
-    if (!shell.canShowManager) {
-      await shell.handleConfigurationLost(t('setup.configurationLost'));
+    if (!activeFeatures().any) {
+      await shell.navigateTo('home');
+      return;
     }
-    return;
-  }
-
-  if (screen === 'audio') {
-    await loadFeatureMods();
+    await contentPatcher.loadReplacements();
     await audioManager.load();
+    await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
+    syncSettingsForm();
+    renderPatchConfig();
     if (!shell.canShowManager) {
       await shell.handleConfigurationLost(t('setup.configurationLost'));
     }
@@ -732,7 +749,7 @@ function renderShell() {
   renderInstall();
   renderUninstall();
   renderManager(true);
-  renderContentPatcher(true);
+  renderPatchConfig();
   renderSettings();
 }
 
@@ -883,8 +900,7 @@ function renderShellPhase() {
       uninstall: 'app.subtitle.uninstall',
       home: 'app.subtitle.home',
       manager: 'app.subtitle.manager',
-      contentPatcher: 'app.subtitle.contentPatcher',
-      audio: 'app.subtitle.audio',
+      patchConfig: 'app.subtitle.patchConfig',
       settings: 'app.subtitle.settings',
       setup: 'app.subtitle.setup'
     };
@@ -896,8 +912,7 @@ function renderShellPhase() {
   homeView.hidden = true;
   setupView.hidden = true;
   managerView.hidden = true;
-  contentPatcherView.hidden = true;
-  audioView.hidden = true;
+  patchConfigView.hidden = true;
   settingsView.hidden = true;
   installView.hidden = true;
   uninstallView.hidden = true;
@@ -931,13 +946,8 @@ function renderShellPhase() {
     return;
   }
 
-  if (shell.screen === 'contentPatcher') {
-    contentPatcherView.hidden = false;
-    return;
-  }
-
-  if (shell.screen === 'audio') {
-    audioView.hidden = false;
+  if (shell.screen === 'patchConfig') {
+    patchConfigView.hidden = false;
     return;
   }
 
@@ -976,6 +986,10 @@ function renderHome() {
   homeInstallRow.hidden = !activeNeedsInstall;
   homeInstallActive.disabled = !shell.canShowManager;
 
+  const features = activeFeatures();
+  homeCardPatchConfig.hidden = !features.any;
+  homeCardPatchConfig.disabled = !features.any;
+
   homeCardLaunch.hidden = !shell.canLaunchGame;
   homeCardLaunch.disabled = !shell.canLaunchGame || launchGame.launching;
 
@@ -1000,35 +1014,27 @@ function renderHomeCardStatuses(active) {
       : null
   );
 
-  const contentState = currentModuleState(MODULE_FILES.contentPatcher);
-  setCardStatus(
-    homeCardContentStatus,
-    contentPatcher.loadState === 'loaded'
-      ? t('home.card.contentStatus', {
-          status: t(`moduleStatus.${contentState}`),
-          active: String(contentPatcher.activeCount),
-          total: String(contentPatcher.totalCount)
-        })
-      : contentState === 'unknown'
-        ? null
-        : t('home.card.moduleStatus', { status: t(`moduleStatus.${contentState}`) }),
-    contentState === 'missing' || contentState === 'disabled'
-  );
-
-  const audioState = currentModuleState(MODULE_FILES.audio);
-  const audio = audioManager.state;
-  setCardStatus(
-    homeCardAudioStatus,
-    audioManager.loadState === 'loaded' && audio
-      ? t('home.card.audioStatus', {
-          status: t(`moduleStatus.${audioState}`),
-          configured: String(audio.configuredCount ?? 0)
-        })
-      : audioState === 'unknown'
-        ? null
-        : t('home.card.moduleStatus', { status: t(`moduleStatus.${audioState}`) }),
-    audioState === 'missing' || audioState === 'disabled'
-  );
+  const features = activeFeatures();
+  const parts = [];
+  if (features.content) {
+    parts.push(
+      t('home.card.patchConfigContent', {
+        active: String(contentPatcher.activeCount),
+        total: String(contentPatcher.totalCount)
+      })
+    );
+  }
+  if (features.audio) {
+    parts.push(
+      t('home.card.patchConfigAudio', {
+        configured: String(audioManager.state?.configuredCount ?? 0)
+      })
+    );
+  }
+  if (features.richPresence) {
+    parts.push(t('home.card.patchConfigPresence'));
+  }
+  setCardStatus(homeCardPatchConfigStatus, parts.join(' · ') || null);
 
   setCardStatus(
     homeCardSettingsStatus,
@@ -1298,8 +1304,57 @@ function renderManagerChrome() {
 /** @type {boolean} */
 let suppressReplacementToggleChange = false;
 
+function renderPatchConfig() {
+  if (!shell.isApplicationReady || shell.screen !== 'patchConfig') {
+    return;
+  }
+
+  const tabs = availablePatchTabs();
+  if (tabs.length === 0) {
+    void shell.navigateTo('home');
+    return;
+  }
+
+  if (!patchConfigTab || !tabs.includes(patchConfigTab)) {
+    patchConfigTab = tabs[0];
+  }
+
+  for (const button of patchTabs) {
+    const tab = button.dataset.patchTab;
+    const available = tabs.includes(tab);
+    button.hidden = !available;
+    const selected = available && tab === patchConfigTab;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+  }
+
+  for (const panel of patchPanels) {
+    panel.hidden = panel.dataset.patchPanel !== patchConfigTab;
+  }
+
+  refreshPatchConfigButton.disabled =
+    !shell.isHostReady ||
+    contentPatcher.adding ||
+    contentPatcher.busyTarget !== null ||
+    audioManager.busyCue !== null ||
+    contentPatcher.loadState === 'loading' ||
+    audioManager.loadState === 'loading';
+
+  if (patchConfigTab === 'content') {
+    renderContentPatcher(true);
+  } else if (patchConfigTab === 'audio') {
+    renderAudioManager();
+  } else if (patchConfigTab === 'presence') {
+    renderSettingsPresence();
+  }
+}
+
 function renderContentPatcher(forceFull = false) {
-  if (!shell.isApplicationReady || shell.screen !== 'contentPatcher') {
+  if (
+    !shell.isApplicationReady ||
+    shell.screen !== 'patchConfig' ||
+    patchConfigTab !== 'content'
+  ) {
     return;
   }
 
@@ -1338,12 +1393,6 @@ function renderContentPatcherChrome() {
         ? 'contentPatcher.moduleDisabledHint'
         : null
   );
-
-  refreshReplacementsButton.disabled =
-    !shell.isHostReady ||
-    contentPatcher.busyTarget !== null ||
-    contentPatcher.adding ||
-    contentPatcher.loadState === 'loading';
 
   replacementLoading.hidden = contentPatcher.loadState !== 'loading';
   replacementEmpty.hidden = contentPatcher.loadState !== 'empty';
@@ -1819,7 +1868,11 @@ function updatePresencePreview() {
 }
 
 function renderAudioManager() {
-  if (!shell.isApplicationReady || shell.screen !== 'audio') {
+  if (
+    !shell.isApplicationReady ||
+    shell.screen !== 'patchConfig' ||
+    patchConfigTab !== 'audio'
+  ) {
     return;
   }
 
@@ -1827,10 +1880,6 @@ function renderAudioManager() {
   audioLoading.hidden = audioManager.loadState !== 'loading';
   audioError.hidden = audioManager.loadState !== 'error';
   audioError.textContent = audioManager.error ?? '';
-  audioCueList.hidden = audioManager.loadState !== 'loaded';
-  audioEmpty.hidden = true;
-  audioRefreshButton.disabled =
-    !shell.isHostReady || audioManager.loadState === 'loading' || audioManager.busyCue !== null;
 
   const moduleLabel = !state
     ? '-'
@@ -1879,26 +1928,40 @@ function renderAudioManager() {
           ? t('audio.nativeMissingHint')
           : '';
 
-  if (!state || audioManager.loadState !== 'loaded') {
-    audioCueList.innerHTML = '';
-    return;
-  }
-
   const query = audioSearchInput.value.trim().toLowerCase();
-  const cues = state.cues.filter(
+  const allCues = state?.cues ?? [];
+  const selected = allCues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
+  let cues = allCues.filter(
     (cue) =>
       !query ||
       cue.cue.toLowerCase().includes(query) ||
       (audioCueLabel(cue.cue)?.toLowerCase().includes(query) ?? false)
   );
-  audioCueList.innerHTML = '';
-  for (const cue of cues) {
-    audioCueList.appendChild(createAudioCueItem(cue));
+  if (selected && !cues.some((cue) => cue.cue === selected.cue)) {
+    cues = [selected, ...cues];
   }
 
-  const selected = state.cues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
+  audioCueSelect.innerHTML = '';
+  for (const cue of cues) {
+    const label = audioCueLabel(cue.cue);
+    const status = cue.configured
+      ? cue.valid
+        ? t('audio.valid')
+        : t('audio.invalidAsset')
+      : t('audio.notConfigured');
+    const option = document.createElement('option');
+    option.value = cue.cue;
+    option.textContent = `${label ? `${label} (${cue.cue})` : cue.cue} · wave ${cue.wave} · ${status}`;
+    audioCueSelect.appendChild(option);
+  }
+  audioCueSelect.disabled = cues.length === 0 || audioManager.loadState !== 'loaded';
+  audioCueSelect.value = selected?.cue ?? cues[0]?.cue ?? '';
+
+  const presence = selected ? audioCuePresence(selected.cue) : null;
   audioSelectedCueEl.textContent = selected
-    ? `${audioCueLabel(selected.cue) ?? selected.cue} · wave ${selected.wave}`
+    ? `${audioCueLabel(selected.cue) ?? selected.cue} · wave ${selected.wave}${
+        presence ? ` · ${t(presence.key, presence.params)}` : ''
+      }`
     : t('audio.selectCue');
   audioFileInput.value = audioManager.selectedFile ?? '';
   audioFileInfo.hidden = !audioManager.fileInfo && !selected?.configured;
@@ -1923,106 +1986,44 @@ function renderAudioManager() {
     audioFileInfo.textContent = '';
   }
 
+  const busy = audioManager.busyCue !== null;
+  const gainDb = selected?.gainDb ?? 0;
+  audioGainSlider.min = String(AUDIO_GAIN_MIN_DB);
+  audioGainSlider.max = String(AUDIO_GAIN_MAX_DB);
+  audioGainSlider.step = String(AUDIO_GAIN_STEP_DB);
+  audioGainSlider.value = String(gainDb);
+  audioGainSlider.disabled = busy || !selected?.configured;
+  audioGainValue.textContent = formatGainDb(gainDb);
+  audioGainReset.disabled = busy || !selected?.configured || Number(gainDb) === 0;
+
   audioActionError.hidden = !audioManager.actionError;
   audioActionError.textContent = audioManager.actionError ?? '';
   audioImportButton.disabled = !canImportAudio({
     availability,
     hasFile: Boolean(audioManager.fileInfo?.success && audioManager.selectedCue),
-    busy: audioManager.busyCue !== null,
+    busy,
     hostReady: shell.isHostReady
   });
-  audioRemoveButton.disabled =
-    !shell.isHostReady ||
-    audioManager.busyCue !== null ||
-    !selected?.configured;
-}
-
-function createAudioCueItem(cue) {
-  const item = document.createElement('li');
-  item.className = 'mod-item audio-cue-item';
-  item.dataset.cue = cue.cue;
-  if (cue.cue === audioManager.selectedCue) item.classList.add('audio-cue-selected');
-
-  const info = document.createElement('div');
-  info.className = 'mod-info';
-  const title = document.createElement('div');
-  title.className = 'mod-name';
-  const cueLabel = audioCueLabel(cue.cue);
-  title.textContent = cueLabel
-    ? `${cueLabel} (${cue.cue}) · wave ${cue.wave}`
-    : `${cue.cue} · wave ${cue.wave}`;
-  const description = document.createElement('div');
-  description.className = 'mod-description';
-  if (!cue.configured) {
-    description.textContent = t('audio.notConfigured');
-  } else {
-    const status = !cue.enabled
-      ? t('audio.disabled')
-      : cue.valid
-        ? t('audio.valid')
-        : t('audio.invalidAsset');
-    const shared = cue.sharedBy?.length ? ` · ${t('audio.shared', { cues: cue.sharedBy.join(', ') })}` : '';
-    description.textContent = `${cue.fileName ?? cue.asset} · ${status}${shared}`;
-  }
-  info.append(title, description);
-
-  const actions = document.createElement('div');
-  actions.className = 'audio-cue-actions';
-  const select = document.createElement('button');
-  select.type = 'button';
-  select.className = 'secondary';
-  select.dataset.action = 'select';
-  select.textContent = t('audio.select');
-  actions.appendChild(select);
-  if (cue.configured) {
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'danger';
-    remove.dataset.action = 'remove';
-    remove.textContent = t('audio.remove');
-    remove.disabled = audioManager.busyCue !== null;
-    actions.appendChild(remove);
-    info.appendChild(createAudioGainRow(cue));
-  }
-  item.append(info, actions);
-  return item;
-}
-
-function createAudioGainRow(cue) {
-  const row = document.createElement('div');
-  row.className = 'audio-gain-row';
-  const label = document.createElement('span');
-  label.className = 'audio-gain-label';
-  label.textContent = t('audio.gainLabel');
-  const slider = document.createElement('input');
-  slider.type = 'range';
-  slider.className = 'audio-gain-slider';
-  slider.min = String(AUDIO_GAIN_MIN_DB);
-  slider.max = String(AUDIO_GAIN_MAX_DB);
-  slider.step = String(AUDIO_GAIN_STEP_DB);
-  slider.value = String(cue.gainDb ?? 0);
-  slider.dataset.action = 'gain';
-  slider.disabled = audioManager.busyCue !== null;
-  const value = document.createElement('span');
-  value.className = 'audio-gain-value';
-  value.textContent = formatGainDb(cue.gainDb ?? 0);
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.className = 'secondary audio-gain-reset';
-  reset.dataset.action = 'gain-reset';
-  reset.textContent = t('audio.gainReset');
-  reset.disabled = audioManager.busyCue !== null || Number(slider.value) === 0;
-  slider.addEventListener('input', () => {
-    value.textContent = formatGainDb(Number(slider.value));
-  });
-  row.append(label, slider, value, reset);
-  return row;
+  audioRemoveButton.disabled = !shell.isHostReady || busy || !selected?.configured;
 }
 
 function formatGainDb(gainDb) {
   const rounded = Math.round(gainDb * 10) / 10;
   return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)} dB`;
 }
+function renderSettingsPresence() {
+  if (
+    !shell.isApplicationReady ||
+    shell.screen !== 'patchConfig' ||
+    patchConfigTab !== 'presence'
+  ) {
+    return;
+  }
+
+  syncPresenceControlState();
+  updatePresencePreview();
+}
+
 function renderSettings() {
   if (!shell.isApplicationReady || shell.screen !== 'settings') {
     return;
@@ -2390,8 +2391,7 @@ async function persistSettings(options = {}) {
 welcomeBeginButton.addEventListener('click', () => shell.navigateTo('setup'));
 
 homeCardManager.addEventListener('click', () => shell.navigateTo('manager'));
-homeCardContent.addEventListener('click', () => shell.navigateTo('contentPatcher'));
-homeCardAudio.addEventListener('click', () => shell.navigateTo('audio'));
+homeCardPatchConfig.addEventListener('click', () => shell.navigateTo('patchConfig'));
 homeCardSettings.addEventListener('click', () => shell.navigateTo('settings'));
 homeCardNewInstallation.addEventListener('click', async () => {
   const selected = await client.pickFolder();
@@ -2610,11 +2610,27 @@ modList.addEventListener('change', async (event) => {
   );
 });
 
-refreshReplacementsButton.addEventListener('click', async () => {
-  await contentPatcher.loadReplacements();
+refreshPatchConfigButton.addEventListener('click', async () => {
+  await loadFeatureMods();
+  const features = activeFeatures();
+  if (features.content) await contentPatcher.loadReplacements();
+  if (features.audio) await audioManager.load();
+  if (features.richPresence) {
+    await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
+    syncSettingsForm();
+  }
+  renderPatchConfig();
   if (!shell.canShowManager) {
     await shell.handleConfigurationLost(t('setup.configurationLost'));
   }
+});
+
+patchTabs.forEach((button) => {
+  button.addEventListener('click', () => {
+    if (!button.dataset.patchTab) return;
+    patchConfigTab = button.dataset.patchTab;
+    renderPatchConfig();
+  });
 });
 
 contentTargetInput.addEventListener('input', updateContentAddButtonState);
@@ -2768,38 +2784,22 @@ replacementEditDialog.addEventListener('close', () => {
   editingReplacementTarget = null;
 });
 
-audioRefreshButton.addEventListener('click', () => audioManager.load());
 audioSearchInput.addEventListener('input', () => renderAudioManager());
-audioCueList.addEventListener('click', async (event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLElement)) return;
-  const row = target.closest('.audio-cue-item');
-  if (!(row instanceof HTMLLIElement) || !row.dataset.cue) return;
-  const action = target.closest('button')?.dataset.action;
-  if (action === 'gain-reset') {
-    if (audioManager.busyCue !== null) return;
-    await saveAudioGain(row.dataset.cue, 0);
-    return;
-  }
-  if (action === 'remove') {
-    if (!window.confirm(t('audio.removeConfirm', { cue: row.dataset.cue }))) return;
-    const removed = await audioManager.remove(row.dataset.cue);
-    if (removed) {
-      showActionBanner('success', t('audio.removeSuccess'));
-    } else {
-      showActionBanner('error', audioManager.actionError || t('audio.removeFailed'));
-    }
-    return;
-  }
-  audioManager.selectCue(row.dataset.cue);
+audioCueSelect.addEventListener('change', () => {
+  if (audioCueSelect.value) audioManager.selectCue(audioCueSelect.value);
 });
-
-audioCueList.addEventListener('change', async (event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLInputElement) || target.dataset.action !== 'gain') return;
-  const row = target.closest('.audio-cue-item');
-  if (!row?.dataset.cue) return;
-  await saveAudioGain(row.dataset.cue, Number(target.value));
+audioGainSlider.addEventListener('input', () => {
+  audioGainValue.textContent = formatGainDb(Number(audioGainSlider.value));
+});
+audioGainSlider.addEventListener('change', async () => {
+  const cue = audioManager.selectedCue;
+  if (!cue || audioManager.busyCue !== null) return;
+  await saveAudioGain(cue, Number(audioGainSlider.value));
+});
+audioGainReset.addEventListener('click', async () => {
+  const cue = audioManager.selectedCue;
+  if (!cue || audioManager.busyCue !== null) return;
+  await saveAudioGain(cue, 0);
 });
 
 async function saveAudioGain(cue, gainDb) {
