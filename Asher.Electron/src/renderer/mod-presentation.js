@@ -45,6 +45,23 @@ const MODULES = {
 const FALLBACK_NAME = 'mods.unknown.name';
 const FALLBACK_DESC = 'mods.unknown.desc';
 
+const ORIGINAL_NAMES = Object.freeze({
+  'asher.patching.audio': 'Audio Replacement',
+  'asher.patching.contentpatcher': 'Content Patcher',
+  'asher.patching.debugenabler': 'Debug Menu',
+  'asher.patching.disableairseek': 'Disable Air Seek',
+  'asher.patching.disabledropdespawn': 'Disable Drop Despawn',
+  'asher.patching.fullscreenswitch': 'Fullscreen Shortcut',
+  'asher.patching.graphicsdeprofiler': 'Graphics Deprofiler',
+  'asher.patching.introskipper': 'Intro Skipper',
+  'asher.patching.mutevoiceacting': 'Mute Voice Acting',
+  'asher.patching.overheatdisabler': 'Overheat Disabler',
+  'asher.patching.prevstatefix': 'State Fix',
+  'asher.patching.richpresence': 'Discord Rich Presence',
+  'asher.patching.sessionstate': 'Session State',
+  'asher.patching.switchlang': 'Language Switcher'
+});
+
 /**
  * Modules that own a screen in the manager (resource/feature modules) instead of changing
  * gameplay rules.
@@ -67,14 +84,34 @@ const NORMALIZED = new Map(
  */
 export function resolveModPresentation(mod, t) {
   const base = String(mod?.fileName ?? '').replace(/\.dll$/i, '');
-  const entry = NORMALIZED.get(base.toLowerCase());
+  const key = base.toLowerCase();
+  const entry = NORMALIZED.get(key);
   if (!entry) {
     return {
       name: mod?.name || t(FALLBACK_NAME),
-      description: mod?.description || mod?.fileName || t(FALLBACK_DESC)
+      description: mod?.description || mod?.fileName || t(FALLBACK_DESC),
+      originalName: null
     };
   }
-  return { name: t(entry.name), description: t(entry.description) };
+  return {
+    name: t(entry.name),
+    description: t(entry.description),
+    originalName: ORIGINAL_NAMES[key] ?? null
+  };
+}
+
+/**
+ * Localized name plus the original (English) patch name in parentheses when they differ.
+ * @param {{ fileName?: string, name?: string, description?: string }} mod
+ * @param {(key: string) => string} t
+ */
+export function formatModDisplayName(mod, t) {
+  const presentation = resolveModPresentation(mod, t);
+  const original = presentation.originalName;
+  if (!original || original === presentation.name) {
+    return presentation.name;
+  }
+  return `${presentation.name} (${original})`;
 }
 
 /** @returns {string[]} file base names known to the presentation table */

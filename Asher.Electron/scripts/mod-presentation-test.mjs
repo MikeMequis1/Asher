@@ -4,7 +4,12 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { knownModules, resolveModCategory, resolveModPresentation } from '../src/renderer/mod-presentation.js';
+import {
+  formatModDisplayName,
+  knownModules,
+  resolveModCategory,
+  resolveModPresentation
+} from '../src/renderer/mod-presentation.js';
 
 const t = (key) => `t:${key}`;
 
@@ -15,6 +20,19 @@ test('known module resolves localized name and description', () => {
   );
   assert.equal(presentation.name, 't:mods.audio.name');
   assert.equal(presentation.description, 't:mods.audio.desc');
+});
+
+test('localized display name includes the original English patch name in parentheses', () => {
+  const t = (key) => (key === 'mods.prevState.name' ? 'Correção de Estado' : `t:${key}`);
+  assert.equal(
+    formatModDisplayName({ fileName: 'Asher.Patching.PrevStateFix.dll' }, t),
+    'Correção de Estado (State Fix)'
+  );
+  const english = (key) => (key === 'mods.prevState.name' ? 'State Fix' : `t:${key}`);
+  assert.equal(
+    formatModDisplayName({ fileName: 'Asher.Patching.PrevStateFix.dll' }, english),
+    'State Fix'
+  );
 });
 
 test('matching is case-insensitive and accepts names without .dll', () => {

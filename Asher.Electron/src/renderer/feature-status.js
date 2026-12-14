@@ -8,7 +8,10 @@
 export const MODULE_FILES = {
   richPresence: 'Asher.Patching.RichPresence.dll',
   contentPatcher: 'Asher.Patching.ContentPatcher.dll',
-  audio: 'Asher.Patching.Audio.dll'
+  audio: 'Asher.Patching.Audio.dll',
+  sessionState: 'Asher.Patching.SessionState.dll',
+  fullscreenSwitch: 'Asher.Patching.FullscreenSwitch.dll',
+  switchLang: 'Asher.Patching.SwitchLang.dll'
 };
 
 /**

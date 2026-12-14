@@ -18,7 +18,11 @@ import {
   t
 } from './localization.js';
 import { ModManagerController } from './mod-manager.js';
-import { resolveModCategory, resolveModPresentation } from './mod-presentation.js';
+import {
+  formatModDisplayName,
+  resolveModCategory,
+  resolveModPresentation
+} from './mod-presentation.js';
 import { registrationState } from './installation-registration.js';
 import { ContentPatcherController } from './content-patcher.js';
 import { AudioManagerController } from './audio-manager.js';
@@ -87,6 +91,12 @@ async function loadFeatureMods() {
   renderSidebar();
 }
 
+async function refreshFeatureModules() {
+  await loadFeatureMods();
+  renderHome();
+  renderPatchConfig();
+}
+
 function renderModuleStatus(element, moduleLabelKey, state, hintKey) {
   if (!element) return;
   element.hidden = false;
@@ -110,10 +120,7 @@ const PATCH_TAB_ORDER = ['content', 'audio', 'presence'];
 let patchConfigTab = null;
 
 function availablePatchTabs() {
-  const features = activeFeatures();
-  return PATCH_TAB_ORDER.filter((tab) =>
-    tab === 'content' ? features.content : tab === 'audio' ? features.audio : features.richPresence
-  );
+  return activeFeatures().any ? [...PATCH_TAB_ORDER] : [];
 }
 
 const settings = new SettingsController(client);
@@ -1586,11 +1593,17 @@ function createModItem(mod) {
   const title = document.createElement('div');
   title.className = 'mod-name';
   const presentation = resolveModPresentation(mod, t);
-  title.append(presentation.name);
-  // Only feature modules get a chip: gameplay patches are the norm, so labelling every one
-  // would add noise without telling the user anything.
+  const dependency = isDependencyMod(mod);
+  title.append(formatModDisplayName(mod, t));
+  // Only feature/dependency modules get a chip: gameplay patches are the norm, so labelling
+  // every one would add noise without telling the user anything.
   const category = resolveModCategory(mod);
-  if (category === 'mods.category.feature') {
+  if (dependency) {
+    const chip = document.createElement('span');
+    chip.className = 'mod-category is-dependency';
+    chip.textContent = t('manager.dependencyBadge');
+    title.append(chip);
+  } else if (category === 'mods.category.feature') {
     const chip = document.createElement('span');
     chip.className = 'mod-category';
     chip.textContent = t(category);
@@ -1609,8 +1622,10 @@ function createModItem(mod) {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.checked = mod.isEnabled;
+  checkbox.disabled = dependency;
   checkbox.setAttribute('role', 'switch');
   checkbox.setAttribute('aria-label', modStatusLabel(mod));
+  if (dependency) checkbox.title = t('manager.dependencyHint');
 
   const track = document.createElement('span');
   track.className = 'toggle-switch-track';
@@ -1630,12 +1645,30 @@ function createModItem(mod) {
  * @param {{ fileName: string, name: string, description: string, isEnabled: boolean }} mod
  */
 function modStatusLabel(mod) {
+  if (isDependencyMod(mod)) {
+    return t('manager.dependencyHint');
+  }
+
   const isUpdating = manager.togglingFileName === mod.fileName;
   if (isUpdating) {
     return t('manager.updating');
   }
 
   return mod.isEnabled ? t('manager.enabled') : t('manager.disabled');
+}
+
+function richPresenceEnabled() {
+  return manager.mods.some(
+    (mod) =>
+      mod.fileName.toLowerCase() === MODULE_FILES.richPresence.toLowerCase() && mod.isEnabled
+  );
+}
+
+function isDependencyMod(mod) {
+  return (
+    mod.fileName.toLowerCase() === MODULE_FILES.sessionState.toLowerCase() &&
+    richPresenceEnabled()
+  );
 }
 
 function renderModList() {
@@ -1757,6 +1790,7 @@ function updateModRow(fileName, item = null) {
   }
 
   const isUpdating = manager.togglingFileName === fileName;
+  const dependency = isDependencyMod(mod);
 
   if (!isUpdating && checkbox.checked !== mod.isEnabled) {
     suppressModToggleChange = true;
@@ -1764,7 +1798,8 @@ function updateModRow(fileName, item = null) {
     suppressModToggleChange = false;
   }
 
-  checkbox.disabled = isUpdating;
+  checkbox.disabled = isUpdating || dependency;
+  checkbox.title = dependency ? t('manager.dependencyHint') : '';
   checkbox.setAttribute('aria-label', modStatusLabel(mod));
   toggleLabel.classList.toggle('toggle-switch-loading', isUpdating);
 }
@@ -2287,6 +2322,7 @@ async function safeUninstallInstallation(installation) {
     }
 
     await shell.refreshApplicationState();
+    await refreshFeatureModules();
   }
 
   await shell.navigateTo('uninstall');
@@ -2301,6 +2337,7 @@ async function reinstallAsher(installation) {
     }
 
     await shell.refreshApplicationState();
+    await refreshFeatureModules();
   }
 
   setup.reset();
@@ -2320,6 +2357,7 @@ async function removeInstallation(installation) {
   }
 
   await shell.refreshApplicationState();
+  await refreshFeatureModules();
   await refreshSettingsDraft();
 
   if (!shell.canShowManager) {
@@ -2421,6 +2459,7 @@ installContinueButton.addEventListener('click', async () => {
   installation.reset();
   await shell.finishInstallation();
   await shell.refreshApplicationState();
+  await refreshFeatureModules();
 
   if (shouldAutoLaunch) {
     launchGame.clearMessages();
@@ -2486,6 +2525,7 @@ cancelUninstallButton.addEventListener('click', () => uninstallation.cancelUnins
 uninstallContinueButton.addEventListener('click', async () => {
   uninstallation.reset();
   await shell.refreshApplicationState();
+  await refreshFeatureModules();
   await shell.navigateTo(shell.applicationState?.recommendedScreen ?? 'welcome');
 });
 retryUninstallButton.addEventListener('click', async () => {
@@ -2561,6 +2601,7 @@ optInModuleList.addEventListener('click', async (event) => {
     return;
   }
 
+  await refreshFeatureModules();
   showActionBanner(
     'success',
     code === 'already_installed'
@@ -2593,13 +2634,21 @@ modList.addEventListener('change', async (event) => {
   manager.clearToggleError();
 
   const enabled = checkbox.checked;
-  const patchName = mod.name || mod.fileName;
+  const patchName = formatModDisplayName(mod, t);
 
   await manager.toggleMod(fileName, enabled);
 
   if (manager.toggleError) {
     showActionBanner('error', manager.toggleError || t('action.modFailed'));
     return;
+  }
+
+  if (fileName.toLowerCase() === MODULE_FILES.richPresence.toLowerCase()) {
+    await manager.loadMods();
+  }
+  await refreshFeatureModules();
+  if (fileName.toLowerCase() === MODULE_FILES.sessionState.toLowerCase()) {
+    renderModList();
   }
 
   showActionBanner(
@@ -2847,6 +2896,7 @@ installationsScanButton.addEventListener('click', async () => {
   }
 
   await shell.refreshApplicationState();
+  await refreshFeatureModules();
   await refreshSettingsDraft();
   renderSettings();
   const added = Math.max(0, installations.installations.length - before);
@@ -2875,6 +2925,7 @@ installationsAddButton.addEventListener('click', async () => {
       }
 
       await shell.refreshApplicationState();
+      await refreshFeatureModules();
       target = installations.activeInstallation ?? target;
     }
 
@@ -2898,6 +2949,7 @@ installationsAddButton.addEventListener('click', async () => {
   }
 
   await shell.refreshApplicationState();
+  await refreshFeatureModules();
   await refreshSettingsDraft();
 
   target = installations.installations.find(
@@ -2912,6 +2964,7 @@ installationsAddButton.addEventListener('click', async () => {
     }
 
     await shell.refreshApplicationState();
+    await refreshFeatureModules();
   }
 
   if (target?.asherInstalled) {
@@ -2944,6 +2997,7 @@ installationList.addEventListener('change', async (event) => {
   }
 
   await shell.refreshApplicationState();
+  await refreshFeatureModules();
   if (shell.needsInstallation && !shell.applicationState?.anyAsherInstalled) {
     await shell.navigateTo('setup');
     return;

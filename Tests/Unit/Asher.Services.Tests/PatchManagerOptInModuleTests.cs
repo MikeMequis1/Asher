@@ -60,6 +60,53 @@ public class PatchManagerOptInModuleTests
         Path.Combine(game, "Asher", "Mods", "disabled", fileName);
 
     [Fact]
+    public async Task Always_enabled_patches_are_hidden_and_moved_to_enabled()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        Directory.CreateDirectory(Path.Combine(game, "Asher", "Mods", "disabled"));
+        foreach (var fileName in new[]
+                 {
+                     "Asher.Patching.FullscreenSwitch.dll",
+                     "Asher.Patching.SwitchLang.dll"
+                 })
+        {
+            File.WriteAllBytes(DisabledFile(game, fileName), new byte[] { (byte)'M', (byte)'Z' });
+        }
+        var (service, _, _) = Create(game);
+
+        var mods = await service.GetModsAsync();
+
+        Assert.DoesNotContain(mods, mod =>
+            mod.FileName == "Asher.Patching.FullscreenSwitch.dll" ||
+            mod.FileName == "Asher.Patching.SwitchLang.dll");
+        Assert.True(File.Exists(ModsFile(game, "Asher.Patching.FullscreenSwitch.dll")));
+        Assert.True(File.Exists(ModsFile(game, "Asher.Patching.SwitchLang.dll")));
+        Assert.False(File.Exists(DisabledFile(game, "Asher.Patching.FullscreenSwitch.dll")));
+        Assert.False(File.Exists(DisabledFile(game, "Asher.Patching.SwitchLang.dll")));
+    }
+
+    [Fact]
+    public async Task Rich_presence_keeps_session_state_enabled_as_dependency()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        Directory.CreateDirectory(Path.Combine(game, "Asher", "Mods", "disabled"));
+        File.WriteAllBytes(ModsFile(game, RichPresenceFile), new byte[] { (byte)'M', (byte)'Z' });
+        File.WriteAllBytes(DisabledFile(game, "Asher.Patching.SessionState.dll"), new byte[] { (byte)'M', (byte)'Z' });
+        var (service, _, _) = Create(game);
+
+        var mods = await service.GetModsAsync();
+
+        Assert.True(File.Exists(ModsFile(game, "Asher.Patching.SessionState.dll")));
+        Assert.False(File.Exists(DisabledFile(game, "Asher.Patching.SessionState.dll")));
+        Assert.Contains(mods, mod =>
+            mod.FileName == "Asher.Patching.SessionState.dll" && mod.IsEnabled);
+        Assert.False(await service.SetModEnabledAsync("Asher.Patching.SessionState.dll", false));
+        Assert.True(File.Exists(ModsFile(game, "Asher.Patching.SessionState.dll")));
+    }
+
+    [Fact]
     public async Task Availability_reports_payload_state_without_installing()
     {
         using var temp = new TempDirectory();

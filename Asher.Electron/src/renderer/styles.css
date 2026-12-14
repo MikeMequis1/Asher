@@ -904,6 +904,12 @@ button.danger {
   vertical-align: middle;
 }
 
+.mod-category.is-dependency {
+  border-color: var(--accent-warm);
+  background: var(--accent-warm-soft);
+  color: var(--accent-orange);
+}
+
 .manager-header {
   display: flex;
   justify-content: space-between;

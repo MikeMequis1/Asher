@@ -11,6 +11,19 @@ namespace Asher.Services.Implementations
     {
         private const string AsherModAttributeFullName = "Asher.SDK.Patching.AsherModAttribute";
 
+        private static readonly HashSet<string> AlwaysEnabledModFiles = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Asher.Patching.FullscreenSwitch.dll",
+            "Asher.Patching.SwitchLang.dll"
+        };
+
+        private static readonly HashSet<string> DependencyModFiles = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Asher.Patching.SessionState.dll"
+        };
+
+        private const string RichPresenceModFile = "Asher.Patching.RichPresence.dll";
+
         private readonly IGameLaunchService _gameLaunchService;
         private readonly IRuntimeDeployment _deployment;
 
@@ -30,18 +43,23 @@ namespace Asher.Services.Implementations
             var disabledFolder = AsherPaths.GetDisabledModsFolderPath(gameFolder);
             Directory.CreateDirectory(modsFolder);
             Directory.CreateDirectory(disabledFolder);
+            EnsureManagedModState(modsFolder, disabledFolder);
 
             var mods = new List<ManagedModInfo>();
 
             foreach (var file in Directory.GetFiles(modsFolder, "*.dll"))
             {
                 var fileName = Path.GetFileName(file);
+                if (AlwaysEnabledModFiles.Contains(fileName))
+                    continue;
                 mods.Add(CreateModInfo(file, fileName, isEnabled: true, gameFolder));
             }
 
             foreach (var file in Directory.GetFiles(disabledFolder, "*.dll"))
             {
                 var fileName = Path.GetFileName(file);
+                if (AlwaysEnabledModFiles.Contains(fileName))
+                    continue;
                 mods.Add(CreateModInfo(file, fileName, isEnabled: false, gameFolder));
             }
 
@@ -73,6 +91,15 @@ namespace Asher.Services.Implementations
 
                 if (enabledExists && disabledExists)
                     return Task.FromResult(false);
+
+                if (AlwaysEnabledModFiles.Contains(modFileName) && !enabled)
+                    return Task.FromResult(false);
+
+                if (DependencyModFiles.Contains(modFileName) && !enabled &&
+                    File.Exists(Path.Combine(AsherPaths.GetModsFolderPath(gameFolder), RichPresenceModFile)))
+                {
+                    return Task.FromResult(false);
+                }
 
                 if (enabled)
                 {
@@ -208,6 +235,38 @@ namespace Asher.Services.Implementations
             catch (Exception ex)
             {
                 return Task.FromResult(ModuleInstallResult.Fail("copy_failed", ex.Message));
+            }
+        }
+
+        private static void EnsureManagedModState(string modsFolder, string disabledFolder)
+        {
+            foreach (var fileName in AlwaysEnabledModFiles)
+                EnableFromDisabled(modsFolder, disabledFolder, fileName);
+
+            // Rich Presence consumes SessionStateHub snapshots; keep its provider available while
+            // Rich Presence itself is enabled.
+            if (File.Exists(Path.Combine(modsFolder, RichPresenceModFile)))
+            {
+                foreach (var fileName in DependencyModFiles)
+                    EnableFromDisabled(modsFolder, disabledFolder, fileName);
+            }
+        }
+
+        private static void EnableFromDisabled(string modsFolder, string disabledFolder, string fileName)
+        {
+            var enabledPath = Path.Combine(modsFolder, fileName);
+            var disabledPath = Path.Combine(disabledFolder, fileName);
+            if (File.Exists(enabledPath) || !File.Exists(disabledPath))
+                return;
+
+            try
+            {
+                Directory.CreateDirectory(modsFolder);
+                File.Move(disabledPath, enabledPath);
+            }
+            catch
+            {
+                // Locked/running game or permissions: retry on the next manager refresh.
             }
         }
 
