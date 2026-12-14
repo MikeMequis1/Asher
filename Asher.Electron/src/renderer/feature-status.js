@@ -26,6 +26,18 @@ export function moduleState(mods, fileName) {
 }
 
 /**
+ * Feature tabs are only reachable when their module is installed and enabled.
+ * @param {Array<{fileName?: string, isEnabled?: boolean}> | null | undefined} mods
+ * @returns {{ content: boolean, audio: boolean, richPresence: boolean, any: boolean }}
+ */
+export function activePatchFeatures(mods) {
+  const content = moduleState(mods, MODULE_FILES.contentPatcher) === 'enabled';
+  const audio = moduleState(mods, MODULE_FILES.audio) === 'enabled';
+  const richPresence = moduleState(mods, MODULE_FILES.richPresence) === 'enabled';
+  return { content, audio, richPresence, any: content || audio || richPresence };
+}
+
+/**
  * @param {{moduleInstalled?: boolean, nativePresent?: boolean, gameFolderPath?: string | null} | null | undefined} state
  * @returns {'available' | 'module_missing' | 'native_missing' | 'no_installation' | 'unknown'}
  */

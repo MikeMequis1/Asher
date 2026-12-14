@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MODULE_FILES,
+  activePatchFeatures,
   audioAvailability,
   canImportAudio,
   moduleState,
@@ -25,6 +26,26 @@ test('moduleState distinguishes missing, disabled and enabled', () => {
 test('moduleState matches case-insensitively and ignores other mods', () => {
   const list = mods([['asher.patching.audIO.dll', true], ['other.dll', false]]);
   assert.equal(moduleState(list, MODULE_FILES.audio), 'enabled');
+});
+
+test('activePatchFeatures requires enabled modules', () => {
+  const list = mods([
+    [MODULE_FILES.contentPatcher, true],
+    [MODULE_FILES.audio, false],
+    [MODULE_FILES.richPresence, true]
+  ]);
+  assert.deepEqual(activePatchFeatures(list), {
+    content: true,
+    audio: false,
+    richPresence: true,
+    any: true
+  });
+  assert.deepEqual(activePatchFeatures(null), {
+    content: false,
+    audio: false,
+    richPresence: false,
+    any: false
+  });
 });
 
 test('audioAvailability reports module, native and installation states separately', () => {
