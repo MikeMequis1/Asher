@@ -118,7 +118,7 @@ namespace Asher.Patching.SwitchLang
         private static Config LoadConfig()
         {
             var path = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
+                Asher.SDK.AsherEnvironment.GamePath,
                 "Asher", "Mods", "config", ConfigFileName);
 
             if (!File.Exists(path))

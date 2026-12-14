@@ -1,5 +1,7 @@
 ﻿using Asher.SDK.Patching;
+using Asher.SDK.Patching.Core;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -14,8 +16,7 @@ namespace Asher.Runtime.Bootstrap
             var assemblies = AppDomain.CurrentDomain.GetAssemblies();
             RuntimeLogger.Info($"[PreInit] Total de assemblies carregados: {assemblies.Length}");
 
-            int modulesFound = 0;
-            int modulesExecuted = 0;
+            var candidates = new List<Type>();
 
             foreach (var asm in assemblies)
             {
@@ -57,28 +58,7 @@ namespace Asher.Runtime.Bootstrap
                         bool isInterface = type.IsInterface;
 
                         if (isPreInitModule && !isAbstract && !isInterface)
-                        {
-                            modulesFound++;
-                            RuntimeLogger.Info($"[PreInit] Módulo encontrado: {type.FullName}");
-
-                            try
-                            {
-                                var module = (IAsherPreInitModule)Activator.CreateInstance(type)!;
-                                RuntimeLogger.Info($"[PreInit] Executando módulo: {module.Name}");
-
-                                module.Execute();
-
-                                modulesExecuted++;
-                                RuntimeLogger.Info($"[PreInit] Módulo executado com sucesso: {module.Name}");
-                            }
-                            catch (Exception ex)
-                            {
-                                RuntimeLogger.Error(
-                                    $"[PreInit] Falha ao executar módulo {type.FullName}: {ex.Message}",
-                                    ex
-                                );
-                            }
-                        }
+                            candidates.Add(type);
                     }
                     catch (Exception ex)
                     {
@@ -87,8 +67,46 @@ namespace Asher.Runtime.Bootstrap
                 }
             }
 
+            // Configs must run before the patch modules that read their Enabled flag.
+            var modulesFound = 0;
+            var modulesExecuted = 0;
+            foreach (var type in candidates.OrderBy(t => IsPatchConfigType(t) ? 0 : 1))
+            {
+                modulesFound++;
+                RuntimeLogger.Info($"[PreInit] Módulo encontrado: {type.FullName}");
+
+                try
+                {
+                    var module = (IAsherPreInitModule)Activator.CreateInstance(type)!;
+                    RuntimeLogger.Info($"[PreInit] Executando módulo: {module.Name}");
+
+                    module.Execute();
+
+                    modulesExecuted++;
+                    RuntimeLogger.Info($"[PreInit] Módulo executado com sucesso: {module.Name}");
+                }
+                catch (Exception ex)
+                {
+                    RuntimeLogger.Error(
+                        $"[PreInit] Falha ao executar módulo {type.FullName}: {ex.Message}",
+                        ex
+                    );
+                }
+            }
+
             RuntimeLogger.Info($"[PreInit] Resumo: {modulesFound} módulos encontrados, {modulesExecuted} executados com sucesso.");
             RuntimeLogger.Info("[PreInit] Busca por módulos PreInit concluída.");
+        }
+
+        private static bool IsPatchConfigType(Type type)
+        {
+            for (var baseType = type.BaseType; baseType != null; baseType = baseType.BaseType)
+            {
+                if (baseType.IsGenericType
+                    && baseType.GetGenericTypeDefinition() == typeof(BaseAsherPatchConfig<>))
+                    return true;
+            }
+            return false;
         }
     }
 }

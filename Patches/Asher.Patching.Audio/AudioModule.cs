@@ -1,3 +1,4 @@
+using Asher.SDK;
 using Asher.SDK.Patching;
 using HarmonyLib;
 using System;
@@ -16,7 +17,7 @@ namespace Asher.Patching.Audio
         {
             string assemblyDirectory = null;
             try { assemblyDirectory = Path.GetDirectoryName(typeof(AudioModule).Assembly.Location); } catch { }
-            string gameRoot = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            string gameRoot = AsherEnvironment.GamePath.TrimEnd('\\', '/');
             string moduleDirectory = ResolveModuleDirectory(assemblyDirectory, gameRoot);
             HarmonyMusicHook.Apply(harmony, moduleDirectory);
         }

@@ -162,28 +162,54 @@ namespace Asher.Core
                     return null;
 
                 var json = File.ReadAllText(path);
-                return JsonConvert.DeserializeObject<AsherSettings>(json);
+                var settings = JsonConvert.DeserializeObject<AsherSettings>(json);
+                if (settings != null)
+                    return settings;
+
+                PreserveUnreadableSettings(path);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                PreserveUnreadableSettings(path);
+                Console.Error.WriteLine($"Settings não puderam ser lidos em {path}: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static void PreserveUnreadableSettings(string path)
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    return;
+
+                var preserved = path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+                File.Move(path, preserved);
             }
             catch
             {
-                return null;
+                // Best effort: defaults still allow the manager to start.
             }
         }
 
         private void SaveToPath(string path)
         {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            var json = JsonConvert.SerializeObject(this, Formatting.Indented);
+            var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                var directory = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                    Directory.CreateDirectory(directory);
-
-                var json = JsonConvert.SerializeObject(this, Formatting.Indented);
-                File.WriteAllText(path, json);
+                File.WriteAllText(temporaryPath, json);
+                File.Move(temporaryPath, path, overwrite: true);
             }
-            catch (Exception ex)
+            finally
             {
-                Console.WriteLine($"Erro ao salvar settings em {path}: {ex.Message}");
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
             }
         }
     }

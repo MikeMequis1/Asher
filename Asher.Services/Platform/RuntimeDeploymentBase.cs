@@ -1,6 +1,7 @@
 using Asher.Core;
 using Asher.Services.Interfaces;
 using System.Reflection;
+using System.Reflection.Metadata;
 
 namespace Asher.Services.Platform
 {
@@ -48,8 +49,15 @@ namespace Asher.Services.Platform
                 File.Exists(Path.Combine(asherFolder, fileName)));
         }
 
-        public virtual bool IsRuntimeInstalled(string gameFolderPath) =>
-            HasManagedRuntime(gameFolderPath);
+        public virtual bool IsRuntimeInstalled(string gameFolderPath)
+        {
+            var asherFolder = AsherPaths.GetRuntimeFolderPath(gameFolderPath);
+            if (!Directory.Exists(asherFolder))
+                return false;
+
+            return RequiredRuntimeFiles.All(fileName =>
+                File.Exists(Path.Combine(asherFolder, fileName)));
+        }
 
         public virtual void DeployRuntimeFiles(string gameFolderPath, string sourceFolder)
         {
@@ -220,9 +228,17 @@ namespace Asher.Services.Platform
         {
             try
             {
-                foreach (var reference in Assembly.ReflectionOnlyLoadFrom(harmonyPath).GetReferencedAssemblies())
+                using var stream = File.OpenRead(harmonyPath);
+                using var peReader = new System.Reflection.PortableExecutable.PEReader(stream);
+                if (!peReader.HasMetadata)
+                    return;
+
+                var metadata = peReader.GetMetadataReader();
+                foreach (var handle in metadata.AssemblyReferences)
                 {
-                    if (reference.Name == "System.Runtime" && reference.Version.Major >= 5)
+                    var reference = metadata.GetAssemblyReference(handle);
+                    var name = metadata.GetString(reference.Name);
+                    if (name == "System.Runtime" && reference.Version.Major >= 5)
                     {
                         throw new InvalidOperationException(
                             "0Harmony.dll incompatível: foi copiada de um target .NET moderno (net8/net10). " +

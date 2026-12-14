@@ -55,6 +55,7 @@ namespace Asher.Runtime.Staging
                 log.Info("[staging] feature flag enabled | config=" + configPath);
                 log.Info("[staging] launch gate=" + (options.AllowRuntimeLaunch ? "enabled" : "disabled"));
                 result = coordinator.Run(args);
+                result.ShowUi = options.ShowUi;
                 log.Info("[staging] result=" + result.Status + " | " + result.Message);
 
                 var run = result.Run;
@@ -79,7 +80,8 @@ namespace Asher.Runtime.Staging
                 result = new StagingLaunchResult
                 {
                     Status = StagingLaunchStatus.Failed,
-                    Message = ex.GetType().Name + ": " + ex.Message
+                    Message = ex.GetType().Name + ": " + ex.Message,
+                    ShowUi = options.ShowUi
                 };
                 return true;
             }

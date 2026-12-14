@@ -54,20 +54,17 @@ namespace Asher.Services.Implementations
 
                 InstallFlowTrace.Log("InstallAsync start", $"path={gamePath}");
 
-                if (IsInstalled(gamePath))
+                if (IsInstalled(gamePath) || _layout.IsInstalled(gamePath))
                 {
                     var details = DescribeInstallMarkers(gamePath);
                     InstallFlowTrace.Log("InstallAsync blocked", details);
                     return new InstallationResult
                     {
                         Success = false,
-                        Message = "O Asher já está instalado neste jogo. Desinstale-o antes de instalar novamente.",
-                        Details = DescribeInstallMarkers(gamePath)
+                        Message = "O Asher já está instalado ou possui instalação parcial neste jogo. Desinstale-o antes de instalar novamente.",
+                        Details = details
                     };
                 }
-
-                await Task.Run(() => RemoveStaleInstallMarkers(gamePath));
-                await Task.Run(() => AsherPaths.MigrateLegacyLayout(gamePath));
 
                 InstallFlowTrace.Log("InstallAsync proceeding", DescribeInstallMarkers(gamePath));
 
@@ -82,6 +79,8 @@ namespace Asher.Services.Implementations
                     Message = "Criando backup dos arquivos originais...",
                     Details = "Preparando backup de segurança"
                 });
+                cancellationToken.ThrowIfCancellationRequested();
+                await Task.Run(() => AsherPaths.MigrateLegacyLayout(gamePath));
 
                 await Task.Run(() => _layout.CreateBackup(gamePath, originalExePath));
 
@@ -103,6 +102,7 @@ namespace Asher.Services.Implementations
                     Details = "Configurando diretórios do Asher"
                 });
 
+                cancellationToken.ThrowIfCancellationRequested();
                 await Task.Run(() => CreateFolderStructure(gamePath));
                 await Task.Run(() => WriteReadme(gamePath));
 
@@ -167,6 +167,10 @@ namespace Asher.Services.Implementations
 
                 if (_platform.UsesLauncherSwap)
                 {
+                    var launcherSource = Path.Combine(installSourceFolder, AsherPaths.LauncherExecutableName);
+                    if (!File.Exists(launcherSource))
+                        throw new FileNotFoundException($"Asher Launcher não encontrado: {launcherSource}", launcherSource);
+
                     progress?.Report(new InstallationProgress
                     {
                         Percentage = 70,
@@ -176,25 +180,31 @@ namespace Asher.Services.Implementations
                     });
 
                     await Task.Run(() => _layout.RenameOriginalExecutable(gamePath));
-
-                    progress?.Report(new InstallationProgress
+                    try
                     {
-                        Percentage = 75,
-                        Code = "install.executables.preserved",
-                    Message = "Executável original preservado",
-                        Details = $"{BackupExeName} criado"
-                    });
+                        progress?.Report(new InstallationProgress
+                        {
+                            Percentage = 75,
+                            Code = "install.executables.preserved",
+                        Message = "Executável original preservado",
+                            Details = $"{BackupExeName} criado"
+                        });
 
-                    progress?.Report(new InstallationProgress
+                        progress?.Report(new InstallationProgress
+                        {
+                            Percentage = 80,
+                            Code = "install.launcher.installing",
+                        Message = "Instalando Asher Launcher...",
+                            Details = $"Copiando {AsherPaths.LauncherExecutableName} → {OriginalExeName}"
+                        });
+
+                        await Task.Run(() => _layout.InstallLauncher(gamePath, launcherSource));
+                    }
+                    catch
                     {
-                        Percentage = 80,
-                        Code = "install.launcher.installing",
-                    Message = "Instalando Asher Launcher...",
-                        Details = $"Copiando {AsherPaths.LauncherExecutableName} → {OriginalExeName}"
-                    });
-
-                    var launcherSource = Path.Combine(installSourceFolder, AsherPaths.LauncherExecutableName);
-                    await Task.Run(() => _layout.InstallLauncher(gamePath, launcherSource));
+                        await Task.Run(() => _layout.RestoreOriginalExecutable(gamePath));
+                        throw;
+                    }
 
                     progress?.Report(new InstallationProgress
                     {
@@ -270,9 +280,10 @@ namespace Asher.Services.Implementations
 
             try
             {
-                InstallFlowTrace.Log("UninstallAsync start", $"path={gameFolderPath} installed={IsInstalled(gameFolderPath)}");
+                var installState = GetInstallState(gameFolderPath);
+                InstallFlowTrace.Log("UninstallAsync start", $"path={gameFolderPath} installed={IsInstalled(gameFolderPath)} state={installState.State}");
 
-                if (!IsInstalled(gameFolderPath))
+                if (!installState.CanUninstall)
                 {
                     return new InstallationResult
                     {
@@ -583,14 +594,6 @@ Asher/AsherLogs/
         {
             _layout.RemoveInstalledMarker(gameFolderPath);
             _deployment.CleanRuntimeFiles(gameFolderPath);
-        }
-
-        private void RemoveStaleInstallMarkers(string gameFolderPath)
-        {
-            if (!_layout.IsInstalled(gameFolderPath) || _deployment.HasActiveRuntime(gameFolderPath))
-                return;
-
-            _layout.RemoveInstalledMarker(gameFolderPath);
         }
 
         private string ResolveInstallSourceFolder(string gamePath)

@@ -313,10 +313,44 @@ export async function runEnvironmentPreflight() {
  * @returns {{ command: string, packages: string[] }}
  */
 function buildAptInstall(components) {
-  const packages = [...new Set(components.flatMap((entry) => entry.packages))].sort();
+  const requested = Array.isArray(components)
+    ? components.flatMap((entry) => (Array.isArray(entry?.packages) ? entry.packages : []))
+    : [];
+  for (const name of requested) {
+    if (typeof name !== 'string' || !/^[a-z0-9][a-z0-9+.-]*$/.test(name)) {
+      throw new Error(`Invalid package name: ${String(name)}`);
+    }
+  }
+  const packages = [...new Set(requested)].sort();
   return {
     command: `apt-get install -y ${packages.join(' ')}`,
     packages
+  };
+}
+
+function resolveRequestedComponents(components, requirements = LINUX_LIBRARY_REQUIREMENTS) {
+  if (!Array.isArray(components)) {
+    return { ok: false, message: 'Invalid component selection.' };
+  }
+
+  const byId = new Map(requirements.map((entry) => [entry.id, entry]));
+  const selected = [];
+  const seen = new Set();
+  for (const entry of components) {
+    const id = typeof entry === 'string' ? entry : entry?.id;
+    if (typeof id !== 'string' || !byId.has(id)) {
+      return { ok: false, message: 'Unknown component in install request.' };
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      selected.push(byId.get(id));
+    }
+  }
+
+  return {
+    ok: true,
+    components: selected,
+    packages: [...new Set(selected.flatMap((entry) => entry.packages))]
   };
 }
 
@@ -331,8 +365,11 @@ export async function installMissingComponents(components, onProgress) {
     return { ok: false, message: 'Automatic installation is only available on Linux.' };
   }
 
-  const list = Array.isArray(components) ? components : [];
-  if (list.length === 0) {
+  const selection = resolveRequestedComponents(components);
+  if (!selection.ok) {
+    return { ok: false, message: selection.message };
+  }
+  if (selection.components.length === 0) {
     return { ok: true, message: 'No missing components.' };
   }
 
@@ -345,8 +382,13 @@ export async function installMissingComponents(components, onProgress) {
     };
   }
 
-  const { command, packages } = buildAptInstall(list);
-  const args = [...elevation.args, 'apt-get', 'install', '-y', ...packages];
+  const known = await getKnownAptPackages();
+  const canonical = selection.components.map((entry) => ({
+    ...entry,
+    packages: resolvePackages(entry.packages, known)
+  }));
+  const { command, packages } = buildAptInstall(canonical);
+  const args = [...elevation.args, 'apt-get', 'install', '-y', '--', ...packages];
 
   onProgress?.({ message: 'Requesting permission to install components...' });
 
@@ -412,5 +454,6 @@ export function pathExists(filePath) {
 export const __testOnly = {
   LINUX_LIBRARY_REQUIREMENTS,
   buildAptInstall,
+  resolveRequestedComponents,
   resolvePackages
 };

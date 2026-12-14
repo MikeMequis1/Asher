@@ -50,7 +50,7 @@ namespace Asher.Patching.RichPresence
                         message => AsherLog.Info(message),
                         enabled: config.Enabled,
                         options: config.ToOptions()),
-                    () => PresenceConfigJson.Load(AppDomain.CurrentDomain.BaseDirectory),
+                    () => PresenceConfigJson.Load(Asher.SDK.AsherEnvironment.GamePath),
                     message => AsherLog.Info(message));
 
                 _runner = runner;

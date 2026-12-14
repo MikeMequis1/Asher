@@ -52,19 +52,24 @@ function spawnHiddenPostQuitPowerShell(scriptBody, options = {}) {
  * @param {string} destDir app install folder
  * @param {string} appExePath
  */
-export function scheduleReplaceAndRelaunch(sourceDir, destDir, appExePath) {
+export function buildReplaceAndRelaunchScript(sourceDir, destDir, appExePath) {
   const src = escapePsSingleQuoted(sourceDir);
   const dest = escapePsSingleQuoted(destDir);
   const exe = escapePsSingleQuoted(appExePath);
   const cwd = escapePsSingleQuoted(path.dirname(appExePath));
 
+  return [
+    `New-Item -ItemType Directory -Force -Path '${dest}' | Out-Null`,
+    `robocopy '${src}' '${dest}' /E /R:2 /W:1 /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null`,
+    `if ($LASTEXITCODE -ge 8) { exit 1 }`,
+    `Remove-Item -LiteralPath '${src}' -Recurse -Force -ErrorAction SilentlyContinue`,
+    `Start-Process -FilePath '${exe}' -WorkingDirectory '${cwd}'`
+  ].join('\r\n');
+}
+
+export function scheduleReplaceAndRelaunch(sourceDir, destDir, appExePath) {
   spawnHiddenPostQuitPowerShell(
-    [
-      `New-Item -ItemType Directory -Force -Path '${dest}' | Out-Null`,
-      `robocopy '${src}' '${dest}' /E /R:2 /W:1 /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null`,
-      `Remove-Item -LiteralPath '${src}' -Recurse -Force -ErrorAction SilentlyContinue`,
-      `Start-Process -FilePath '${exe}' -WorkingDirectory '${cwd}'`
-    ].join('\r\n'),
+    buildReplaceAndRelaunchScript(sourceDir, destDir, appExePath),
     { label: 'asher-update-apply' }
   );
 }

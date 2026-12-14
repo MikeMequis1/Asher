@@ -54,6 +54,7 @@ namespace Asher.Runtime.Staging
     public sealed class StagingLaunchResult
     {
         public StagingLaunchStatus Status { get; set; }
+        public bool ShowUi { get; set; } = true;
         public string Message { get; set; }
         public StagingRunResult Run { get; set; }
         public GameEntryResult Entry { get; set; }

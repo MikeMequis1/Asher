@@ -106,6 +106,28 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
+    public void Load_ThrowsOnMalformedConfigInsteadOfReturningEmptyConfig()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder();
+        Directory.CreateDirectory(ContentPatchStore.GetPatchesFolder(game));
+        File.WriteAllText(ContentPatchStore.GetConfigPath(game), "{ broken");
+
+        Assert.ThrowsAny<System.Text.Json.JsonException>(() => ContentPatchStore.Load(game));
+    }
+
+    [Fact]
+    public void Save_leavesNoTemporaryFileBehind()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder();
+
+        ContentPatchStore.Save(game, new ContentPatchConfig());
+
+        Assert.Empty(Directory.GetFiles(ContentPatchStore.GetPatchesFolder(game), "*.tmp"));
+    }
+
+    [Fact]
     public void ResolveAssetPath_RejectsTraversal()
     {
         using var temp = new TempDirectory();

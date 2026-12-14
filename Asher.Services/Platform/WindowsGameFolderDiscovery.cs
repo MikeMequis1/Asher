@@ -93,6 +93,13 @@ namespace Asher.Services.Platform
             }
         }
 
+        private const int MaxSearchDepth = 8;
+
+        private static readonly HashSet<string> SkippedSearchDirectories = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "WindowsApps", "node_modules", ".git", "Temp", "cache", "Cache"
+        };
+
         private static IEnumerable<string> SearchForDustFolders()
         {
             var searchLocations = UserRoots()
@@ -101,23 +108,56 @@ namespace Asher.Services.Platform
 
             foreach (var location in searchLocations.Where(Directory.Exists))
             {
-                IEnumerable<string> folders;
-                try
-                {
-                    folders = Directory.GetDirectories(location, "*", SearchOption.AllDirectories);
-                }
-                catch
-                {
-                    continue;
-                }
+                var pending = new Stack<(string Path, int Depth)>();
+                pending.Push((location, 0));
 
-                foreach (var folder in folders)
+                while (pending.Count > 0)
                 {
-                    var folderName = Path.GetFileName(folder);
-                    if (DustFolderNames.Any(name => folderName.Equals(name, StringComparison.OrdinalIgnoreCase))
-                        && AsherPaths.IsValidGameFolder(folder))
+                    var (current, depth) = pending.Pop();
+                    List<string> children;
+                    try
                     {
-                        yield return folder;
+                        children = Directory.EnumerateDirectories(
+                                current,
+                                "*",
+                                new EnumerationOptions
+                                {
+                                    IgnoreInaccessible = true,
+                                    RecurseSubdirectories = false
+                                })
+                            .ToList();
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    foreach (var child in children)
+                    {
+                        var folderName = Path.GetFileName(child);
+                        if (SkippedSearchDirectories.Contains(folderName))
+                            continue;
+
+                        bool isReparsePoint;
+                        try
+                        {
+                            isReparsePoint =
+                                (File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0;
+                        }
+                        catch
+                        {
+                            continue;
+                        }
+
+                        if (DustFolderNames.Any(name =>
+                                folderName.Equals(name, StringComparison.OrdinalIgnoreCase))
+                            && AsherPaths.IsValidGameFolder(child))
+                        {
+                            yield return child;
+                        }
+
+                        if (!isReparsePoint && depth < MaxSearchDepth)
+                            pending.Push((child, depth + 1));
                     }
                 }
             }

@@ -57,7 +57,7 @@ public class InstallCancellationTests
 
         Assert.True(progress.Reports > 0);
         Assert.False(File.Exists(Path.Combine(game, "DustAET.real.exe")));
-        Assert.False(Directory.Exists(Path.Combine(game, "Asher", "Mods")));
+        Assert.False(Directory.Exists(Path.Combine(game, "Asher")));
         Assert.True(File.Exists(Path.Combine(game, "DustAET.exe")));
     }
 

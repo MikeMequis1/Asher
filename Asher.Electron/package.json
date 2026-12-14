@@ -36,7 +36,8 @@
     "smoke:launch": "node scripts/launch-smoke-test.mjs",
     "smoke:payload": "node scripts/payload-smoke-test.mjs",
     "smoke:platform": "node scripts/platform-smoke-test.mjs",
-    "smoke:preflight": "node scripts/preflight-smoke-test.mjs"
+    "smoke:preflight": "node scripts/preflight-smoke-test.mjs",
+    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs"
   },
   "build": {
     "appId": "com.asher.manager",

@@ -56,6 +56,8 @@ namespace Asher.SDK.Audio
                 + Path.DirectorySeparatorChar;
             if (!fullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("assetPath escapes the mod directory", "assetPath");
+            if (ContainsReparsePoint(modDirectory, fullPath))
+                throw new ArgumentException("assetPath contains a symbolic link or junction", "assetPath");
             if (!File.Exists(fullPath))
                 throw new FileNotFoundException("music asset not found", fullPath);
 
@@ -77,6 +79,38 @@ namespace Asher.SDK.Audio
                     existing.Enabled = true;
                 }
             }
+        }
+
+        private static bool ContainsReparsePoint(string root, string candidate)
+        {
+            var normalizedRoot = Path.GetFullPath(root)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var normalizedCandidate = Path.GetFullPath(candidate);
+            if (normalizedCandidate.Length <= normalizedRoot.Length)
+                return false;
+
+            var relative = normalizedCandidate.Substring(normalizedRoot.Length)
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var current = normalizedRoot;
+            foreach (var segment in relative.Split(
+                         new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                         StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Combine(current, segment);
+                if (!File.Exists(current) && !Directory.Exists(current))
+                    break;
+                try
+                {
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        return true;
+                }
+                catch
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Returns a snapshot of the registered replacements.</summary>

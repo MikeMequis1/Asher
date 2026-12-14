@@ -29,7 +29,7 @@ namespace Asher.Patching.ContentPatcher.SongPoc
 
         public override void Apply(Harmony harmony)
         {
-            var gameFolder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            var gameFolder = Asher.SDK.AsherEnvironment.GamePath.TrimEnd('\\', '/');
             var config = SongPocConfig.Load(gameFolder);
             if (config == null || !config.Enabled)
             {

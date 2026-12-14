@@ -62,7 +62,8 @@ public class WindowsInstallStateTests
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
         temp.WriteFile(Path.Combine("game", "DustAET.real.exe"), string.Empty);
-        temp.WriteFile(Path.Combine("game", "Asher", "Asher.Runtime.dll"), string.Empty);
+        foreach (var fileName in new WindowsRuntimeDeployment().RequiredRuntimeFiles)
+            temp.WriteFile(Path.Combine("game", "Asher", fileName), string.Empty);
 
         var state = Create().GetInstallState(game);
 
@@ -70,6 +71,77 @@ public class WindowsInstallStateTests
         Assert.Equal("DustAET.real.exe", state.Marker);
         Assert.True(state.CanRestore);
         Assert.True(state.CanUninstall);
+    }
+
+    [Fact]
+    public async Task Install_refuses_partial_layout_without_touching_the_executable_or_backup()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        temp.WriteFile(Path.Combine("game", "DustAET.exe"), "launcher");
+        temp.WriteFile(Path.Combine("game", "DustAET.real.exe"), "real");
+        temp.WriteFile(Path.Combine("game", "Asher", "Asher.Backup", "DustAET.exe"), "original");
+
+        var result = await Create().InstallAsync(new GameFolderInfo
+        {
+            Path = game,
+            IsValid = true,
+            Version = "test",
+            Source = "test"
+        }, new Progress<InstallationProgress>());
+
+        Assert.False(result.Success);
+        Assert.Equal("real", File.ReadAllText(Path.Combine(game, "DustAET.real.exe")));
+        Assert.Equal("launcher", File.ReadAllText(Path.Combine(game, "DustAET.exe")));
+        Assert.Equal("original", File.ReadAllText(Path.Combine(game, "Asher", "Asher.Backup", "DustAET.exe")));
+    }
+
+    [Fact]
+    public async Task Install_keeps_original_executable_when_launcher_is_missing_from_payload()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        temp.WriteFile(Path.Combine("game", "DustAET.exe"), "original-game");
+        var payload = Path.Combine(AppContext.BaseDirectory, "install-payload");
+        try
+        {
+            Directory.CreateDirectory(payload);
+            foreach (var fileName in new WindowsRuntimeDeployment().RequiredRuntimeFiles)
+                File.WriteAllText(Path.Combine(payload, fileName), "stub");
+
+            var result = await Create().InstallAsync(new GameFolderInfo
+            {
+                Path = game,
+                IsValid = true,
+                Version = "test",
+                Source = "test"
+            }, new Progress<InstallationProgress>());
+
+            Assert.False(result.Success);
+            Assert.True(File.Exists(Path.Combine(game, "DustAET.exe")));
+            Assert.Equal("original-game", File.ReadAllText(Path.Combine(game, "DustAET.exe")));
+            Assert.False(File.Exists(Path.Combine(game, "DustAET.real.exe")));
+        }
+        finally
+        {
+            Directory.Delete(payload, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Uninstall_restores_partial_installation_with_restorable_backup()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        temp.WriteFile(Path.Combine("game", "DustAET.exe"), "launcher");
+        temp.WriteFile(Path.Combine("game", "DustAET.real.exe"), "real");
+        temp.WriteFile(Path.Combine("game", "Asher", "Asher.Backup", "DustAET.exe"), "original");
+
+        var result = await Create().UninstallAsync(game, new Progress<InstallationProgress>());
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("original", File.ReadAllText(Path.Combine(game, "DustAET.exe")));
+        Assert.False(File.Exists(Path.Combine(game, "DustAET.real.exe")));
     }
 }
 

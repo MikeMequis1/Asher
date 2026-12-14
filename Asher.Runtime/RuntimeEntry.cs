@@ -1,5 +1,6 @@
 ﻿using Asher.Runtime.Core;
 using Asher.Runtime.Logging;
+using Asher.SDK;
 using Asher.SDK.Logging;
 using System;
 
@@ -18,6 +19,7 @@ namespace Asher.Runtime
             if (context == null)
                 throw new ArgumentNullException(nameof(context));
 
+            AsherEnvironment.GamePath = context.GamePath;
             AsherLog.Logger = new RuntimeLoggerAdapter();
             RuntimeLogger.Info("Asher SDK Logger conectado ao Runtime.");
 

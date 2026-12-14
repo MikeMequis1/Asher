@@ -43,10 +43,9 @@ namespace Asher.Patching.Audio
             _thread.Start();
         }
 
-        public void Join(int milliseconds)
+        public bool Join(int milliseconds)
         {
-            if (_thread != null)
-                _thread.Join(milliseconds);
+            return _thread == null || _thread.Join(milliseconds);
         }
 
         public bool IsAlive { get { return _thread != null && _thread.IsAlive; } }

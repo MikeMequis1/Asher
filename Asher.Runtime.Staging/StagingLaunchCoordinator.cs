@@ -34,49 +34,54 @@ namespace Asher.Runtime.Staging
 
         public StagingLaunchResult Run(string[] arguments)
         {
-            var prepared = _runner.Run();
-            if (prepared.Status == StagingRunStatus.Disabled)
+            IStagingSessionLock sessionLock = null;
+            if (_options.AllowRuntimeLaunch)
             {
-                return StagingLaunchResult.Disabled();
-            }
-            if (prepared.Status != StagingRunStatus.Prepared || prepared.Session == null)
-            {
-                return new StagingLaunchResult
-                {
-                    Status = StagingLaunchStatus.Failed,
-                    Message = prepared.Message,
-                    Run = prepared
-                };
-            }
-
-            var session = prepared.Session;
-
-            if (!_options.AllowRuntimeLaunch)
-            {
-                // Required default: prepare the session and stop before any game code.
-                session.Manifest.Set("launch_gate", "disabled");
-                session.Manifest.Save(session.Layout.ManifestPath);
-                _log.Info("[staging] launch gate disabled; session prepared and stopped");
-                return new StagingLaunchResult
-                {
-                    Status = StagingLaunchStatus.Prepared,
-                    Message = "session prepared; runtime launch gate is disabled",
-                    Run = prepared
-                };
-            }
-
-            using (var sessionLock = _sessionLockFactory())
-            {
+                sessionLock = _sessionLockFactory();
                 string lockDetail;
                 if (!sessionLock.TryAcquire(out lockDetail))
                 {
-                    session.Manifest.Set("launch_gate", "enabled");
-                    session.Manifest.Set("session_lock", "busy: " + lockDetail);
-                    _runner.Close(session, "session-lock-busy");
+                    sessionLock.Dispose();
+                    _log.Warn("[staging] session lock busy: " + lockDetail);
                     return new StagingLaunchResult
                     {
                         Status = StagingLaunchStatus.Blocked,
-                        Message = lockDetail,
+                        Message = lockDetail
+                    };
+                }
+            }
+
+            try
+            {
+                // Prepare under the same lock so another process cannot mark this session orphaned
+                // between preparation and launch.
+                var prepared = _runner.Run();
+                if (prepared.Status == StagingRunStatus.Disabled)
+                {
+                    return StagingLaunchResult.Disabled();
+                }
+                if (prepared.Status != StagingRunStatus.Prepared || prepared.Session == null)
+                {
+                    return new StagingLaunchResult
+                    {
+                        Status = StagingLaunchStatus.Failed,
+                        Message = prepared.Message,
+                        Run = prepared
+                    };
+                }
+
+                var session = prepared.Session;
+
+                if (!_options.AllowRuntimeLaunch)
+                {
+                    // Required default: prepare the session and stop before any game code.
+                    session.Manifest.Set("launch_gate", "disabled");
+                    session.Manifest.Save(session.Layout.ManifestPath);
+                    _log.Info("[staging] launch gate disabled; session prepared and stopped");
+                    return new StagingLaunchResult
+                    {
+                        Status = StagingLaunchStatus.Prepared,
+                        Message = "session prepared; runtime launch gate is disabled",
                         Run = prepared
                     };
                 }
@@ -146,6 +151,11 @@ namespace Asher.Runtime.Staging
                     Run = prepared,
                     Entry = entryResult
                 };
+            }
+            finally
+            {
+                if (sessionLock != null)
+                    sessionLock.Dispose();
             }
         }
     }

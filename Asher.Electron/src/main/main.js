@@ -16,6 +16,7 @@ import {
   openReleasePage
 } from './auto-updater.js';
 import { installMissingComponents, runEnvironmentPreflight } from './environment-preflight.js';
+import { resolveEmergencyTarget } from './emergency-uninstall.js';
 
 const EMERGENCY_UNINSTALL_CMD = 'Uninstall-Asher.cmd';
 
@@ -173,12 +174,29 @@ ipcMain.handle('app:run-emergency-uninstall', async (_event, gameFolderPath) => 
     };
   }
 
-  const folder = typeof gameFolderPath === 'string' ? gameFolderPath.trim() : '';
-  if (!folder) {
-    return { ok: false, reason: 'missing', message: 'Game folder path is required.' };
+  const client = hostManager.client;
+  if (!client || hostManager.status !== 'ready') {
+    return { ok: false, reason: 'unavailable', message: 'Asher.Host is not ready.' };
   }
 
-  const cmdPath = path.join(folder, EMERGENCY_UNINSTALL_CMD);
+  let activeFolder = '';
+  try {
+    const resolved = await client.request('resolveGameFolderPath');
+    activeFolder = typeof resolved?.path === 'string' ? resolved.path : '';
+  } catch (err) {
+    return {
+      ok: false,
+      reason: 'error',
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+
+  const target = resolveEmergencyTarget(activeFolder);
+  if (!target.ok) {
+    return { ok: false, reason: target.reason, message: target.message };
+  }
+
+  const cmdPath = target.cmdPath;
   if (!fs.existsSync(cmdPath)) {
     writeDiagnosticLog('warn', 'uninstall', 'emergency helper missing', { cmdPath });
     return { ok: false, reason: 'missing', message: `${EMERGENCY_UNINSTALL_CMD} was not found.` };

@@ -66,4 +66,30 @@ if (failed) {
   process.exit(1);
 }
 
+if (configuration === 'Release' && process.platform === 'win32') {
+  const hostOut = path.join(repoRoot, 'Asher.Host', 'bin', 'x86', 'Release', 'net8.0');
+  console.error('[build-host] publishing self-contained Asher.Host [Release|win-x86]');
+  const publish = spawnSync(
+    'dotnet',
+    [
+      'publish',
+      path.join(repoRoot, 'Asher.Host', 'Asher.Host.csproj'),
+      '-c',
+      'Release',
+      '-r',
+      'win-x86',
+      '--self-contained',
+      'true',
+      '-p:Platform=x86',
+      '-o',
+      hostOut
+    ],
+    { stdio: 'inherit' }
+  );
+  if (publish.status !== 0) {
+    console.error('[build-host] self-contained Host publish failed.');
+    process.exit(1);
+  }
+}
+
 console.error('[build-host] done.');

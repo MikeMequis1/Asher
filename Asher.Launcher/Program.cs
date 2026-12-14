@@ -135,7 +135,8 @@ namespace Asher.Launcher
             {
             }
 
-            var noUi = Environment.GetEnvironmentVariable("ASHER_STAGING_NO_UI") == "1"
+            var noUi = !result.ShowUi
+                       || Environment.GetEnvironmentVariable("ASHER_STAGING_NO_UI") == "1"
                        || Array.IndexOf(args ?? new string[0], "--staging-no-ui") >= 0;
             if (noUi || !Environment.UserInteractive)
             {

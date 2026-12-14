@@ -79,6 +79,42 @@ public sealed class WindowsRuntimeDeploymentTests
     /// a payload without it is still valid and the manager must not stage it by default.
     /// </summary>
     [Fact]
+    public void IsRuntimeInstalled_RequiresEveryRequiredRuntimeFile()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder("game");
+        var deployment = new WindowsRuntimeDeployment();
+        var asherFolder = AsherPaths.GetRuntimeFolderPath(game);
+
+        foreach (var fileName in deployment.RequiredRuntimeFiles)
+            temp.WriteFile(Path.Combine("game", "Asher", fileName), string.Empty);
+        Assert.True(deployment.IsRuntimeInstalled(game));
+
+        File.Delete(Path.Combine(asherFolder, "0Harmony.dll"));
+        Assert.False(deployment.IsRuntimeInstalled(game));
+    }
+
+    [Fact]
+    public void DeployRuntimeFiles_RejectsModernHarmonyAssembly()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateGameFolder("game");
+        var source = temp.CreateDirectory("payload");
+        var deployment = new WindowsRuntimeDeployment();
+        foreach (var fileName in deployment.RequiredRuntimeFiles)
+            temp.WriteFile(Path.Combine("payload", fileName), string.Empty);
+        File.Copy(
+            typeof(System.Text.Json.JsonDocument).Assembly.Location,
+            Path.Combine(source, "0Harmony.dll"),
+            overwrite: true);
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => deployment.DeployRuntimeFiles(game, source));
+
+        Assert.Contains("0Harmony.dll", error.Message);
+    }
+
+    [Fact]
     public void RichPresence_IsNeitherARequiredRuntimeFileNorADefaultMod()
     {
         var deployment = new WindowsRuntimeDeployment();

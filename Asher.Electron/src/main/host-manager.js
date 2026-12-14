@@ -20,6 +20,20 @@ export class HostManager extends EventEmitter {
   #hostPath = null;
   /** @type {Promise<void> | null} */
   #startPromise = null;
+  #spawn = spawn;
+  #resolveHost = resolveHostPath;
+  #readyTimeoutMs = READY_TIMEOUT_MS;
+  #shutdownTimeoutMs = 2000;
+  #killTimeoutMs = 5000;
+
+  constructor(options = {}) {
+    super();
+    this.#spawn = options.spawnProcess ?? spawn;
+    this.#resolveHost = options.resolveHost ?? resolveHostPath;
+    this.#readyTimeoutMs = options.readyTimeoutMs ?? READY_TIMEOUT_MS;
+    this.#shutdownTimeoutMs = options.shutdownTimeoutMs ?? 2000;
+    this.#killTimeoutMs = options.killTimeoutMs ?? 5000;
+  }
 
   get status() {
     return this.#status;
@@ -67,14 +81,28 @@ export class HostManager extends EventEmitter {
     this.#setStatus('starting', 'Launching Asher.Host...');
 
     try {
-      this.#hostPath = resolveHostPath();
+      this.#hostPath = this.#resolveHost();
     } catch (err) {
       this.#setStatus('error', err.message);
       return Promise.reject(err);
     }
 
     return new Promise((resolve, reject) => {
-      const child = spawn(this.#hostPath, ['--jsonl'], {
+      let settled = false;
+      const resolveOnce = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+      const rejectOnce = (err) => {
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      };
+
+      const child = this.#spawn(this.#hostPath, ['--jsonl'], {
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true
       });
@@ -97,13 +125,13 @@ export class HostManager extends EventEmitter {
         this.#startPromise = null;
         this.#setStatus('error', 'Host did not emit ready event within timeout');
         this.stop({ force: true });
-        reject(new Error('Host ready timeout'));
-      }, READY_TIMEOUT_MS);
+        rejectOnce(new Error('Host ready timeout'));
+      }, this.#readyTimeoutMs);
 
       client.once('ready', () => {
         clearTimeout(readyTimeout);
         this.#setStatus('ready', 'Connected to Asher.Host');
-        resolve();
+        resolveOnce();
       });
 
       client.once('closed', () => {
@@ -116,14 +144,15 @@ export class HostManager extends EventEmitter {
         clearTimeout(readyTimeout);
         this.#startPromise = null;
         this.#setStatus('error', `Failed to start host: ${err.message}`);
-        reject(err);
+        rejectOnce(err);
       });
 
       child.on('exit', (code, signal) => {
         clearTimeout(readyTimeout);
         this.#startPromise = null;
+        const detail = signal ? `signal ${signal}` : `exit code ${code}`;
+        rejectOnce(new Error(`Host exited before ready (${detail})`));
         if (this.#status !== 'stopped') {
-          const detail = signal ? `signal ${signal}` : `exit code ${code}`;
           writeDiagnosticLog('warn', 'host', 'process exited', { detail, status: this.#status });
           this.#setStatus('terminated', `Host process ended (${detail})`);
         }
@@ -145,10 +174,16 @@ export class HostManager extends EventEmitter {
     }
 
     if (!force && this.#client?.isReady) {
+      let timeout;
       try {
-        await this.#client.shutdown();
-      } catch {
-        // Continue with process termination.
+        await Promise.race([
+          this.#client.shutdown().catch(() => {}),
+          new Promise((resolve) => {
+            timeout = setTimeout(resolve, this.#shutdownTimeoutMs);
+          })
+        ]);
+      } finally {
+        clearTimeout(timeout);
       }
     }
 
@@ -167,7 +202,7 @@ export class HostManager extends EventEmitter {
         if (!proc.killed) {
           proc.kill();
         }
-      }, 5000);
+      }, this.#killTimeoutMs);
 
       proc.once('exit', () => {
         clearTimeout(killTimer);

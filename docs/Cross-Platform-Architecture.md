@@ -44,6 +44,10 @@ The launcher corrects that without touching the game files:
 
 Linux has no launcher swap, so none of this applies there.
 
+The Windows **Release** build publishes `Asher.Host` self-contained for `win-x86`
+(`scripts/build-host.mjs`), so a packaged manager does not need a separately installed .NET 8
+runtime. Debug builds stay framework-dependent for local development.
+
 ## Contracts
 
 Descriptors (`Asher.Core/Platform`):
@@ -151,6 +155,9 @@ unchanged (Electron dialog → `getGameFolderInfo`).
   install; uninstall removes it with the other Asher-owned files.
 - Uninstall removes Asher-owned files under `Asher/` without touching `DustAET`. The backup requirement
   is gated on `IPlatformInfo.UsesLauncherSwap`, so Windows semantics are unchanged.
+- The managed bootstrap waits up to `ASHER_BOOTSTRAP_GAME_TIMEOUT_MS` (default 60s) for the
+  `DustAET` assembly before loading mods/patches, so an early native thread cannot silently skip
+  game-type patches. The native settle delay remains; invocation still happens from the attach thread.
 
 ## Linux launch environment
 

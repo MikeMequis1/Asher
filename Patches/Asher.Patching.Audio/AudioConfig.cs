@@ -128,8 +128,42 @@ namespace Asher.Patching.Audio
             string candidate = Path.GetFullPath(Path.Combine(moduleDirectory, asset));
             if (!candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 return false;
+            if (ContainsReparsePoint(moduleDirectory, candidate))
+                return false;
             fullPath = candidate;
             return true;
+        }
+
+        private static bool ContainsReparsePoint(string root, string candidate)
+        {
+            var normalizedRoot = Path.GetFullPath(root)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var normalizedCandidate = Path.GetFullPath(candidate);
+            if (normalizedCandidate.Length <= normalizedRoot.Length)
+                return false;
+
+            var relative = normalizedCandidate.Substring(normalizedRoot.Length)
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var current = normalizedRoot;
+            foreach (var segment in relative.Split(
+                         new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                         StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Combine(current, segment);
+                if (!File.Exists(current) && !Directory.Exists(current))
+                    break;
+                try
+                {
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        return true;
+                }
+                catch
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static bool IsSupportedWave(string path)

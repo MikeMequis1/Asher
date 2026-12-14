@@ -36,7 +36,15 @@ namespace Asher.Patching.ContentPatcher.V2
         public XnaEffectAssetHandle(Effect effect)
         {
             _effect = effect ?? throw new ArgumentNullException(nameof(effect));
-            Metadata = XnaEffectMetadata.From(effect);
+            try
+            {
+                Metadata = XnaEffectMetadata.From(effect);
+            }
+            catch
+            {
+                effect.Dispose();
+                throw;
+            }
         }
 
         public object Value => _effect;

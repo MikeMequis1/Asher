@@ -217,6 +217,27 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
+        public void Reparse_directory_is_rejected_before_copying_its_files()
+        {
+            using (var root = new TempRoot())
+            {
+                var install = CreateInstall(root);
+                var request = CreateRequest(root, install);
+                var dialogue = Path.Combine(install, "data", "dialogue");
+                var builder = new WorkingCopyBuilder(
+                    new FakeInspector(),
+                    new FakeLog(),
+                    reparseCheck: path => string.Equals(path, dialogue, StringComparison.OrdinalIgnoreCase));
+
+                var result = builder.Build(request);
+
+                Assert.False(result.Success);
+                Assert.Contains("reparse", result.Message);
+                Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "data", "dialogue", "prologue.dsc")));
+            }
+        }
+
+        [Fact]
         public void Destination_outside_session_is_rejected()
         {
             using (var root = new TempRoot())

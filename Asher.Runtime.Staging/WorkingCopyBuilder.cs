@@ -151,49 +151,57 @@ namespace Asher.Runtime.Staging
                 long bytes = 0;
                 var ignored = new List<string>();
 
-                foreach (var sourceFile in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+                var pendingDirectories = new Stack<string>();
+                pendingDirectories.Push(source);
+                while (pendingDirectories.Count > 0)
                 {
-                    var relative = RelativeOf(source, sourceFile);
-                    if (IsExcluded(relative, request.ExcludedRelativePaths))
+                    var currentDirectory = pendingDirectories.Pop();
+                    if (!string.Equals(currentDirectory, source, StringComparison.OrdinalIgnoreCase))
                     {
-                        ignored.Add(relative);
-                        continue;
-                    }
-                    if (_isReparse(sourceFile))
-                    {
-                        return Fail(result, "source contains a reparse point: " + sourceFile);
-                    }
-
-                    var targetRelative = relative.Replace('\\', '/');
-                    if (!StagingPaths.IsValidRelativePath(targetRelative))
-                    {
-                        return Fail(result, "source relative path is not portable: " + relative);
+                        var directoryRelative = RelativeOf(source, currentDirectory);
+                        if (IsExcluded(directoryRelative, request.ExcludedRelativePaths))
+                            continue;
+                        if (_isReparse(currentDirectory))
+                            return Fail(result, "source contains a reparse point: " + currentDirectory);
+                        Directory.CreateDirectory(
+                            StagingPaths.CombineUnder(destination, ToSystemPath(directoryRelative)));
                     }
 
-                    var target = StagingPaths.CombineUnder(destination, ToSystemPath(targetRelative));
-                    if (target.Length > request.MaxPathLength)
+                    foreach (var sourceFile in Directory.GetFiles(currentDirectory))
                     {
-                        return Fail(result, "working copy path exceeds the supported length: " + target);
+                        var relative = RelativeOf(source, sourceFile);
+                        if (IsExcluded(relative, request.ExcludedRelativePaths))
+                        {
+                            ignored.Add(relative);
+                            continue;
+                        }
+                        if (_isReparse(sourceFile))
+                        {
+                            return Fail(result, "source contains a reparse point: " + sourceFile);
+                        }
+
+                        var targetRelative = relative.Replace('\\', '/');
+                        if (!StagingPaths.IsValidRelativePath(targetRelative))
+                        {
+                            return Fail(result, "source relative path is not portable: " + relative);
+                        }
+
+                        var target = StagingPaths.CombineUnder(destination, ToSystemPath(targetRelative));
+                        if (target.Length > request.MaxPathLength)
+                        {
+                            return Fail(result, "working copy path exceeds the supported length: " + target);
+                        }
+
+                        var directory = Path.GetDirectoryName(target);
+                        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+                        _copyFile(sourceFile, target);
+                        File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(sourceFile));
+                        copied++;
+                        bytes += new FileInfo(sourceFile).Length;
                     }
 
-                    var directory = Path.GetDirectoryName(target);
-                    if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-                    _copyFile(sourceFile, target);
-                    File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(sourceFile));
-                    copied++;
-                    bytes += new FileInfo(sourceFile).Length;
-                }
-
-                // Empty directories must survive so relative lookups behave like the original.
-                foreach (var sourceDirectory in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
-                {
-                    var relative = RelativeOf(source, sourceDirectory);
-                    if (IsExcluded(relative, request.ExcludedRelativePaths)) continue;
-                    if (_isReparse(sourceDirectory))
-                    {
-                        return Fail(result, "source contains a reparse point: " + sourceDirectory);
-                    }
-                    Directory.CreateDirectory(StagingPaths.CombineUnder(destination, ToSystemPath(relative)));
+                    foreach (var subdirectory in Directory.GetDirectories(currentDirectory))
+                        pendingDirectories.Push(subdirectory);
                 }
 
                 var verification = VerifyCritical(source, destination, request);

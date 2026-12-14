@@ -196,8 +196,8 @@ namespace Asher.Runtime.Staging.Tests
 
                 Assert.Equal(StagingLaunchStatus.Blocked, result.Status);
                 Assert.Equal(0, entry.Calls);
+                Assert.Null(result.Run);
                 Assert.False(redirector.IsInstalled);
-                Assert.Equal("session-lock-busy", SessionManifest.Load(result.Run.Layout.ManifestPath)["close_reason"]);
             }
         }
 

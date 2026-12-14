@@ -33,15 +33,8 @@ namespace Asher.Services.ContentPatcher
             if (!File.Exists(configPath))
                 return new ContentPatchConfig();
 
-            try
-            {
-                var json = File.ReadAllText(configPath);
-                return JsonSerializer.Deserialize<ContentPatchConfig>(json) ?? new ContentPatchConfig();
-            }
-            catch
-            {
-                return new ContentPatchConfig();
-            }
+            var json = File.ReadAllText(configPath);
+            return JsonSerializer.Deserialize<ContentPatchConfig>(json) ?? new ContentPatchConfig();
         }
 
         public static void Save(string gameFolder, ContentPatchConfig config)
@@ -52,7 +45,18 @@ namespace Asher.Services.ContentPatcher
 
             config.Format = CurrentFormat;
             var json = JsonSerializer.Serialize(config, SerializerOptions);
-            File.WriteAllText(GetConfigPath(gameFolder), json);
+            var configPath = GetConfigPath(gameFolder);
+            var temporaryPath = configPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporaryPath, json);
+                File.Move(temporaryPath, configPath, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
         }
 
         public static string ResolveAssetPath(string gameFolder, string fromFile)

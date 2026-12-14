@@ -63,14 +63,23 @@ namespace Asher.Runtime.Staging
                 builder.Append(key).Append('=').Append(Escape(_values[key])).Append('\n');
             }
 
-            // Write-then-move so a crash cannot leave a half-written manifest in place of a good one.
-            var temporary = path + ".tmp";
-            File.WriteAllText(temporary, builder.ToString(), Encoding.UTF8);
-            if (File.Exists(path))
+            // Write-then-replace so a crash cannot leave a half-written manifest in place of a good one.
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
             {
-                File.Delete(path);
+                File.WriteAllText(temporary, builder.ToString(), Encoding.UTF8);
+                if (File.Exists(path))
+                    File.Replace(temporary, path, null);
+                else
+                    File.Move(temporary, path);
             }
-            File.Move(temporary, path);
+            finally
+            {
+                if (File.Exists(temporary))
+                {
+                    try { File.Delete(temporary); } catch { }
+                }
+            }
         }
 
         public static SessionManifest Load(string path)

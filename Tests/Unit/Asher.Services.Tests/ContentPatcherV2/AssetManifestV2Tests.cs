@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Asher.Patching.ContentPatcher.V2;
 
 namespace Asher.Services.Tests;
@@ -199,6 +200,37 @@ public sealed class ContentPatcherV2PathTests
 
         Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, @"X:\Windows\win.ini"));
         Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, "../outside.png"));
+    }
+
+    [Fact]
+    public void ResolveAssetFile_rejects_a_junction_inside_the_patches_root()
+    {
+        using var temp = new TempDirectory();
+        var root = Path.Combine(temp.Root, "patches");
+        var outside = temp.CreateDirectory("outside");
+        File.WriteAllText(Path.Combine(outside, "secret.png"), "secret");
+        Directory.CreateDirectory(root);
+        var link = Path.Combine(root, "link");
+        if (OperatingSystem.IsWindows())
+        {
+            using var process = Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c mklink /J \"{link}\" \"{outside}\"",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            process!.WaitForExit();
+            Assert.Equal(0, process.ExitCode);
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(link, outside);
+        }
+
+        Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, "link/secret.png"));
     }
 
     [Fact]

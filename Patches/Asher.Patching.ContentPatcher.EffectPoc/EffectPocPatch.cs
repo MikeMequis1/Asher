@@ -23,7 +23,7 @@ namespace Asher.Patching.ContentPatcher.EffectPoc
 
         public override void Apply(Harmony harmony)
         {
-            var gameFolder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            var gameFolder = Asher.SDK.AsherEnvironment.GamePath.TrimEnd('\\', '/');
             var config = EffectPocConfig.Load(gameFolder);
             if (config == null || !config.Enabled)
             {

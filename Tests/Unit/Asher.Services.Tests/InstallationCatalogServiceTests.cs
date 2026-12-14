@@ -84,7 +84,8 @@ public class InstallationCatalogServiceTests
     private static void MakeInstalled(TempDirectory temp, string relative)
     {
         temp.WriteFile(Path.Combine(relative, "DustAET.real.exe"), string.Empty);
-        temp.WriteFile(Path.Combine(relative, "Asher", "Asher.Runtime.dll"), string.Empty);
+        foreach (var fileName in new WindowsRuntimeDeployment().RequiredRuntimeFiles)
+            temp.WriteFile(Path.Combine(relative, "Asher", fileName), string.Empty);
     }
 
     [Fact]

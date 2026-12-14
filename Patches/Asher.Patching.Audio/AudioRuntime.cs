@@ -1,3 +1,4 @@
+using Asher.SDK;
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -55,7 +56,7 @@ namespace Asher.Patching.Audio
             {
                 if (_initialized) return;
                 _initialized = true;
-                string gameRoot = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+                string gameRoot = AsherEnvironment.GamePath.TrimEnd('\\', '/');
                 AudioLog.Init(Path.Combine(gameRoot, "Asher", "AsherLogs", "audio.log"));
                 AudioLog.Write("init", null, "start", "module=" + moduleDirectory);
 

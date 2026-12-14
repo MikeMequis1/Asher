@@ -18,6 +18,7 @@ namespace Asher.Patching.Audio
         private readonly float _baseVolume;
         private readonly ManualResetEvent _endEvent = new ManualResetEvent(false);
         private readonly ManualResetEvent _preparedEvent = new ManualResetEvent(false);
+        private bool _cleanupSafe;
         private IntPtr _voice;
         private Thread _monitor;
         private int _monitorStop;
@@ -235,10 +236,17 @@ namespace Asher.Patching.Audio
             {
                 try { _backend.StopAndFlush(_voice); } catch { }
             }
-            if (_producer != null)
-                _producer.Join(3000);
-            if (_monitor != null)
-                _monitor.Join(1000);
+            var producerStopped = _producer == null || _producer.Join(3000);
+            var monitorStopped = _monitor == null || _monitor.Join(1000);
+            _cleanupSafe = producerStopped && monitorStopped;
+            if (!_cleanupSafe)
+            {
+                // shortcut: keep voice/buffers/source allocated when a thread fails to join within
+                // the timeout rather than freeing memory it may still use; revisit if ReadFrames
+                // becomes cancellable or cleanup can be retried after thread exit.
+                return;
+            }
+
             if (_voice != IntPtr.Zero)
             {
                 try { _backend.DestroyVoice(_voice); } catch { }
@@ -253,6 +261,8 @@ namespace Asher.Patching.Audio
             if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 return;
             Stop();
+            if (!_cleanupSafe)
+                return;
             if (_stream != null && _stream.Source != null)
             {
                 try { _stream.Source.Dispose(); } catch { }

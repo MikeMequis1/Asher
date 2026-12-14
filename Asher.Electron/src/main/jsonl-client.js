@@ -14,9 +14,11 @@ export class JsonlClient extends EventEmitter {
 
   attach(writer, reader) {
     this.#writer = writer;
+    reader.setEncoding?.('utf8');
     reader.on('data', (chunk) => this.#onData(chunk));
     reader.on('close', () => this.#onReaderClosed());
     reader.on('error', (err) => this.#failAll(err));
+    writer.on('error', (err) => this.#onWriterError(err));
   }
 
   get isReady() {
@@ -28,7 +30,7 @@ export class JsonlClient extends EventEmitter {
   }
 
   #onData(chunk) {
-    this.#buffer += chunk.toString('utf8');
+    this.#buffer += typeof chunk === 'string' ? chunk : chunk.toString('utf8');
 
     let newlineIndex;
     while ((newlineIndex = this.#buffer.indexOf('\n')) !== -1) {
@@ -103,6 +105,14 @@ export class JsonlClient extends EventEmitter {
     this.#closed = true;
     this.#failAll(new Error('Host stdout closed'));
     this.emit('closed');
+  }
+
+  #onWriterError(err) {
+    this.#failAll(err);
+    if (!this.#closed) {
+      this.#closed = true;
+      this.emit('closed');
+    }
   }
 
   #failAll(err) {

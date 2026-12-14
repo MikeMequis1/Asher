@@ -1,3 +1,4 @@
+using Asher.SDK;
 using Asher.SDK.Logging;
 using Asher.SDK.Patching.Core;
 using Asher.Patching.ContentPatcher.V2;
@@ -46,7 +47,7 @@ namespace Asher.Patching.ContentPatcher
 
             try
             {
-                var gameFolder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+                var gameFolder = AsherEnvironment.GamePath.TrimEnd('\\', '/');
 
                 var v2Status = ContentPatcherV2Runtime.TryActivate(gameFolder);
                 if (v2Status == V2ActivationStatus.Failed)

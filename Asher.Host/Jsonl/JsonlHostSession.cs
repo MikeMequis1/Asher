@@ -11,6 +11,7 @@ namespace Asher.Host.Jsonl
         private readonly IAsherApplication _application;
         private readonly SemaphoreSlim _stdoutLock = new(1, 1);
         private readonly ConcurrentDictionary<string, CancellationTokenSource> _operations = new();
+        private readonly ConcurrentDictionary<Task, byte> _inFlightTasks = new();
         private volatile bool _shutdownRequested;
 
         public JsonlHostSession(IAsherApplication application)
@@ -40,13 +41,62 @@ namespace Asher.Host.Jsonl
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
 
-                await HandleLineAsync(line);
+                if (IsConcurrentMethod(TryGetMethod(line)))
+                    TrackInFlight(HandleLineAsync(line));
+                else
+                    await HandleLineAsync(line);
 
                 if (_shutdownRequested)
                     break;
             }
 
             await WaitForOperationsAsync();
+        }
+
+        private static string? TryGetMethod(string line)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(line);
+                return document.RootElement.ValueKind == JsonValueKind.Object
+                       && document.RootElement.TryGetProperty("method", out var method)
+                       && method.ValueKind == JsonValueKind.String
+                    ? method.GetString()
+                    : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private static bool IsConcurrentMethod(string? method) =>
+            method is JsonlProtocol.Methods.GetMods
+                or JsonlProtocol.Methods.SetModEnabled
+                or JsonlProtocol.Methods.ListOptInModules
+                or JsonlProtocol.Methods.InstallModule
+                or JsonlProtocol.Methods.GetContentReplacements
+                or JsonlProtocol.Methods.GetAudioManagerState
+                or JsonlProtocol.Methods.ImportAudioReplacement
+                or JsonlProtocol.Methods.RemoveAudioReplacement
+                or JsonlProtocol.Methods.SetAudioReplacementGain
+                or JsonlProtocol.Methods.InspectAudioFile
+                or JsonlProtocol.Methods.AddContentReplacement
+                or JsonlProtocol.Methods.UpdateContentReplacement
+                or JsonlProtocol.Methods.RemoveContentReplacement
+                or JsonlProtocol.Methods.SetContentReplacementEnabled
+                or JsonlProtocol.Methods.Install
+                or JsonlProtocol.Methods.Uninstall;
+
+        private void TrackInFlight(Task task)
+        {
+            _inFlightTasks.TryAdd(task, 0);
+            _ = task.ContinueWith(completed =>
+            {
+                _inFlightTasks.TryRemove(completed, out _);
+                if (completed.IsFaulted)
+                    LogDiagnostic($"Background request failed: {completed.Exception?.GetBaseException().Message}");
+            }, TaskScheduler.Default);
         }
 
         private async Task HandleLineAsync(string line)
@@ -1062,7 +1112,7 @@ namespace Asher.Host.Jsonl
 
         private async Task WaitForOperationsAsync()
         {
-            while (!_operations.IsEmpty)
+            while (!_operations.IsEmpty || !_inFlightTasks.IsEmpty)
                 await Task.Delay(50);
         }
 

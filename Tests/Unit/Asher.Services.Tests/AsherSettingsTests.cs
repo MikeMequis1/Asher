@@ -68,4 +68,63 @@ public class AsherSettingsTests
         Assert.Equal("1.0.0.0", installation.AsherVersion);
         Assert.Equal(@"X:\Games\Dust", installation.Path);
     }
+
+    [Fact]
+    public void Save_propagates_write_failure_instead_of_swallowing_it()
+    {
+        using var temp = new TempDirectory();
+        AsherPaths.SetConfigDirectoryOverride(temp.Root);
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(temp.Root, AsherPaths.SettingsFileName));
+            var settings = new AsherSettings { Language = "pt-BR" };
+
+            var error = Record.Exception(() => settings.Save());
+
+            Assert.NotNull(error);
+        }
+        finally
+        {
+            AsherPaths.SetConfigDirectoryOverride(null);
+        }
+    }
+
+    [Fact]
+    public void Corrupt_settings_are_preserved_instead_of_being_overwritten_silently()
+    {
+        using var temp = new TempDirectory();
+        AsherPaths.SetConfigDirectoryOverride(temp.Root);
+        try
+        {
+            File.WriteAllText(Path.Combine(temp.Root, AsherPaths.SettingsFileName), "{ broken");
+
+            var loaded = AsherSettings.Load();
+
+            Assert.Equal("Light", loaded.Theme);
+            Assert.NotEmpty(Directory.GetFiles(temp.Root, AsherPaths.SettingsFileName + ".corrupt-*"));
+        }
+        finally
+        {
+            AsherPaths.SetConfigDirectoryOverride(null);
+        }
+    }
+
+    [Fact]
+    public void Save_writes_settings_atomically_without_leftover_temp_files()
+    {
+        using var temp = new TempDirectory();
+        AsherPaths.SetConfigDirectoryOverride(temp.Root);
+        try
+        {
+            var settings = new AsherSettings { Language = "pt-BR" };
+            settings.Save();
+
+            Assert.True(File.Exists(Path.Combine(temp.Root, AsherPaths.SettingsFileName)));
+            Assert.Empty(Directory.GetFiles(temp.Root, "*.tmp"));
+        }
+        finally
+        {
+            AsherPaths.SetConfigDirectoryOverride(null);
+        }
+    }
 }

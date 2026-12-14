@@ -95,8 +95,41 @@ namespace Asher.Patching.ContentPatcher.V2
                 throw new AssetPathException("asset path escapes the patches folder");
             if (resolved.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
                 throw new AssetPathException("asset path contains invalid characters");
+            if (ContainsReparsePoint(root, resolved))
+                throw new AssetPathException("asset path contains a symbolic link or junction");
 
             return resolved;
+        }
+
+        private static bool ContainsReparsePoint(string root, string candidate)
+        {
+            var normalizedRoot = Trim(Path.GetFullPath(root));
+            var normalizedCandidate = Path.GetFullPath(candidate);
+            if (normalizedCandidate.Length <= normalizedRoot.Length)
+                return false;
+
+            var relative = normalizedCandidate.Substring(normalizedRoot.Length)
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var current = normalizedRoot;
+            foreach (var segment in relative.Split(
+                         new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                         StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = Path.Combine(current, segment);
+                if (!File.Exists(current) && !Directory.Exists(current))
+                    break;
+                try
+                {
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        return true;
+                }
+                catch
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
