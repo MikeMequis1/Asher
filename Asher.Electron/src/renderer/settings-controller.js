@@ -19,6 +19,7 @@ const DEFAULT_SETTINGS = {
   gameLanguageEnabled: false,
   fullscreenShortcut: 'Alt+Enter',
   fullscreenShortcutEnabled: true,
+  stagingRootPath: '',
   richPresenceEnabled: true,
   ...PRESENCE_DEFAULT_SETTINGS
 };
@@ -27,10 +28,7 @@ const DEFAULT_SETTINGS = {
 const PREFERENCE_DEFAULTS = {
   language: DEFAULT_SETTINGS.language,
   theme: DEFAULT_SETTINGS.theme,
-  gameLanguage: DEFAULT_SETTINGS.gameLanguage,
-  gameLanguageEnabled: DEFAULT_SETTINGS.gameLanguageEnabled,
-  fullscreenShortcut: DEFAULT_SETTINGS.fullscreenShortcut,
-  fullscreenShortcutEnabled: DEFAULT_SETTINGS.fullscreenShortcutEnabled
+  stagingRootPath: DEFAULT_SETTINGS.stagingRootPath
 };
 
 /**
@@ -41,6 +39,7 @@ export class SettingsController {
   #state = 'idle';
   /** @type {object} */
   #draft = { ...DEFAULT_SETTINGS };
+
   /** @type {string | null} */
   #errorMessage = null;
   /** @type {string | null} */
@@ -174,8 +173,13 @@ export class SettingsController {
       const payload = {
         ...this.#draft,
         gameFolderPath: this.#draft.gameFolderPath?.trim() ?? '',
+        stagingRootPath: this.#draft.stagingRootPath?.trim() ?? '',
         language: normalizeLanguage(this.#draft.language),
         theme: normalizeTheme(this.#draft.theme),
+        // Patch enablement comes from the Patch Manager list; empty Language keeps system language.
+        gameLanguageEnabled: true,
+        richPresenceEnabled: true,
+        fullscreenShortcutEnabled: true,
         backupEnabled: true
       };
 

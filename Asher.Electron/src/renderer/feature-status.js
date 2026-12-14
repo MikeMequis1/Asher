@@ -9,9 +9,8 @@ export const MODULE_FILES = {
   richPresence: 'Asher.Patching.RichPresence.dll',
   contentPatcher: 'Asher.Patching.ContentPatcher.dll',
   audio: 'Asher.Patching.Audio.dll',
-  sessionState: 'Asher.Patching.SessionState.dll',
-  fullscreenSwitch: 'Asher.Patching.FullscreenSwitch.dll',
-  switchLang: 'Asher.Patching.SwitchLang.dll'
+  switchLang: 'Asher.Patching.SwitchLang.dll',
+  fullscreenSwitch: 'Asher.Patching.FullscreenSwitch.dll'
 };
 
 /**
@@ -31,13 +30,22 @@ export function moduleState(mods, fileName) {
 /**
  * Feature tabs are only reachable when their module is installed and enabled.
  * @param {Array<{fileName?: string, isEnabled?: boolean}> | null | undefined} mods
- * @returns {{ content: boolean, audio: boolean, richPresence: boolean, any: boolean }}
+ * @returns {{ content: boolean, audio: boolean, richPresence: boolean, switchLang: boolean, fullscreenSwitch: boolean, any: boolean }}
  */
 export function activePatchFeatures(mods) {
   const content = moduleState(mods, MODULE_FILES.contentPatcher) === 'enabled';
   const audio = moduleState(mods, MODULE_FILES.audio) === 'enabled';
   const richPresence = moduleState(mods, MODULE_FILES.richPresence) === 'enabled';
-  return { content, audio, richPresence, any: content || audio || richPresence };
+  const switchLang = moduleState(mods, MODULE_FILES.switchLang) === 'enabled';
+  const fullscreenSwitch = moduleState(mods, MODULE_FILES.fullscreenSwitch) === 'enabled';
+  return {
+    content,
+    audio,
+    richPresence,
+    switchLang,
+    fullscreenSwitch,
+    any: content || audio || richPresence || switchLang || fullscreenSwitch
+  };
 }
 
 /**

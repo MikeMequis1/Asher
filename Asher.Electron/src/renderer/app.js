@@ -21,7 +21,8 @@ import { ModManagerController } from './mod-manager.js';
 import {
   formatModDisplayName,
   resolveModCategory,
-  resolveModPresentation
+  resolveModPresentation,
+  sortModsForDisplay
 } from './mod-presentation.js';
 import { registrationState } from './installation-registration.js';
 import { ContentPatcherController } from './content-patcher.js';
@@ -97,17 +98,6 @@ async function refreshFeatureModules() {
   renderPatchConfig();
 }
 
-function renderModuleStatus(element, moduleLabelKey, state, hintKey) {
-  if (!element) return;
-  element.hidden = false;
-  element.classList.toggle('warning-note', state === 'missing' || state === 'disabled');
-  const line = t('moduleStatus.line', {
-    module: t(moduleLabelKey),
-    status: t(`moduleStatus.${state}`)
-  });
-  element.textContent = hintKey ? `${line} ${t(hintKey)}` : line;
-}
-
 function currentModuleState(fileName) {
   return moduleState(featureMods, fileName);
 }
@@ -116,11 +106,17 @@ function activeFeatures() {
   return activePatchFeatures(featureMods);
 }
 
-const PATCH_TAB_ORDER = ['content', 'audio', 'presence'];
 let patchConfigTab = null;
 
 function availablePatchTabs() {
-  return activeFeatures().any ? [...PATCH_TAB_ORDER] : [];
+  const features = activeFeatures();
+  const tabs = [];
+  if (features.content) tabs.push('content');
+  if (features.audio) tabs.push('audio');
+  if (features.richPresence) tabs.push('presence');
+  if (features.switchLang) tabs.push('language');
+  if (features.fullscreenSwitch) tabs.push('fullscreen');
+  return tabs;
 }
 
 const settings = new SettingsController(client);
@@ -168,7 +164,6 @@ const homeCardSettings = document.getElementById('home-card-settings');
 const homeCardManagerStatus = document.getElementById('home-card-manager-status');
 const homeCardPatchConfigStatus = document.getElementById('home-card-patch-config-status');
 const homeCardSettingsStatus = document.getElementById('home-card-settings-status');
-const homeCardNewInstallation = document.getElementById('home-card-new-installation');
 const homeCardLaunch = document.getElementById('home-card-launch');
 
 const installView = document.getElementById('install-view');
@@ -238,9 +233,6 @@ const managerEmpty = document.getElementById('manager-empty');
 const managerError = document.getElementById('manager-error');
 const managerToggleError = document.getElementById('manager-toggle-error');
 const modList = document.getElementById('mod-list');
-const optInModulesSection = document.getElementById('optin-modules');
-const optInModuleList = document.getElementById('optin-module-list');
-const optInModuleError = document.getElementById('optin-module-error');
 const managerStats = document.getElementById('manager-stats');
 const activeCountEl = document.getElementById('active-count');
 const totalCountEl = document.getElementById('total-count');
@@ -272,7 +264,6 @@ const audioProblemCountEl = document.getElementById('audio-problem-count');
 const audioAssetsPathEl = document.getElementById('audio-assets-path');
 const audioConfigPathEl = document.getElementById('audio-config-path');
 const audioConfigErrorEl = document.getElementById('audio-config-error');
-const audioSearchInput = document.getElementById('audio-search');
 const audioCueSelect = document.getElementById('audio-cue-select');
 const audioGainSlider = document.getElementById('audio-gain-slider');
 const audioGainValue = document.getElementById('audio-gain-value');
@@ -286,8 +277,6 @@ const audioFileInfo = document.getElementById('audio-file-info');
 const audioActionError = document.getElementById('audio-action-error');
 const audioImportButton = document.getElementById('audio-import');
 const audioRemoveButton = document.getElementById('audio-remove');
-const audioModuleStatus = document.getElementById('audio-module-status');
-const contentModuleStatus = document.getElementById('content-module-status');
 
 // Must match AudioReplacementService / GainMath limits in the C# backend.
 const AUDIO_GAIN_MIN_DB = -24;
@@ -326,17 +315,15 @@ const settingsCheckUpdatesButton = document.getElementById('settings-check-updat
 const settingsApplyUpdateButton = document.getElementById('settings-apply-update');
 const settingsOpenReleaseButton = document.getElementById('settings-open-release');
 const settingsUpdateStatus = document.getElementById('settings-update-status');
-const settingsGameLanguageEnabled = document.getElementById('settings-game-language-enabled');
 const settingsGameLanguage = document.getElementById('settings-game-language');
-const settingsFullscreenShortcutEnabled = document.getElementById('settings-fullscreen-shortcut-enabled');
 const settingsFullscreenShortcut = document.getElementById('settings-fullscreen-shortcut');
-const settingsRichPresenceEnabled = document.getElementById('settings-rich-presence-enabled');
+const settingsStagingRoot = document.getElementById('settings-staging-root');
+const settingsStagingRootBrowse = document.getElementById('settings-staging-root-browse');
 const settingsPresencePreviewMode = document.getElementById('settings-presence-preview-mode');
 const settingsPresencePreviewDetails = document.getElementById('presence-preview-details');
 const settingsPresencePreviewState = document.getElementById('presence-preview-state');
 const settingsPresencePreviewTimer = document.getElementById('presence-preview-timer');
 const settingsPresencePreviewCounter = document.getElementById('presence-preview-counter');
-const presenceModuleStatus = document.getElementById('presence-module-status');
 const presencePreviewDemoBadge = document.getElementById('presence-preview-demo-badge');
 const presencePreviewNote = document.getElementById('presence-preview-note');
 const presencePreviewPanel = document.getElementById('presence-preview');
@@ -484,7 +471,7 @@ function renderSidebar() {
     return;
   }
 
-  const features = activeFeatures();
+  const hasPatchConfig = availablePatchTabs().length > 0;
   const items = shell.isManagerMode
     ? [
         { id: 'home', label: t('nav.home'), icon: NAV_ICONS.home, screen: 'home', enabled: shell.canShowHome },
@@ -495,7 +482,7 @@ function renderSidebar() {
           screen: 'manager',
           enabled: shell.canShowManager
         },
-        ...(features.any
+        ...(hasPatchConfig
           ? [
               {
                 id: 'patchConfig',
@@ -684,12 +671,9 @@ shell.onEnterScreen = async (screen) => {
 
   if (screen === 'patchConfig') {
     await loadFeatureMods();
-    if (!activeFeatures().any) {
-      await shell.navigateTo('home');
-      return;
-    }
-    await contentPatcher.loadReplacements();
-    await audioManager.load();
+    const features = activeFeatures();
+    if (features.content) await contentPatcher.loadReplacements();
+    if (features.audio) await audioManager.load();
     await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
     syncSettingsForm();
     renderPatchConfig();
@@ -993,9 +977,9 @@ function renderHome() {
   homeInstallRow.hidden = !activeNeedsInstall;
   homeInstallActive.disabled = !shell.canShowManager;
 
-  const features = activeFeatures();
-  homeCardPatchConfig.hidden = !features.any;
-  homeCardPatchConfig.disabled = !features.any;
+  const hasPatchConfig = availablePatchTabs().length > 0;
+  homeCardPatchConfig.hidden = !hasPatchConfig;
+  homeCardPatchConfig.disabled = !hasPatchConfig;
 
   homeCardLaunch.hidden = !shell.canLaunchGame;
   homeCardLaunch.disabled = !shell.canLaunchGame || launchGame.launching;
@@ -1289,7 +1273,6 @@ function renderManagerChrome() {
   refreshModsButton.disabled =
     !shell.isHostReady ||
     manager.togglingFileName !== null ||
-    manager.installingModuleId !== null ||
     manager.loadState === 'loading';
 
   managerLoading.hidden = manager.loadState !== 'loading';
@@ -1301,8 +1284,6 @@ function renderManagerChrome() {
   managerError.textContent = manager.errorMessage ?? '';
   managerToggleError.hidden = !manager.toggleError;
   managerToggleError.textContent = manager.toggleError ?? '';
-
-  renderOptInModules();
 
   activeCountEl.textContent = String(manager.activeCount);
   totalCountEl.textContent = String(manager.totalCount);
@@ -1353,6 +1334,26 @@ function renderPatchConfig() {
     renderAudioManager();
   } else if (patchConfigTab === 'presence') {
     renderSettingsPresence();
+  } else if (patchConfigTab === 'language') {
+    syncLanguageControlState();
+  } else if (patchConfigTab === 'fullscreen') {
+    syncFullscreenControlState();
+  }
+}
+
+function syncLanguageControlState() {
+  const busy = settings.state === 'saving' || settings.state === 'loading';
+  settingsGameLanguage.disabled = busy;
+}
+
+function syncFullscreenControlState() {
+  const busy = settings.state === 'saving' || settings.state === 'loading';
+  settingsFullscreenShortcut.disabled = busy || shortcutEditing;
+  if (settingsShortcutConfirm) {
+    settingsShortcutConfirm.disabled = busy || !shortcutCandidate;
+  }
+  if (settingsShortcutCancel) {
+    settingsShortcutCancel.disabled = busy;
   }
 }
 
@@ -1389,18 +1390,6 @@ function renderContentPatcher(forceFull = false) {
 }
 
 function renderContentPatcherChrome() {
-  const contentState = currentModuleState(MODULE_FILES.contentPatcher);
-  renderModuleStatus(
-    contentModuleStatus,
-    'moduleStatus.contentPatcher',
-    contentState,
-    contentState === 'missing'
-      ? 'contentPatcher.moduleMissingHint'
-      : contentState === 'disabled'
-        ? 'contentPatcher.moduleDisabledHint'
-        : null
-  );
-
   replacementLoading.hidden = contentPatcher.loadState !== 'loading';
   replacementEmpty.hidden = contentPatcher.loadState !== 'empty';
   replacementError.hidden = contentPatcher.loadState !== 'error';
@@ -1593,17 +1582,11 @@ function createModItem(mod) {
   const title = document.createElement('div');
   title.className = 'mod-name';
   const presentation = resolveModPresentation(mod, t);
-  const dependency = isDependencyMod(mod);
   title.append(formatModDisplayName(mod, t));
-  // Only feature/dependency modules get a chip: gameplay patches are the norm, so labelling
-  // every one would add noise without telling the user anything.
+  // Only feature modules get a chip: gameplay patches are the norm, so labelling every one
+  // would add noise without telling the user anything.
   const category = resolveModCategory(mod);
-  if (dependency) {
-    const chip = document.createElement('span');
-    chip.className = 'mod-category is-dependency';
-    chip.textContent = t('manager.dependencyBadge');
-    title.append(chip);
-  } else if (category === 'mods.category.feature') {
+  if (category === 'mods.category.feature') {
     const chip = document.createElement('span');
     chip.className = 'mod-category';
     chip.textContent = t(category);
@@ -1622,10 +1605,8 @@ function createModItem(mod) {
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.checked = mod.isEnabled;
-  checkbox.disabled = dependency;
   checkbox.setAttribute('role', 'switch');
   checkbox.setAttribute('aria-label', modStatusLabel(mod));
-  if (dependency) checkbox.title = t('manager.dependencyHint');
 
   const track = document.createElement('span');
   track.className = 'toggle-switch-track';
@@ -1645,10 +1626,6 @@ function createModItem(mod) {
  * @param {{ fileName: string, name: string, description: string, isEnabled: boolean }} mod
  */
 function modStatusLabel(mod) {
-  if (isDependencyMod(mod)) {
-    return t('manager.dependencyHint');
-  }
-
   const isUpdating = manager.togglingFileName === mod.fileName;
   if (isUpdating) {
     return t('manager.updating');
@@ -1657,113 +1634,14 @@ function modStatusLabel(mod) {
   return mod.isEnabled ? t('manager.enabled') : t('manager.disabled');
 }
 
-function richPresenceEnabled() {
-  return manager.mods.some(
-    (mod) =>
-      mod.fileName.toLowerCase() === MODULE_FILES.richPresence.toLowerCase() && mod.isEnabled
-  );
-}
-
-function isDependencyMod(mod) {
-  return (
-    mod.fileName.toLowerCase() === MODULE_FILES.sessionState.toLowerCase() &&
-    richPresenceEnabled()
-  );
-}
-
 function renderModList() {
   modList.innerHTML = '';
 
-  for (const mod of manager.mods) {
+  for (const mod of sortModsForDisplay(manager.mods)) {
     const item = createModItem(mod);
     updateModRow(mod.fileName, item);
     modList.appendChild(item);
   }
-}
-
-/**
- * Modules shipped in the payload but not installed yet. Installing copies the DLL as disabled; the
- * normal mod list then owns enabling/disabling.
- */
-function renderOptInModules() {
-  if (!optInModulesSection || !optInModuleList) {
-    return;
-  }
-
-  const visible = manager.loadState === 'loaded' || manager.loadState === 'empty';
-  const pending = visible ? manager.optInModules.filter((module) => !module.installed) : [];
-
-  optInModulesSection.hidden = pending.length === 0;
-  optInModuleList.innerHTML = '';
-
-  const error = manager.moduleError;
-  optInModuleError.hidden = !error;
-  optInModuleError.textContent = error ? optInErrorMessage(error) : '';
-
-  if (pending.length === 0) {
-    return;
-  }
-
-  for (const module of pending) {
-    optInModuleList.appendChild(createOptInModuleItem(module));
-  }
-}
-
-/** @param {{ code: string, message: string }} error */
-function optInErrorMessage(error) {
-  const key = `manager.optIn.error.${error.code}`;
-  const text = t(key);
-  return text !== key ? text : error.message || t('manager.optIn.error.generic');
-}
-
-/** @param {{ id: string, fileName: string, availability: string, installed: boolean, enabled: boolean }} module */
-function createOptInModuleItem(module) {
-  const item = document.createElement('li');
-  item.className = 'mod-item';
-  item.dataset.moduleId = module.id;
-
-  const info = document.createElement('div');
-  info.className = 'mod-info';
-
-  const title = document.createElement('div');
-  title.className = 'mod-name';
-  const presentation = resolveModPresentation({ fileName: module.fileName }, t);
-  const chip = document.createElement('span');
-  chip.className = 'mod-category';
-  chip.textContent = t('manager.optIn.badge');
-  title.append(presentation.name, chip);
-
-  const description = document.createElement('div');
-  description.className = 'mod-description';
-  description.textContent = presentation.description;
-
-  const state = document.createElement('div');
-  state.className = 'mod-description';
-  state.textContent =
-    module.availability === 'missing'
-      ? t('manager.optIn.state.missing')
-      : module.availability === 'invalid'
-        ? t('manager.optIn.state.invalid')
-        : t('manager.optIn.state.notInstalled');
-
-  info.append(title, description, state);
-  item.appendChild(info);
-
-  if (module.availability === 'available') {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'secondary';
-    button.dataset.action = 'install-module';
-    const busy = manager.installingModuleId !== null;
-    button.disabled = busy;
-    button.textContent =
-      manager.installingModuleId === module.id
-        ? t('manager.optIn.installing')
-        : t('manager.optIn.install');
-    item.appendChild(button);
-  }
-
-  return item;
 }
 
 /**
@@ -1790,7 +1668,6 @@ function updateModRow(fileName, item = null) {
   }
 
   const isUpdating = manager.togglingFileName === fileName;
-  const dependency = isDependencyMod(mod);
 
   if (!isUpdating && checkbox.checked !== mod.isEnabled) {
     suppressModToggleChange = true;
@@ -1798,8 +1675,7 @@ function updateModRow(fileName, item = null) {
     suppressModToggleChange = false;
   }
 
-  checkbox.disabled = isUpdating || dependency;
-  checkbox.title = dependency ? t('manager.dependencyHint') : '';
+  checkbox.disabled = isUpdating;
   checkbox.setAttribute('aria-label', modStatusLabel(mod));
   toggleLabel.classList.toggle('toggle-switch-loading', isUpdating);
 }
@@ -1808,12 +1684,10 @@ function syncSettingsForm() {
   const draft = settings.draft;
   settingsLanguage.value = draft.language ?? 'en-US';
   settingsTheme.value = draft.theme ?? 'Light';
-  settingsGameLanguageEnabled.checked = Boolean(draft.gameLanguageEnabled);
   settingsGameLanguage.value = draft.gameLanguage ?? '';
-  settingsFullscreenShortcutEnabled.checked = draft.fullscreenShortcutEnabled !== false;
-  settingsGameLanguage.disabled = !settingsGameLanguageEnabled.checked;
-  settingsFullscreenShortcut.disabled = !settingsFullscreenShortcutEnabled.checked;
-  settingsRichPresenceEnabled.checked = draft.richPresenceEnabled !== false;
+  syncLanguageControlState();
+  syncFullscreenControlState();
+  settingsStagingRoot.value = draft.stagingRootPath ?? '';
 
   const presenceOptions = resolvePresenceOptions(draft);
   const presencePreset = draft.richPresencePreset ?? 'standard';
@@ -1838,32 +1712,18 @@ function syncSettingsForm() {
 
 function syncPresenceControlState() {
   const busy = settings.state === 'saving' || settings.state === 'loading';
-  const enabled = settings.draft.richPresenceEnabled !== false;
   const custom = (settings.draft.richPresencePreset ?? 'standard') === 'custom';
 
-  settingsRichPresenceEnabled.disabled = busy;
   settingsPresencePresetRadios.forEach((radio) => {
-    radio.disabled = busy || !enabled;
+    radio.disabled = busy;
   });
   [settingsPresenceRegion, settingsPresenceLevel, settingsPresenceProgress, settingsPresenceGold, settingsPresenceQuests].forEach((input) => {
-    input.disabled = busy || !enabled || !custom;
+    input.disabled = busy || !custom;
   });
-  settingsPresenceTimer.disabled = busy || !enabled;
+  settingsPresenceTimer.disabled = busy;
   settingsPresenceReset.disabled = busy;
   settingsPresenceSaveTime.disabled = true;
-  settingsPresencePreviewMode.disabled = !enabled;
-
-  const richPresenceState = currentModuleState(MODULE_FILES.richPresence);
-  renderModuleStatus(
-    presenceModuleStatus,
-    'moduleStatus.richPresence',
-    richPresenceState,
-    richPresenceState === 'missing'
-      ? 'settings.richPresenceModuleMissingHint'
-      : richPresenceState === 'disabled'
-        ? 'settings.richPresenceModuleDisabledHint'
-        : null
-  );
+  settingsPresencePreviewMode.disabled = false;
 }
 
 function updatePresencePreview() {
@@ -1886,9 +1746,8 @@ function updatePresencePreview() {
     ? t('settings.richPresenceTruncated', { used: preview.stateLength, limit: preview.limit })
     : t('settings.richPresenceCounter', { used: preview.stateLength, limit: preview.limit });
 
-  const enabled = settings.draft.richPresenceEnabled !== false;
   const visual = presencePreviewVisual({
-    enabled,
+    enabled: activeFeatures().richPresence,
     moduleState: currentModuleState(MODULE_FILES.richPresence)
   });
   presencePreviewPanel.classList.toggle('is-demo', visual.demo);
@@ -1948,33 +1807,9 @@ function renderAudioManager() {
 
   const audioModState = currentModuleState(MODULE_FILES.audio);
   const availability = audioAvailability(state, audioModState);
-  const audioUnavailable =
-    availability === 'module_missing' ||
-    availability === 'module_disabled' ||
-    availability === 'native_missing';
-  audioModuleStatus.hidden = !audioUnavailable;
-  audioModuleStatus.classList.toggle('warning-note', audioUnavailable);
-  audioModuleStatus.textContent =
-    availability === 'module_missing'
-      ? t('audio.moduleMissingHint')
-      : availability === 'module_disabled'
-        ? t('audio.moduleDisabledHint')
-        : availability === 'native_missing'
-          ? t('audio.nativeMissingHint')
-          : '';
 
-  const query = audioSearchInput.value.trim().toLowerCase();
-  const allCues = state?.cues ?? [];
-  const selected = allCues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
-  let cues = allCues.filter(
-    (cue) =>
-      !query ||
-      cue.cue.toLowerCase().includes(query) ||
-      (audioCueLabel(cue.cue)?.toLowerCase().includes(query) ?? false)
-  );
-  if (selected && !cues.some((cue) => cue.cue === selected.cue)) {
-    cues = [selected, ...cues];
-  }
+  const cues = state?.cues ?? [];
+  const selected = cues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
 
   audioCueSelect.innerHTML = '';
   for (const cue of cues) {
@@ -2068,17 +1903,10 @@ function renderSettings() {
   settingsLanguage.disabled = settings.state === 'saving' || settings.state === 'loading';
   settingsTheme.disabled = settings.state === 'saving' || settings.state === 'loading';
   const settingsBusy = settings.state === 'saving' || settings.state === 'loading';
-  settingsGameLanguageEnabled.disabled = settingsBusy;
-  settingsFullscreenShortcutEnabled.disabled = settingsBusy;
-  settingsRichPresenceEnabled.disabled = settingsBusy;
-  settingsGameLanguage.disabled = settingsBusy || !settingsGameLanguageEnabled.checked;
-  settingsFullscreenShortcut.disabled = settingsBusy || !settingsFullscreenShortcutEnabled.checked;
-  if (settingsShortcutConfirm) {
-    settingsShortcutConfirm.disabled = settingsBusy || !shortcutCandidate;
-  }
-  if (settingsShortcutCancel) {
-    settingsShortcutCancel.disabled = settingsBusy;
-  }
+  settingsStagingRoot.disabled = settingsBusy || installations.isBusy;
+  settingsStagingRootBrowse.disabled = settingsBusy || installations.isBusy;
+  syncLanguageControlState();
+  syncFullscreenControlState();
   settingsUninstallCard.hidden = !shell.canUninstall;
   syncPresenceControlState();
   updatePresencePreview();
@@ -2174,100 +2002,150 @@ function createInstallationItem(installation) {
 }
 
 function createStagingSection(installation) {
-  const profile = installation.staging ?? null;
+  const profiles = Array.isArray(installation.stagings) ? installation.stagings : [];
   const distribution = String(installation.distribution ?? '').toLowerCase();
+  const canCreate = distribution === 'gog' && installation.availability === 'valid';
   const section = document.createElement('div');
   section.className = 'installation-staging';
 
   const heading = document.createElement('div');
   heading.className = 'installation-staging-title';
   heading.textContent = t('settings.staging.title');
+  section.appendChild(heading);
 
-  const statusKey = profile?.status || 'notCreated';
+  if (!profiles.length) {
+    const status = document.createElement('div');
+    status.className = 'installation-staging-status';
+    status.dataset.status = 'notCreated';
+    status.textContent = t('settings.staging.status.notCreated');
+    section.appendChild(status);
+  }
+
+  if (canCreate) {
+    const createRow = document.createElement('div');
+    createRow.className = 'staging-create-row';
+
+    const name = document.createElement('input');
+    name.type = 'text';
+    name.className = 'field-select staging-name-input';
+    name.placeholder = t('settings.staging.namePlaceholder');
+    name.setAttribute('aria-label', t('settings.staging.namePlaceholder'));
+
+    createRow.append(
+      name,
+      createStagingAction('settings.staging.create', 'secondary', () =>
+        installations.createStaging(
+          installation.id,
+          settings.draft.stagingRootPath?.trim() || undefined,
+          name.value
+        )
+      )
+    );
+    section.appendChild(createRow);
+  } else {
+    const hint = document.createElement('span');
+    hint.className = 'field-hint';
+    hint.textContent = t('settings.staging.gogOnly');
+    section.appendChild(hint);
+  }
+
+  for (const profile of profiles) {
+    section.appendChild(createStagingProfile(installation, profile));
+  }
+
+  if (installations.isBusy) {
+    const busy = document.createElement('div');
+    busy.className = 'staging-busy';
+    busy.setAttribute('aria-live', 'polite');
+    const spinner = document.createElement('span');
+    spinner.className = 'loading-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = t('settings.staging.busy');
+    busy.append(spinner, text);
+    section.appendChild(busy);
+  }
+
+  return section;
+}
+
+function createStagingProfile(installation, profile) {
+  const container = document.createElement('div');
+  container.className = 'staging-profile';
+
+  const title = document.createElement('div');
+  title.className = 'installation-staging-profile-title';
+  title.textContent = profile.displayName || profile.id;
+
   const status = document.createElement('div');
   status.className = 'installation-staging-status';
-  status.dataset.status = statusKey;
-  status.textContent = t(`settings.staging.status.${statusKey}`);
+  status.dataset.status = profile.status || 'notCreated';
+  status.textContent = t(`settings.staging.status.${profile.status || 'notCreated'}`);
 
   const actions = document.createElement('div');
   actions.className = 'installation-staging-actions';
 
-  if (!profile) {
-    if (distribution === 'gog' && installation.availability === 'valid') {
-      actions.appendChild(
-        createStagingAction('settings.staging.create', 'secondary', () =>
-          installations.createStaging(installation.id)
-        )
-      );
-    } else {
-      const hint = document.createElement('span');
-      hint.className = 'field-hint';
-      hint.textContent = t('settings.staging.gogOnly');
-      actions.appendChild(hint);
-    }
-  } else {
-    actions.appendChild(
-      createStagingAction('settings.staging.validate', 'secondary', () =>
-        installations.validateStaging(profile.id)
-      )
-    );
-    actions.appendChild(
-      createStagingAction('settings.staging.refresh', 'secondary', () =>
-        installations.refreshStaging(profile.id)
-      )
-    );
+  actions.appendChild(
+    createStagingAction('settings.staging.validate', 'secondary', () =>
+      installations.validateStaging(profile.id)
+    )
+  );
+  actions.appendChild(
+    createStagingAction('settings.staging.refresh', 'secondary', () =>
+      installations.refreshStaging(profile.id)
+    )
+  );
+  actions.appendChild(
+    createStagingAction('settings.staging.openFolder', 'secondary', async () => {
+      const opened = await installations.openStagingFolder(profile.id);
+      if (!opened?.success) {
+        showActionBanner('error', opened?.errorMessage || t('settings.staging.openFailed'));
+      }
+    })
+  );
 
+  if (['outdated', 'incomplete', 'corrupted', 'failed'].includes(profile.status)) {
     actions.appendChild(
-      createStagingAction('settings.staging.openFolder', 'secondary', async () => {
-        const opened = await installations.openStagingFolder(profile.id);
-        if (!opened?.success) {
-          showActionBanner('error', opened?.errorMessage || t('settings.staging.openFailed'));
+      createStagingAction('settings.staging.rebuild', 'secondary', async () => {
+        const name = profile.displayName || installation.displayName || installation.path;
+        if (!window.confirm(t('settings.staging.rebuildConfirm', { name }))) return;
+        const rebuilt = await installations.rebuildStaging(profile.id);
+        if (!rebuilt) {
+          showActionBanner('error', installations.errorMessage || t('settings.staging.rebuildFailed'));
         }
       })
     );
-
-    if (['outdated', 'incomplete', 'corrupted', 'failed'].includes(profile.status)) {
-      actions.appendChild(
-        createStagingAction('settings.staging.rebuild', 'secondary', async () => {
-          const name = installation.displayName || installation.path;
-          if (!window.confirm(t('settings.staging.rebuildConfirm', { name }))) return;
-          const rebuilt = await installations.rebuildStaging(profile.id);
-          if (!rebuilt) {
-            showActionBanner('error', installations.errorMessage || t('settings.staging.rebuildFailed'));
-          }
-        })
-      );
-    }
-
-    const remove = createStagingAction('settings.staging.remove', 'danger', async () => {
-      const name = installation.displayName || installation.path;
-      if (!window.confirm(t('settings.staging.removeConfirm', { name }))) return;
-      const removed = await installations.removeStaging(profile.id);
-      if (!removed) {
-        showActionBanner('error', installations.errorMessage || t('settings.staging.removeFailed'));
-      }
-    });
-    remove.disabled = profile.status === 'running';
-    actions.appendChild(remove);
-
-    const run = document.createElement('button');
-    run.type = 'button';
-    run.className = 'secondary';
-    run.textContent = t('settings.staging.execute');
-    run.disabled = true;
-    run.title = t('settings.staging.executeDisabled');
-    actions.appendChild(run);
-
-    if (profile.lastError) {
-      const error = document.createElement('div');
-      error.className = 'installation-staging-error';
-      error.textContent = profile.lastError;
-      section.appendChild(error);
-    }
   }
 
-  section.append(heading, status, actions);
-  return section;
+  const remove = createStagingAction('settings.staging.remove', 'danger', async () => {
+    const name = profile.displayName || installation.displayName || installation.path;
+    if (!window.confirm(t('settings.staging.removeConfirm', { name }))) return;
+    const removed = await installations.removeStaging(profile.id);
+    if (!removed) {
+      showActionBanner('error', installations.errorMessage || t('settings.staging.removeFailed'));
+    }
+  });
+  remove.disabled = installations.isBusy || profile.status === 'running';
+  actions.appendChild(remove);
+
+  const run = document.createElement('button');
+  run.type = 'button';
+  run.className = 'secondary';
+  run.textContent = t('settings.staging.execute');
+  run.disabled = true;
+  run.title = t('settings.staging.executeDisabled');
+  actions.appendChild(run);
+
+  container.append(title, status, actions);
+
+  if (profile.lastError) {
+    const error = document.createElement('div');
+    error.className = 'installation-staging-error';
+    error.textContent = profile.lastError;
+    container.appendChild(error);
+  }
+
+  return container;
 }
 
 function createStagingAction(labelKey, className, handler) {
@@ -2431,15 +2309,6 @@ welcomeBeginButton.addEventListener('click', () => shell.navigateTo('setup'));
 homeCardManager.addEventListener('click', () => shell.navigateTo('manager'));
 homeCardPatchConfig.addEventListener('click', () => shell.navigateTo('patchConfig'));
 homeCardSettings.addEventListener('click', () => shell.navigateTo('settings'));
-homeCardNewInstallation.addEventListener('click', async () => {
-  const selected = await client.pickFolder();
-  if (!selected) {
-    return;
-  }
-
-  await setup.validatePath(selected);
-  await shell.beginSetupEditing();
-});
 homeCardLaunch.addEventListener('click', async () => {
   launchGame.clearMessages();
   await launchGame.launchGame(shell.canLaunchGame);
@@ -2570,46 +2439,6 @@ refreshModsButton.addEventListener('click', async () => {
   }
 });
 
-optInModuleList.addEventListener('click', async (event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLElement)) {
-    return;
-  }
-
-  const button = target.closest('button[data-action="install-module"]');
-  if (!(button instanceof HTMLButtonElement)) {
-    return;
-  }
-
-  const row = button.closest('.mod-item');
-  const moduleId = row?.dataset.moduleId;
-  if (!moduleId) {
-    return;
-  }
-
-  const module = manager.optInModules.find((entry) => entry.id === moduleId);
-  const name = module
-    ? resolveModPresentation({ fileName: module.fileName }, t).name
-    : moduleId;
-  const code = await manager.installModule(moduleId);
-
-  if (!code) {
-    showActionBanner(
-      'error',
-      optInErrorMessage(manager.moduleError ?? { code: 'generic', message: '' })
-    );
-    return;
-  }
-
-  await refreshFeatureModules();
-  showActionBanner(
-    'success',
-    code === 'already_installed'
-      ? t('manager.optIn.alreadyInstalled', { name })
-      : t('manager.optIn.installed', { name })
-  );
-});
-
 modList.addEventListener('change', async (event) => {
   if (suppressModToggleChange) {
     return;
@@ -2647,9 +2476,6 @@ modList.addEventListener('change', async (event) => {
     await manager.loadMods();
   }
   await refreshFeatureModules();
-  if (fileName.toLowerCase() === MODULE_FILES.sessionState.toLowerCase()) {
-    renderModList();
-  }
 
   showActionBanner(
     'success',
@@ -2664,10 +2490,8 @@ refreshPatchConfigButton.addEventListener('click', async () => {
   const features = activeFeatures();
   if (features.content) await contentPatcher.loadReplacements();
   if (features.audio) await audioManager.load();
-  if (features.richPresence) {
-    await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
-    syncSettingsForm();
-  }
+  await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
+  syncSettingsForm();
   renderPatchConfig();
   if (!shell.canShowManager) {
     await shell.handleConfigurationLost(t('setup.configurationLost'));
@@ -2833,7 +2657,6 @@ replacementEditDialog.addEventListener('close', () => {
   editingReplacementTarget = null;
 });
 
-audioSearchInput.addEventListener('input', () => renderAudioManager());
 audioCueSelect.addEventListener('change', () => {
   if (audioCueSelect.value) audioManager.selectCue(audioCueSelect.value);
 });
@@ -3208,26 +3031,20 @@ function cancelShortcutEditing() {
   exitShortcutEditing(true);
 }
 
-settingsGameLanguageEnabled.addEventListener('change', async () => {
-  settings.updateDraft({ gameLanguageEnabled: settingsGameLanguageEnabled.checked });
-  syncSettingsForm();
-  await persistSettings({ showToast: false });
-});
 settingsGameLanguage.addEventListener('change', async () => {
   settings.updateDraft({ gameLanguage: settingsGameLanguage.value });
   await persistSettings({ showToast: false });
 });
-settingsFullscreenShortcutEnabled.addEventListener('change', async () => {
-  if (!settingsFullscreenShortcutEnabled.checked) {
-    cancelShortcutEditing();
-  }
-
-  settings.updateDraft({ fullscreenShortcutEnabled: settingsFullscreenShortcutEnabled.checked });
-  syncSettingsForm();
+settingsStagingRoot.addEventListener('change', async () => {
+  settings.updateDraft({ stagingRootPath: settingsStagingRoot.value.trim() });
   await persistSettings({ showToast: false });
 });
-settingsRichPresenceEnabled.addEventListener('change', async () => {
-  settings.updateDraft({ richPresenceEnabled: settingsRichPresenceEnabled.checked });
+settingsStagingRootBrowse.addEventListener('click', async () => {
+  const selected = await client.pickFolder();
+  if (!selected) {
+    return;
+  }
+  settings.updateDraft({ stagingRootPath: selected });
   syncSettingsForm();
   await persistSettings({ showToast: false });
 });

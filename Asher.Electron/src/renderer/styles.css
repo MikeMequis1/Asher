@@ -904,12 +904,6 @@ button.danger {
   vertical-align: middle;
 }
 
-.mod-category.is-dependency {
-  border-color: var(--accent-warm);
-  background: var(--accent-warm-soft);
-  color: var(--accent-orange);
-}
-
 .manager-header {
   display: flex;
   justify-content: space-between;
@@ -980,10 +974,6 @@ button.danger {
 .replacement-actions .danger {
   padding: 0.3rem 0.6rem;
   font-size: 0.82rem;
-}
-
-.optin-modules {
-  margin: 0 0 1.25rem;
 }
 
 .manager-stats {
@@ -1490,6 +1480,74 @@ button.danger {
   color: var(--danger-text, #b42318);
   font-size: 0.85rem;
   word-break: break-word;
+}
+
+.staging-create-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.staging-name-input {
+  flex: 1 1 14rem;
+  min-width: 10rem;
+}
+
+.staging-profile {
+  border-left: 2px solid var(--border);
+  padding: 0.35rem 0 0.35rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.installation-staging-profile-title {
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.staging-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.loading-spinner {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent-warm);
+  border-radius: 50%;
+  animation: asher-spin 0.8s linear infinite;
+}
+
+button.button-loading::before {
+  content: '';
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: asher-spin 0.8s linear infinite;
+}
+
+@keyframes asher-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner,
+  button.button-loading::before {
+    animation-duration: 2.4s;
+  }
 }
 /* Unified patch configuration */
 .patch-tabs {

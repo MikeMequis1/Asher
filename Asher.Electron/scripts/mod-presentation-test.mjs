@@ -8,7 +8,8 @@ import {
   formatModDisplayName,
   knownModules,
   resolveModCategory,
-  resolveModPresentation
+  resolveModPresentation,
+  sortModsForDisplay
 } from '../src/renderer/mod-presentation.js';
 
 const t = (key) => `t:${key}`;
@@ -68,10 +69,34 @@ test('modules are categorised as feature modules or gameplay patches', () => {
     'mods.category.feature'
   );
   assert.equal(
+    resolveModCategory({ fileName: 'Asher.Patching.SwitchLang.dll' }),
+    'mods.category.feature'
+  );
+  assert.equal(
     resolveModCategory({ fileName: 'Asher.Patching.IntroSkipper.dll' }),
     'mods.category.patch'
   );
   assert.equal(resolveModCategory({}), 'mods.category.patch');
+});
+
+test('configurable modules are listed before gameplay patches and keep their order', () => {
+  const input = [
+    { fileName: 'Asher.Patching.IntroSkipper.dll' },
+    { fileName: 'Asher.Patching.Audio.dll' },
+    { fileName: 'Asher.Patching.SwitchLang.dll' },
+    { fileName: 'Asher.Patching.PrevStateFix.dll' },
+    { fileName: 'Asher.Patching.ContentPatcher.dll' }
+  ];
+  assert.deepEqual(
+    sortModsForDisplay(input).map((mod) => mod.fileName),
+    [
+      'Asher.Patching.Audio.dll',
+      'Asher.Patching.SwitchLang.dll',
+      'Asher.Patching.ContentPatcher.dll',
+      'Asher.Patching.IntroSkipper.dll',
+      'Asher.Patching.PrevStateFix.dll'
+    ]
+  );
 });
 
 test('every shipped module has an entry', () => {

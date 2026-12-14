@@ -32,18 +32,24 @@ test('activePatchFeatures requires enabled modules', () => {
   const list = mods([
     [MODULE_FILES.contentPatcher, true],
     [MODULE_FILES.audio, false],
-    [MODULE_FILES.richPresence, true]
+    [MODULE_FILES.richPresence, true],
+    [MODULE_FILES.switchLang, true],
+    [MODULE_FILES.fullscreenSwitch, true]
   ]);
   assert.deepEqual(activePatchFeatures(list), {
     content: true,
     audio: false,
     richPresence: true,
+    switchLang: true,
+    fullscreenSwitch: true,
     any: true
   });
   assert.deepEqual(activePatchFeatures(null), {
     content: false,
     audio: false,
     richPresence: false,
+    switchLang: false,
+    fullscreenSwitch: false,
     any: false
   });
 });

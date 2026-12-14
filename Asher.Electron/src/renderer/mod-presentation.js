@@ -70,7 +70,9 @@ const FEATURE_MODULES = new Set([
   'asher.patching.audio',
   'asher.patching.contentpatcher',
   'asher.patching.richpresence',
-  'asher.patching.sessionstate'
+  'asher.patching.sessionstate',
+  'asher.patching.switchlang',
+  'asher.patching.fullscreenswitch'
 ]);
 
 const NORMALIZED = new Map(
@@ -128,4 +130,22 @@ export function resolveModCategory(mod) {
     .replace(/\.dll$/i, '')
     .toLowerCase();
   return FEATURE_MODULES.has(base) ? 'mods.category.feature' : 'mods.category.patch';
+}
+
+/**
+ * Configurable modules first, preserving the Host order inside each group so the top of the
+ * Patch Manager list is predictable.
+ * @template {{fileName?: string}} T
+ * @param {T[]} mods
+ * @returns {T[]}
+ */
+export function sortModsForDisplay(mods) {
+  const list = Array.isArray(mods) ? mods : [];
+  const configurable = [];
+  const patches = [];
+  for (const mod of list) {
+    if (resolveModCategory(mod) === 'mods.category.feature') configurable.push(mod);
+    else patches.push(mod);
+  }
+  return [...configurable, ...patches];
 }

@@ -84,46 +84,21 @@ for (const code of new Set(progressCodes)) {
 }
 report.missingProgressKeys = missingProgressKeys;
 
-// Opt-in module result codes come from C#; each failure code needs a localized message.
-const moduleCodeFiles = [
-  path.join(root, '..', 'Asher.Services', 'Implementations', 'PatchManagerService.cs'),
-  path.join(root, '..', 'Asher.Services', 'Application', 'AsherApplication.cs')
-];
-const moduleErrorCodes = [];
-for (const file of moduleCodeFiles) {
-  if (!fs.existsSync(file)) continue;
-  const source = fs.readFileSync(file, 'utf8');
-  for (const match of source.matchAll(/ModuleInstallResult\.Fail\("([a-z_]+)"/g)) {
-    moduleErrorCodes.push(match[1]);
-  }
-  for (const match of source.matchAll(/Code = "([a-z_]+)"/g)) moduleErrorCodes.push(match[1]);
-}
-const missingModuleKeys = [];
-for (const code of new Set(moduleErrorCodes)) {
-  const key = `manager.optIn.error.${code}`;
-  const missing = ['en-US', 'pt-BR', 'es-ES'].filter((lang) => !blocks[lang].has(key));
-  if (missing.length) missingModuleKeys.push({ code, missing });
-}
-report.missingModuleKeys = missingModuleKeys;
-
 console.log(
   `[i18n] ${blocks['en-US'].size} keys x 3 languages, ${used.size} referenced, ` +
     `${report.missingAnywhere.length} missing, ${Object.keys(report.missingPerLanguage).length} partial, ` +
-    `${report.missingProgressKeys.length} progress codes untranslated, ` +
-    `${report.missingModuleKeys.length} module codes untranslated`
+    `${report.missingProgressKeys.length} progress codes untranslated`
 );
 if (
   report.missingAnywhere.length ||
   Object.keys(report.missingPerLanguage).length ||
-  report.missingProgressKeys.length ||
-  report.missingModuleKeys.length
+  report.missingProgressKeys.length
 ) {
   console.log(JSON.stringify(report, null, 2));
 }
 process.exitCode =
   report.missingAnywhere.length ||
   Object.keys(report.missingPerLanguage).length ||
-  report.missingProgressKeys.length ||
-  report.missingModuleKeys.length
+  report.missingProgressKeys.length
     ? 1
     : 0;

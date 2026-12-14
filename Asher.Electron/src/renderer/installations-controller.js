@@ -17,7 +17,7 @@ function stagingFixtures() {
       availability: 'valid',
       asherInstalled: true,
       isActive: false,
-      staging: null
+      stagings: []
     },
     {
       id: 'fixture-steam',
@@ -27,7 +27,7 @@ function stagingFixtures() {
       availability: 'valid',
       asherInstalled: true,
       isActive: false,
-      staging: null
+      stagings: []
     }
   ];
 
@@ -40,16 +40,19 @@ function stagingFixtures() {
       availability: 'valid',
       asherInstalled: true,
       isActive: false,
-      staging: {
-        id: 'fixture-stg-' + state,
-        sourceInstallationId: 'fixture-' + state,
-        status: state,
-        fileCount: 897,
-        byteCount: 1445189652,
-        executionEnabled: false,
-        canLaunch: false,
-        lastError: state === 'failed' ? 'Simulated copy failure.' : ''
-      }
+      stagings: [
+        {
+          id: 'fixture-stg-' + state,
+          displayName: 'Fixture ' + state,
+          sourceInstallationId: 'fixture-' + state,
+          status: state,
+          fileCount: 897,
+          byteCount: 1445189652,
+          executionEnabled: false,
+          canLaunch: false,
+          lastError: state === 'failed' ? 'Simulated copy failure.' : ''
+        }
+      ]
     });
   }
 
@@ -116,9 +119,9 @@ export class InstallationsController {
       const list = Array.isArray(result) ? result : [];
       const profiles = await this.#loadStagingProfiles();
       for (const installation of list) {
-        installation.staging = profiles.find(
+        installation.stagings = profiles.filter(
           (profile) => profile?.sourceInstallationId === installation.id
-        ) ?? null;
+        );
       }
       this.#installations = list;
       this.#setState('idle');
@@ -140,12 +143,21 @@ export class InstallationsController {
   /**
    * @param {string} installationId
    * @param {string} [stagingRoot]
+   * @param {string} [name]
    */
-  async createStaging(installationId, stagingRoot) {
+  async createStaging(installationId, stagingRoot, name) {
     if (this.#fixtures) return false;
     return this.#run(
-      () => this.client.invoke('createStaging', { installationId, stagingRoot }, { allowFailure: true }),
-      () => {}
+      () => this.client.invoke(
+        'createStaging',
+        { installationId, stagingRoot, name },
+        { allowFailure: true }
+      ),
+      (profile) => {
+        if (profile?.status === 'failed') {
+          this.#errorMessage = profile.lastError || 'Staging creation failed.';
+        }
+      }
     );
   }
 
@@ -262,7 +274,15 @@ export class InstallationsController {
       }
 
       applyResult(payload);
+      // A handler can flag a failed operation without an error envelope (staging returns the
+      // failed profile). load() clears the message, so preserve it across the refresh.
+      const actionError = this.#errorMessage;
       await this.load();
+      if (actionError) {
+        this.#errorMessage = actionError;
+        this.#setState('error');
+        return false;
+      }
       return this.#state !== 'error';
     } catch (err) {
       this.#errorMessage = classifyError(err).message;

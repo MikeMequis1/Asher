@@ -1,7 +1,10 @@
 # Fullscreen Shortcut
 
-The Settings screen records the Fullscreen Switch chord through the same policy used by the Host,
-so the value shown is the value written to `gameplay.json` and read by the mod.
+The Patch Configuration screen (Fullscreen tab) records the Fullscreen Switch chord through the
+same policy used by the Host, so the value shown is the value written to `gameplay.json` and read
+by the mod. Fullscreen Switch and Language Switcher are normal listed patches with their own Patch
+Configuration tabs; enabling/disabling them happens in the Patch Manager list, not through an
+extra checkbox in the shortcut settings.
 
 ## Editing
 

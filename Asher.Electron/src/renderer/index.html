@@ -128,11 +128,6 @@
                 <span class="action-card-desc" data-i18n="home.card.settingsDesc">Preferences, game path, and uninstall</span>
                 <span id="home-card-settings-status" class="action-card-status" hidden></span>
               </button>
-              <button id="home-card-new-installation" class="action-card" type="button">
-                <span class="action-card-icon" data-icon="add_circle" aria-hidden="true"></span>
-                <span class="action-card-title" data-i18n="home.card.newInstallation">New installation</span>
-                <span class="action-card-desc" data-i18n="home.card.newInstallationDesc">Install Asher in another game folder</span>
-              </button>
               <button id="home-card-launch" class="action-card action-card-primary" type="button" hidden>
                 <span class="action-card-icon" data-icon="play_arrow" aria-hidden="true"></span>
                 <span class="action-card-title" data-i18n="home.card.launch">Launch Game</span>
@@ -268,13 +263,6 @@
             <div id="manager-error" class="error" hidden></div>
             <div id="manager-toggle-error" class="error" hidden></div>
 
-            <div id="optin-modules" class="optin-modules" hidden>
-              <h3 class="settings-card-title" data-i18n="manager.optIn.title">Available modules</h3>
-              <p class="field-hint" data-i18n="manager.optIn.hint">Optional features shipped with Asher. Install one to make it available in the mod list.</p>
-              <div id="optin-module-error" class="error" hidden></div>
-              <ul id="optin-module-list" class="mod-list"></ul>
-            </div>
-
             <ul id="mod-list" class="mod-list" hidden></ul>
 
             <div id="manager-stats" class="manager-stats" hidden>
@@ -298,11 +286,12 @@
               <button id="patch-tab-content" class="patch-tab" type="button" role="tab" data-patch-tab="content" aria-controls="patch-panel-content" aria-selected="false" data-i18n="patchConfig.tab.content">Content</button>
               <button id="patch-tab-audio" class="patch-tab" type="button" role="tab" data-patch-tab="audio" aria-controls="patch-panel-audio" aria-selected="false" data-i18n="patchConfig.tab.audio">Audio</button>
               <button id="patch-tab-presence" class="patch-tab" type="button" role="tab" data-patch-tab="presence" aria-controls="patch-panel-presence" aria-selected="false" data-i18n="patchConfig.tab.presence">Rich Presence</button>
+              <button id="patch-tab-language" class="patch-tab" type="button" role="tab" data-patch-tab="language" aria-controls="patch-panel-language" aria-selected="false" data-i18n="patchConfig.tab.language">Language</button>
+              <button id="patch-tab-fullscreen" class="patch-tab" type="button" role="tab" data-patch-tab="fullscreen" aria-controls="patch-panel-fullscreen" aria-selected="false" data-i18n="patchConfig.tab.fullscreen">Fullscreen</button>
             </div>
 
             <div id="patch-panel-content" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-content" data-patch-panel="content" hidden>
               <div class="settings-card content-patcher-form">
-                <p id="content-module-status" class="field-hint module-status" hidden></p>
                 <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
                 <div class="path-row">
                   <input
@@ -387,11 +376,8 @@
                   <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
                 </details>
                 <p id="audio-config-error" class="error" hidden></p>
-                <p id="audio-module-status" class="module-status warning-note" hidden></p>
 
                 <div class="audio-editor-controls">
-                  <label class="field-label" for="audio-search" data-i18n="audio.searchLabel">Search music cues</label>
-                  <input id="audio-search" class="field-select" type="search" data-i18n-placeholder="audio.searchPlaceholder" placeholder="Search a cue..." />
                   <label class="field-label" for="audio-cue-select" data-i18n="audio.cueLabel">Music cue</label>
                   <select id="audio-cue-select" class="field-select audio-cue-select"></select>
                   <p id="audio-selected-cue" class="audio-selected-cue"></p>
@@ -428,13 +414,7 @@
             <div id="patch-panel-presence" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-presence" data-patch-panel="presence" hidden>
               <div class="settings-card" id="settings-rich-presence-card">
                 <h3 class="settings-card-title" data-i18n="settings.richPresenceTitle">Discord Rich Presence</h3>
-
-                <label class="toggle-row" for="settings-rich-presence-enabled">
-                  <input id="settings-rich-presence-enabled" type="checkbox" />
-                  <span data-i18n="settings.richPresence">Rich Presence</span>
-                </label>
                 <p class="field-hint" data-i18n="settings.richPresenceHint">Shows the current Dust activity in Discord while the game is running.</p>
-                <p id="presence-module-status" class="field-hint module-status" hidden></p>
 
                 <div class="presence-preview" id="presence-preview" aria-live="polite">
                   <div class="presence-preview-top">
@@ -520,6 +500,38 @@
                 </div>
               </div>
             </div>
+
+            <div id="patch-panel-language" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-language" data-patch-panel="language" hidden>
+              <div class="settings-card" id="patch-language-card">
+                <h3 class="settings-card-title" data-i18n="mods.switchLang.name">Language Switcher</h3>
+                <p class="field-hint" data-i18n="settings.gameLanguageHint">Forces the language used by the game instead of the system language.</p>
+                <label class="sr-only" for="settings-game-language" data-i18n="settings.gameLanguageSelect">Game language override</label>
+                <select id="settings-game-language" class="field-select">
+                  <option value="" data-i18n="settings.gameLanguageSystem">System language</option>
+                  <option value="en">English</option>
+                  <option value="de">Deutsch</option>
+                  <option value="es">Español</option>
+                  <option value="fr">Français</option>
+                  <option value="it">Italiano</option>
+                  <option value="ja">日本語</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="patch-panel-fullscreen" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-fullscreen" data-patch-panel="fullscreen" hidden>
+              <div class="settings-card" id="patch-fullscreen-card">
+                <h3 class="settings-card-title" data-i18n="mods.fullscreen.name">Fullscreen Shortcut</h3>
+                <p class="field-hint" data-i18n="settings.fullscreenShortcutHint">Press the shortcut in game to switch between fullscreen and window mode.</p>
+                <input id="settings-fullscreen-shortcut" class="field-select shortcut-field" type="text" readonly
+                       data-i18n-aria="settings.shortcutAria" aria-label="Shortcut" />
+                <p id="settings-shortcut-status" class="field-hint" hidden></p>
+                <div id="settings-shortcut-actions" class="action-row" hidden>
+                  <button id="settings-shortcut-confirm" class="primary" type="button" data-i18n="settings.shortcutConfirm">Confirm</button>
+                  <button id="settings-shortcut-cancel" class="secondary" type="button" data-i18n="settings.shortcutCancel">Cancel</button>
+                </div>
+                <p class="field-hint" data-i18n="settings.shortcutEditHint">Double-click the field to record a new combination.</p>
+              </div>
+            </div>
           </section>
 
           <section id="settings-view" class="panel page-view" hidden>
@@ -534,6 +546,13 @@
             <div class="settings-card">
               <h3 class="settings-card-title" data-i18n="settings.installations">Game installations</h3>
               <p class="field-hint" data-i18n="settings.installationsHint">Asher uses the active installation for launch, patches and content replacements.</p>
+              <label class="field-label" for="settings-staging-root" data-i18n="settings.staging.rootLabel">Staging folder</label>
+              <div class="path-row">
+                <input id="settings-staging-root" type="text" data-i18n-placeholder="settings.staging.rootPlaceholder"
+                       placeholder="Default Asher staging folder" />
+                <button id="settings-staging-root-browse" class="secondary" type="button" data-i18n="setup.browse">Browse...</button>
+              </div>
+              <p class="field-hint" data-i18n="settings.staging.rootHint">New staging copies are created here. Each staging keeps its own working copy and saves.</p>
               <ul id="installation-list" class="installation-list"></ul>
               <p id="installation-empty" class="field-hint" hidden data-i18n="settings.installationsEmpty">No installations registered yet.</p>
               <div id="installation-error" class="error" hidden></div>
@@ -559,41 +578,6 @@
                 <button id="settings-open-release" class="secondary" type="button" hidden data-i18n="settings.updateOpenRelease">Open download page</button>
               </div>
               <p id="settings-update-status" class="field-hint" hidden></p>
-            </div>
-
-            <h2 class="settings-section-title" data-i18n="settings.section.modsFeatures">Mods &amp; features</h2>
-            <div class="settings-card">
-              <h3 class="settings-card-title" data-i18n="settings.gameMods">Game mods</h3>
-
-              <label class="toggle-row" for="settings-game-language-enabled">
-                <input id="settings-game-language-enabled" type="checkbox" />
-                <span data-i18n="settings.gameLanguage">Game language</span>
-              </label>
-              <p class="field-hint" data-i18n="settings.gameLanguageHint">Forces the language used by the game instead of the system language.</p>
-              <label class="sr-only" for="settings-game-language" data-i18n="settings.gameLanguageSelect">Game language override</label>
-              <select id="settings-game-language" class="field-select">
-                <option value="" data-i18n="settings.gameLanguageSystem">System language</option>
-                <option value="en">English</option>
-                <option value="de">Deutsch</option>
-                <option value="es">Español</option>
-                <option value="fr">Français</option>
-                <option value="it">Italiano</option>
-                <option value="ja">日本語</option>
-              </select>
-
-              <label class="toggle-row" for="settings-fullscreen-shortcut-enabled">
-                <input id="settings-fullscreen-shortcut-enabled" type="checkbox" />
-                <span data-i18n="settings.fullscreenShortcut">Fullscreen shortcut</span>
-              </label>
-              <p class="field-hint" data-i18n="settings.fullscreenShortcutHint">Press the shortcut in game to switch between fullscreen and window mode.</p>
-              <input id="settings-fullscreen-shortcut" class="field-select shortcut-field" type="text" readonly
-                     data-i18n-aria="settings.shortcutAria" aria-label="Shortcut" />
-              <p id="settings-shortcut-status" class="field-hint" hidden></p>
-              <div id="settings-shortcut-actions" class="action-row" hidden>
-                <button id="settings-shortcut-confirm" class="primary" type="button" data-i18n="settings.shortcutConfirm">Confirm</button>
-                <button id="settings-shortcut-cancel" class="secondary" type="button" data-i18n="settings.shortcutCancel">Cancel</button>
-              </div>
-              <p class="field-hint" data-i18n="settings.shortcutEditHint">Double-click the field to record a new combination.</p>
             </div>
 
             <h2 class="settings-section-title" data-i18n="settings.section.maintenance">Maintenance</h2>
