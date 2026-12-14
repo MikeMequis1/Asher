@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('asher', {
     return () => ipcRenderer.removeListener('asher:progress', listener);
   },
   openStagingFolder: (stagingId) => ipcRenderer.invoke('staging:open-folder', stagingId),
+  openInstallationFolder: (installationId) =>
+    ipcRenderer.invoke('installation:open-folder', installationId),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
   pickFile: () => ipcRenderer.invoke('dialog:pick-file'),
   pickAudioFile: () => ipcRenderer.invoke('dialog:pick-audio-file'),

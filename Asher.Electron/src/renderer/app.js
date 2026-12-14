@@ -8,7 +8,8 @@ import { InstallationsController } from './installations-controller.js';
 import {
   installationActions,
   installationBadges,
-  installationTitle
+  installationTitle,
+  supportsStaging
 } from './installation-presentation.js';
 import { LaunchGameController } from './launch-game.js';
 import {
@@ -255,16 +256,11 @@ const replacementStats = document.getElementById('replacement-stats');
 const replacementActiveCountEl = document.getElementById('replacement-active-count');
 const replacementTotalCountEl = document.getElementById('replacement-total-count');
 
-const audioInstallationEl = document.getElementById('audio-installation');
-const audioModuleStateEl = document.getElementById('audio-module-state');
-const audioConfigStateEl = document.getElementById('audio-config-state');
 const audioConfiguredCountEl = document.getElementById('audio-configured-count');
-const audioValidCountEl = document.getElementById('audio-valid-count');
 const audioProblemCountEl = document.getElementById('audio-problem-count');
-const audioAssetsPathEl = document.getElementById('audio-assets-path');
-const audioConfigPathEl = document.getElementById('audio-config-path');
 const audioConfigErrorEl = document.getElementById('audio-config-error');
 const audioCueSelect = document.getElementById('audio-cue-select');
+const audioGainRow = document.getElementById('audio-gain-row');
 const audioGainSlider = document.getElementById('audio-gain-slider');
 const audioGainValue = document.getElementById('audio-gain-value');
 const audioGainReset = document.getElementById('audio-gain-reset');
@@ -306,7 +302,6 @@ const installationsScanButton = document.getElementById('installations-scan');
 const installationsAddButton = document.getElementById('installations-add');
 const settingsLanguage = document.getElementById('settings-language');
 const settingsTheme = document.getElementById('settings-theme');
-const settingsHostStatus = document.getElementById('settings-host-status');
 const settingsUninstallCard = document.getElementById('settings-uninstall-card');
 const settingsTotalExclusionButton = document.getElementById('settings-total-exclusion');
 const settingsResetButton = document.getElementById('settings-reset');
@@ -317,6 +312,7 @@ const settingsOpenReleaseButton = document.getElementById('settings-open-release
 const settingsUpdateStatus = document.getElementById('settings-update-status');
 const settingsGameLanguage = document.getElementById('settings-game-language');
 const settingsFullscreenShortcut = document.getElementById('settings-fullscreen-shortcut');
+const settingsStagingConfig = document.getElementById('settings-staging-config');
 const settingsStagingRoot = document.getElementById('settings-staging-root');
 const settingsStagingRootBrowse = document.getElementById('settings-staging-root-browse');
 const settingsPresencePreviewMode = document.getElementById('settings-presence-preview-mode');
@@ -475,13 +471,17 @@ function renderSidebar() {
   const items = shell.isManagerMode
     ? [
         { id: 'home', label: t('nav.home'), icon: NAV_ICONS.home, screen: 'home', enabled: shell.canShowHome },
-        {
-          id: 'manager',
-          label: t('nav.patchManager'),
-          icon: NAV_ICONS.manager,
-          screen: 'manager',
-          enabled: shell.canShowManager
-        },
+        ...(shell.activeHasAsher
+          ? [
+              {
+                id: 'manager',
+                label: t('nav.patchManager'),
+                icon: NAV_ICONS.manager,
+                screen: 'manager',
+                enabled: shell.canShowManager
+              }
+            ]
+          : []),
         ...(hasPatchConfig
           ? [
               {
@@ -958,10 +958,7 @@ function renderHome() {
   const active = shell.applicationState?.activeInstallation ?? null;
   homeActiveInstallation.hidden = !active;
   homeActiveInstallation.textContent = active
-    ? t('home.activeInstallation', {
-        name: active.displayName || active.path,
-        path: active.path
-      })
+    ? t('home.activeInstallation', { name: installationTitle(active, t) })
     : '';
 
   const activeMissing = Boolean(active && active.availability !== 'valid');
@@ -976,6 +973,9 @@ function renderHome() {
       : '';
   homeInstallRow.hidden = !activeNeedsInstall;
   homeInstallActive.disabled = !shell.canShowManager;
+
+  homeCardManager.hidden = !shell.activeHasAsher;
+  homeCardManager.disabled = !shell.activeHasAsher;
 
   const hasPatchConfig = availablePatchTabs().length > 0;
   homeCardPatchConfig.hidden = !hasPatchConfig;
@@ -1029,7 +1029,7 @@ function renderHomeCardStatuses(active) {
 
   setCardStatus(
     homeCardSettingsStatus,
-    active ? t('home.card.settingsStatus', { name: active.displayName || active.path }) : null
+    active ? t('home.card.settingsStatus', { name: installationTitle(active, t) }) : null
   );
 }
 
@@ -1775,33 +1775,8 @@ function renderAudioManager() {
   audioError.hidden = audioManager.loadState !== 'error';
   audioError.textContent = audioManager.error ?? '';
 
-  const moduleLabel = !state
-    ? '-'
-    : currentModuleState(MODULE_FILES.audio) === 'disabled'
-      ? t('audio.state.moduleDisabled')
-      : !state.moduleInstalled
-        ? t('audio.state.moduleMissing')
-        : !state.nativePresent
-          ? t('audio.state.nativeMissing')
-          : t('audio.state.moduleInstalled');
-  const configLabel = !state
-    ? '-'
-    : !state.gameFolderPath
-      ? t('audio.noInstallation')
-      : !state.configExists
-        ? t('audio.state.noConfig')
-        : state.configValid
-          ? t('audio.state.valid')
-          : t('audio.state.invalid');
-
-  audioInstallationEl.textContent = state?.gameFolderPath ?? t('audio.noInstallation');
-  audioModuleStateEl.textContent = moduleLabel;
-  audioConfigStateEl.textContent = configLabel;
   audioConfiguredCountEl.textContent = String(state?.configuredCount ?? 0);
-  audioValidCountEl.textContent = String(state?.validCount ?? 0);
   audioProblemCountEl.textContent = String(state?.problemCount ?? 0);
-  audioAssetsPathEl.textContent = state?.assetsDirectory ?? '-';
-  audioConfigPathEl.textContent = state?.configPath ?? '-';
   audioConfigErrorEl.hidden = !state?.configError;
   audioConfigErrorEl.textContent = state?.configError ?? '';
 
@@ -1829,27 +1804,24 @@ function renderAudioManager() {
 
   const presence = selected ? audioCuePresence(selected.cue) : null;
   audioSelectedCueEl.textContent = selected
-    ? `${audioCueLabel(selected.cue) ?? selected.cue} · wave ${selected.wave}${
-        presence ? ` · ${t(presence.key, presence.params)}` : ''
-      }`
+    ? presence
+      ? t(presence.key, presence.params)
+      : ''
     : t('audio.selectCue');
+  audioSelectedCueEl.hidden = !audioSelectedCueEl.textContent;
   audioFileInput.value = audioManager.selectedFile ?? '';
   audioFileInfo.hidden = !audioManager.fileInfo && !selected?.configured;
   if (audioManager.fileInfo?.success) {
     const info = audioManager.fileInfo;
-    audioFileInfo.textContent = t('audio.fileInfo', {
+    audioFileInfo.textContent = t('audio.fileSummary', {
       file: info.fileName,
-      duration: info.durationSeconds,
-      rate: info.sampleRate,
-      channels: info.channels
+      duration: info.durationSeconds
     });
   } else if (selected?.configured) {
     audioFileInfo.textContent = selected.valid
-      ? t('audio.currentFile', {
+      ? t('audio.fileSummary', {
           file: selected.fileName,
-          duration: selected.durationSeconds,
-          rate: selected.sampleRate,
-          channels: selected.channels
+          duration: selected.durationSeconds
         })
       : selected.error ?? t('audio.invalidAsset');
   } else {
@@ -1858,6 +1830,7 @@ function renderAudioManager() {
 
   const busy = audioManager.busyCue !== null;
   const gainDb = selected?.gainDb ?? 0;
+  audioGainRow.hidden = !selected?.configured;
   audioGainSlider.min = String(AUDIO_GAIN_MIN_DB);
   audioGainSlider.max = String(AUDIO_GAIN_MAX_DB);
   audioGainSlider.step = String(AUDIO_GAIN_STEP_DB);
@@ -1903,8 +1876,12 @@ function renderSettings() {
   settingsLanguage.disabled = settings.state === 'saving' || settings.state === 'loading';
   settingsTheme.disabled = settings.state === 'saving' || settings.state === 'loading';
   const settingsBusy = settings.state === 'saving' || settings.state === 'loading';
-  settingsStagingRoot.disabled = settingsBusy || installations.isBusy;
-  settingsStagingRootBrowse.disabled = settingsBusy || installations.isBusy;
+  const activeInstallation =
+    shell.applicationState?.activeInstallation ?? installations.activeInstallation ?? null;
+  const stagingSupported = supportsStaging(activeInstallation);
+  settingsStagingConfig.hidden = !stagingSupported;
+  settingsStagingRoot.disabled = settingsBusy || installations.isBusy || !stagingSupported;
+  settingsStagingRootBrowse.disabled = settingsBusy || installations.isBusy || !stagingSupported;
   syncLanguageControlState();
   syncFullscreenControlState();
   settingsUninstallCard.hidden = !shell.canUninstall;
@@ -1921,12 +1898,6 @@ function renderSettings() {
   settingsError.textContent = settings.errorMessage ?? '';
 
   renderInstallations();
-
-  if (settingsHostStatus) {
-    const { status, message } = shell.hostStatus;
-    settingsHostStatus.textContent =
-      status === 'ready' ? message ?? t('host.connected') : message ?? t('host.notConnected');
-  }
 }
 
 function renderInstallations() {
@@ -1997,14 +1968,18 @@ function createInstallationItem(installation) {
   }
 
   item.append(radio, main, actions);
-  item.append(createStagingSection(installation));
+  const stagingSection = createStagingSection(installation);
+  if (stagingSection) item.append(stagingSection);
   return item;
 }
 
 function createStagingSection(installation) {
+  if (!supportsStaging(installation)) {
+    return null;
+  }
+
   const profiles = Array.isArray(installation.stagings) ? installation.stagings : [];
-  const distribution = String(installation.distribution ?? '').toLowerCase();
-  const canCreate = distribution === 'gog' && installation.availability === 'valid';
+  const canCreate = installation.availability === 'valid';
   const section = document.createElement('div');
   section.className = 'installation-staging';
 
@@ -2159,6 +2134,11 @@ function createStagingAction(labelKey, className, handler) {
 }
 
 const INSTALLATION_ACTION_DEFINITIONS = {
+  openAsherFolder: {
+    labelKey: 'settings.installationsOpenAsherFolder',
+    className: 'secondary',
+    run: openAsherFolder
+  },
   safeUninstall: {
     labelKey: 'settings.installationsSafeUninstall',
     className: 'danger',
@@ -2189,6 +2169,16 @@ function createInstallationAction(labelKey, className, handler) {
   button.disabled = installations.isBusy;
   button.addEventListener('click', handler);
   return button;
+}
+
+async function openAsherFolder(installation) {
+  const opened = await installations.openAsherFolder(installation.id);
+  if (!opened?.success) {
+    showActionBanner(
+      'error',
+      opened?.errorMessage || t('settings.installationsOpenAsherFolderFailed')
+    );
+  }
 }
 
 async function safeUninstallInstallation(installation) {

@@ -291,37 +291,48 @@
             </div>
 
             <div id="patch-panel-content" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-content" data-patch-panel="content" hidden>
-              <div class="settings-card content-patcher-form">
-                <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset path</label>
-                <div class="path-row">
-                  <input
-                    id="content-target-input"
-                    type="text"
-                    data-i18n-placeholder="contentPatcher.targetPlaceholder"
-                    placeholder="e.g. gfx/ui/main_menu"
-                  />
+              <div class="patch-section-head">
+                <h3 class="settings-card-title" data-i18n="contentPatcher.listTitle">Replacements</h3>
+                <div id="replacement-stats" class="patch-stats" hidden>
+                  <span><span data-i18n="contentPatcher.active">Active</span> <strong id="replacement-active-count">0</strong></span>
+                  <span><span data-i18n="contentPatcher.total">Total</span> <strong id="replacement-total-count">0</strong></span>
                 </div>
+              </div>
 
-                <label class="field-label" for="content-source-input" data-i18n="contentPatcher.sourceLabel">Replacement image</label>
-                <div class="path-row">
-                  <input
-                    id="content-source-input"
-                    type="text"
-                    readonly
-                    data-i18n-placeholder="contentPatcher.sourcePlaceholder"
-                    placeholder="Select an image file..."
-                  />
-                  <button id="content-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse...</button>
+              <div class="settings-card content-patcher-form">
+                <div class="patch-form-grid">
+                  <div>
+                    <label class="field-label" for="content-target-input" data-i18n="contentPatcher.targetLabel">Game asset</label>
+                    <input
+                      id="content-target-input"
+                      type="text"
+                      data-i18n-placeholder="contentPatcher.targetPlaceholder"
+                      placeholder="e.g. gfx/ui/main_menu"
+                    />
+                  </div>
+
+                  <div>
+                    <label class="field-label" for="content-source-input" data-i18n="contentPatcher.sourceLabel">New image</label>
+                    <div class="path-row">
+                      <input
+                        id="content-source-input"
+                        type="text"
+                        readonly
+                        data-i18n-placeholder="contentPatcher.sourcePlaceholder"
+                        placeholder="Select an image"
+                      />
+                      <button id="content-browse" class="secondary" type="button" data-i18n="contentPatcher.browse">Browse</button>
+                    </div>
+                  </div>
                 </div>
 
                 <div id="content-add-error" class="error" hidden></div>
 
-                <div class="action-row action-row-end">
-                  <button id="content-add" class="primary" type="button" disabled data-i18n="contentPatcher.add">Add replacement</button>
+                <div class="patch-form-footer">
+                  <p class="field-hint" data-i18n="contentPatcher.appliedOnLaunch">Applied when the game starts</p>
+                  <button id="content-add" class="primary" type="button" disabled data-i18n="contentPatcher.add">Add</button>
                 </div>
               </div>
-
-              <p class="help-text" data-i18n="contentPatcher.appliedOnLaunch">Changes are applied the next time the game starts.</p>
 
               <dialog id="replacement-edit-dialog" class="edit-dialog" aria-labelledby="replacement-edit-title">
                 <h3 id="replacement-edit-title" class="settings-card-title" data-i18n="contentPatcher.editTitle">Edit replacement</h3>
@@ -353,62 +364,52 @@
               <div id="replacement-action-error" class="error" hidden></div>
 
               <ul id="replacement-list" class="mod-list" hidden></ul>
-
-              <div id="replacement-stats" class="manager-stats" hidden>
-                <div><span class="stat-label" data-i18n="contentPatcher.active">Active</span><span id="replacement-active-count" class="stat-value">0</span></div>
-                <div><span class="stat-label" data-i18n="contentPatcher.total">Total</span><span id="replacement-total-count" class="stat-value">0</span></div>
-              </div>
             </div>
 
             <div id="patch-panel-audio" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-audio" data-patch-panel="audio" hidden>
-              <div class="settings-card audio-card">
-                <div class="audio-overview-grid">
-                  <div><span class="stat-label" data-i18n="audio.installation">Installation</span><span id="audio-installation" class="audio-overview-value">-</span></div>
-                  <div><span class="stat-label" data-i18n="audio.moduleState">Module</span><span id="audio-module-state" class="audio-overview-value">-</span></div>
-                  <div><span class="stat-label" data-i18n="audio.configState">Configuration</span><span id="audio-config-state" class="audio-overview-value">-</span></div>
-                  <div><span class="stat-label" data-i18n="audio.configured">Configured</span><span id="audio-configured-count" class="audio-overview-value">0</span></div>
-                  <div><span class="stat-label" data-i18n="audio.valid">Valid</span><span id="audio-valid-count" class="audio-overview-value">0</span></div>
-                  <div><span class="stat-label" data-i18n="audio.problems">Problems</span><span id="audio-problem-count" class="audio-overview-value">0</span></div>
-                </div>
-                <details class="audio-details">
-                  <summary data-i18n="audio.details">Details</summary>
-                  <p class="field-hint"><span data-i18n="audio.assetsPath">Assets:</span> <span id="audio-assets-path">-</span></p>
-                  <p class="field-hint"><span data-i18n="audio.configPath">Configuration:</span> <span id="audio-config-path">-</span></p>
-                </details>
-                <p id="audio-config-error" class="error" hidden></p>
-
-                <div class="audio-editor-controls">
-                  <label class="field-label" for="audio-cue-select" data-i18n="audio.cueLabel">Music cue</label>
-                  <select id="audio-cue-select" class="field-select audio-cue-select"></select>
-                  <p id="audio-selected-cue" class="audio-selected-cue"></p>
-
-                  <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
-                  <div id="audio-error" class="error" hidden></div>
-
-                  <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">Replacement WAV</label>
-                  <div class="path-row">
-                    <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file..." />
-                    <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse...</button>
-                  </div>
-                  <p id="audio-file-info" class="field-hint" hidden></p>
-                  <p class="field-hint" data-i18n="audio.formatHelp">Only PCM16 WAV is accepted. OGG, MP3 and FLAC are not supported.</p>
-
-                  <div class="audio-gain-row">
-                    <label class="audio-gain-label" for="audio-gain-slider" data-i18n="audio.gainLabel">Gain</label>
-                    <input id="audio-gain-slider" class="audio-gain-slider" type="range" />
-                    <span id="audio-gain-value" class="audio-gain-value">0.0 dB</span>
-                    <button id="audio-gain-reset" class="secondary audio-gain-reset" type="button" data-i18n="audio.gainReset">Reset to 0 dB</button>
-                  </div>
-
-                  <div id="audio-action-error" class="error" hidden></div>
-                  <div class="action-row action-row-end">
-                    <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import and associate</button>
-                    <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove association</button>
-                  </div>
+              <div class="patch-section-head">
+                <h3 class="settings-card-title" data-i18n="audio.listTitle">Music replacements</h3>
+                <div class="patch-stats">
+                  <span><span data-i18n="audio.configuredShort">Replaced</span> <strong id="audio-configured-count">0</strong></span>
+                  <span><span data-i18n="audio.problems">Problems</span> <strong id="audio-problem-count">0</strong></span>
                 </div>
               </div>
 
-              <p class="help-text" data-i18n="audio.appliedOnLaunch">Changes are applied the next time the game starts.</p>
+              <div class="settings-card audio-card">
+                <label class="field-label" for="audio-cue-select" data-i18n="audio.cueLabel">Track</label>
+                <select id="audio-cue-select" class="field-select audio-cue-select"></select>
+                <p id="audio-selected-cue" class="audio-selected-cue"></p>
+
+                <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
+                <div id="audio-error" class="error" hidden></div>
+                <p id="audio-config-error" class="error" hidden></p>
+
+                <div class="audio-editor-controls">
+                  <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">New file</label>
+                  <div class="path-row">
+                    <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file" />
+                    <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse</button>
+                  </div>
+                  <p id="audio-file-info" class="field-hint" hidden></p>
+                  <p class="field-hint" data-i18n="audio.formatHelp">PCM16 WAV only</p>
+
+                  <div id="audio-gain-row" class="audio-gain-row" hidden>
+                    <label class="audio-gain-label" for="audio-gain-slider" data-i18n="audio.gainLabel">Volume</label>
+                    <input id="audio-gain-slider" class="audio-gain-slider" type="range" />
+                    <span id="audio-gain-value" class="audio-gain-value">0.0 dB</span>
+                    <button id="audio-gain-reset" class="secondary audio-gain-reset" type="button" data-i18n="audio.gainReset">Reset</button>
+                  </div>
+
+                  <div id="audio-action-error" class="error" hidden></div>
+                  <div class="patch-form-footer">
+                    <p class="field-hint" data-i18n="audio.appliedOnLaunch">Applied when the game starts</p>
+                    <div class="patch-form-actions">
+                      <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import</button>
+                      <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div id="patch-panel-presence" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-presence" data-patch-panel="presence" hidden>
@@ -546,13 +547,15 @@
             <div class="settings-card">
               <h3 class="settings-card-title" data-i18n="settings.installations">Game installations</h3>
               <p class="field-hint" data-i18n="settings.installationsHint">Asher uses the active installation for launch, patches and content replacements.</p>
-              <label class="field-label" for="settings-staging-root" data-i18n="settings.staging.rootLabel">Staging folder</label>
-              <div class="path-row">
-                <input id="settings-staging-root" type="text" data-i18n-placeholder="settings.staging.rootPlaceholder"
-                       placeholder="Default Asher staging folder" />
-                <button id="settings-staging-root-browse" class="secondary" type="button" data-i18n="setup.browse">Browse...</button>
+              <div id="settings-staging-config">
+                <label class="field-label" for="settings-staging-root" data-i18n="settings.staging.rootLabel">Staging folder</label>
+                <div class="path-row">
+                  <input id="settings-staging-root" type="text" data-i18n-placeholder="settings.staging.rootPlaceholder"
+                         placeholder="Default Asher staging folder" />
+                  <button id="settings-staging-root-browse" class="secondary" type="button" data-i18n="setup.browse">Browse...</button>
+                </div>
+                <p class="field-hint" data-i18n="settings.staging.rootHint">New staging copies are created here. Each staging keeps its own working copy and saves.</p>
               </div>
-              <p class="field-hint" data-i18n="settings.staging.rootHint">New staging copies are created here. Each staging keeps its own working copy and saves.</p>
               <ul id="installation-list" class="installation-list"></ul>
               <p id="installation-empty" class="field-hint" hidden data-i18n="settings.installationsEmpty">No installations registered yet.</p>
               <div id="installation-error" class="error" hidden></div>
@@ -597,8 +600,7 @@
 
             <footer class="diagnostic-footer">
               <p id="settings-app-version" class="settings-app-version"></p>
-              <p id="settings-host-status" class="settings-host-status"></p>
-              <p id="diagnostic-log-path" class="diagnostic-log-path" data-i18n="settings.logLoading">Log file: loading...</p>
+              <p id="diagnostic-log-path" class="diagnostic-log-path" hidden></p>
             </footer>
           </section>
 

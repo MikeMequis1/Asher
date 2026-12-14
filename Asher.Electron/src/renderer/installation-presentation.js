@@ -50,14 +50,21 @@ export function installationBadges(installation, t) {
   ].filter(Boolean);
 }
 
+/** Staging copies are only offered for GOG installations. */
+export function supportsStaging(installation) {
+  return String(installation?.distribution ?? '').toLowerCase() === 'gog';
+}
+
 /**
  * Returns the action identifiers allowed for the current state.
  * @param {InstallationLike} installation
- * @returns {Array<'safeUninstall' | 'reinstall' | 'fullUninstall' | 'removeRegistration'>}
+ * @returns {Array<'openAsherFolder' | 'safeUninstall' | 'reinstall' | 'fullUninstall' | 'removeRegistration'>}
  */
 export function installationActions(installation) {
   if (installation.availability === 'valid') {
-    return installation.asherInstalled ? ['safeUninstall'] : ['reinstall', 'fullUninstall'];
+    return installation.asherInstalled
+      ? ['openAsherFolder', 'safeUninstall']
+      : ['reinstall', 'fullUninstall'];
   }
 
   if (installation.availability === 'incomplete') {

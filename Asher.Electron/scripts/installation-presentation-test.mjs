@@ -3,7 +3,8 @@ import test from 'node:test';
 import {
   installationActions,
   installationBadges,
-  installationTitle
+  installationTitle,
+  supportsStaging
 } from '../src/renderer/installation-presentation.js';
 
 const t = (key) => key;
@@ -59,10 +60,16 @@ test('not installed and partial states are explicit', () => {
   );
 });
 
+test('staging is hidden for Steam and offered for GOG', () => {
+  assert.equal(supportsStaging({ distribution: 'Steam' }), false);
+  assert.equal(supportsStaging({ distribution: 'GOG' }), true);
+  assert.equal(supportsStaging({}), false);
+});
+
 test('actions follow the installation state', () => {
   assert.deepEqual(
     installationActions({ availability: 'valid', asherInstalled: true }),
-    ['safeUninstall']
+    ['openAsherFolder', 'safeUninstall']
   );
   assert.deepEqual(
     installationActions({ availability: 'valid', asherInstalled: false }),

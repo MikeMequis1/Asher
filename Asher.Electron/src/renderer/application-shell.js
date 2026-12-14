@@ -69,6 +69,10 @@ export class ApplicationShell {
     return Boolean(this.#applicationState?.isConfigured);
   }
 
+  get activeHasAsher() {
+    return Boolean(this.#applicationState?.activeInstalled);
+  }
+
   get needsInstallation() {
     return Boolean(this.#applicationState?.needsInstallation);
   }

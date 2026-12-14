@@ -170,6 +170,16 @@ export class InstallationsController {
     );
   }
 
+  /** @param {string} installationId */
+  async openAsherFolder(installationId) {
+    if (this.#fixtures) return { success: false, errorMessage: 'fixture mode' };
+    try {
+      return await window.asher.openInstallationFolder(installationId);
+    } catch (err) {
+      return { success: false, errorMessage: String(err?.message ?? err) };
+    }
+  }
+
   /** @param {string} stagingId */
   async openStagingFolder(stagingId) {
     if (this.#fixtures) return { success: false, errorMessage: 'fixture mode' };

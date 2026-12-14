@@ -249,6 +249,35 @@ ipcMain.handle('host:start', async () => {
   }
 });
 
+ipcMain.handle('installation:open-folder', async (_event, installationId) => {
+  const client = hostManager.client;
+  if (!client || hostManager.status !== 'ready') {
+    return { success: false, errorMessage: 'Asher.Host is not ready.' };
+  }
+  if (typeof installationId !== 'string' || installationId.trim().length === 0) {
+    return { success: false, errorMessage: 'An installation id is required.' };
+  }
+  try {
+    const installations = await client.request('listInstallations');
+    const installation = Array.isArray(installations)
+      ? installations.find((entry) => entry?.id === installationId)
+      : null;
+    if (!installation?.asherInstalled) {
+      return { success: false, errorMessage: 'Asher is not installed in this installation.' };
+    }
+    const asherFolder = path.join(installation.path, 'Asher');
+    if (!fs.existsSync(asherFolder)) {
+      return { success: false, errorMessage: 'The Asher folder does not exist.' };
+    }
+    const openError = await shell.openPath(asherFolder);
+    return openError
+      ? { success: false, errorMessage: openError }
+      : { success: true, path: asherFolder };
+  } catch (err) {
+    return { success: false, errorMessage: String(err?.message ?? err) };
+  }
+});
+
 ipcMain.handle('staging:open-folder', async (_event, stagingId) => {
   const client = hostManager.client;
   if (!client || hostManager.status !== 'ready') {
