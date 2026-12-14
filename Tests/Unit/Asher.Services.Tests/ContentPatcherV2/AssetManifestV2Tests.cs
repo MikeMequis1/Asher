@@ -197,7 +197,7 @@ public sealed class ContentPatcherV2PathTests
         var root = Path.Combine(temp.Root, "patches");
         Directory.CreateDirectory(root);
 
-        Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, @"C:\Windows\win.ini"));
+        Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, @"X:\Windows\win.ini"));
         Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, "../outside.png"));
     }
 
@@ -211,7 +211,7 @@ public sealed class ContentPatcherV2PathTests
         Assert.Equal("gfx/ui/main_menu", normalized);
 
         Assert.False(AssetPathPolicy.TryValidateTarget("../evil", out _, out _));
-        Assert.False(AssetPathPolicy.TryValidateTarget(@"C:\absolute", out _, out _));
+        Assert.False(AssetPathPolicy.TryValidateTarget(@"X:\absolute", out _, out _));
         Assert.False(AssetPathPolicy.TryValidateTarget("", out _, out _));
         Assert.False(AssetPathPolicy.TryValidateTarget("gfx//empty", out _, out _));
     }

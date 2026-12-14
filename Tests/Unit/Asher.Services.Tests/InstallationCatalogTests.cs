@@ -50,8 +50,8 @@ public class InstallationCatalogTests
         {
             Installations =
             {
-                new GameInstallation { Id = "a", Path = @"C:\Games\Dust" },
-                new GameInstallation { Id = "b", Path = @"c:\games\dust\" }
+                new GameInstallation { Id = "a", Path = @"X:\Games\Dust" },
+                new GameInstallation { Id = "b", Path = @"x:\games\dust\" }
             },
             ActiveInstallationId = "b"
         };
@@ -70,7 +70,7 @@ public class InstallationCatalogTests
         {
             Installations =
             {
-                new GameInstallation { Id = "a", Path = @"C:\Games\Dust" }
+                new GameInstallation { Id = "a", Path = @"X:\Games\Dust" }
             },
             ActiveInstallationId = "missing"
         };
@@ -109,7 +109,7 @@ public class InstallationCatalogTests
     [Fact]
     public void Normalize_path_keeps_an_unparseable_path_without_throwing()
     {
-        var invalid = "C:\\bad\0path";
+        var invalid = "X:\\bad\0path";
 
         var normalized = InstallationCatalog.NormalizePath(invalid);
 

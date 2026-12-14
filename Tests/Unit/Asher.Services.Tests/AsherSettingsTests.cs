@@ -47,7 +47,7 @@ public class AsherSettingsTests
                 {
                     Id = "installation-1",
                     DisplayName = "Dust",
-                    Path = @"C:\Games\Dust",
+                    Path = @"X:\Games\Dust",
                     Distribution = "Steam",
                     Version = "1.0.0.0",
                     AsherState = "installed",
@@ -66,6 +66,6 @@ public class AsherSettingsTests
         Assert.Equal("Steam", installation.Distribution);
         Assert.Equal("installed", installation.AsherState);
         Assert.Equal("1.0.0.0", installation.AsherVersion);
-        Assert.Equal(@"C:\Games\Dust", installation.Path);
+        Assert.Equal(@"X:\Games\Dust", installation.Path);
     }
 }

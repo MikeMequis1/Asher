@@ -106,7 +106,7 @@ needs native code, say so and confirm the provider is available first; do not as
 
 ### ILSpy, concrete
 
-`ilspycmd` 11.2.0.10050 is installed at `C:\Users\marce\.dotnet\tools\ilspycmd.cmd`. Record the exact
+`ilspycmd` 11.2.0.10050 is installed as a global .NET tool (`ilspycmd` on PATH). Record the exact
 version in every report; a different version is different inference.
 
 ```bash
@@ -191,7 +191,7 @@ session and reach the same rows. Never commit scratch notes or transient logs.
 
 ## Vault (knowledge source, not workspace)
 
-Vault: `C:\ObsidianNotes\MikesStash` (also the Digital Garden behind the website). It is curated
+Vault: the local Obsidian vault that also backs the Digital Garden behind the website. It is curated
 knowledge, not authority on behavior: current code and the assembly win on conflict.
 
 Read-only by default. Never move, rename, delete, bulk-rewrite, or publish notes; never treat the Vault

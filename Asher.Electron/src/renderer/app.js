@@ -31,6 +31,7 @@ import {
 } from './rich-presence-preview.js';
 import { SettingsController } from './settings-controller.js';
 import { progressText } from './progress-text.js';
+import { audioCueLabel } from './dust-regions.js';
 import {
   MODULE_FILES,
   audioAvailability,
@@ -1884,7 +1885,12 @@ function renderAudioManager() {
   }
 
   const query = audioSearchInput.value.trim().toLowerCase();
-  const cues = state.cues.filter((cue) => !query || cue.cue.toLowerCase().includes(query));
+  const cues = state.cues.filter(
+    (cue) =>
+      !query ||
+      cue.cue.toLowerCase().includes(query) ||
+      (audioCueLabel(cue.cue)?.toLowerCase().includes(query) ?? false)
+  );
   audioCueList.innerHTML = '';
   for (const cue of cues) {
     audioCueList.appendChild(createAudioCueItem(cue));
@@ -1892,7 +1898,7 @@ function renderAudioManager() {
 
   const selected = state.cues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
   audioSelectedCueEl.textContent = selected
-    ? `${selected.cue} · wave ${selected.wave}`
+    ? `${audioCueLabel(selected.cue) ?? selected.cue} · wave ${selected.wave}`
     : t('audio.selectCue');
   audioFileInput.value = audioManager.selectedFile ?? '';
   audioFileInfo.hidden = !audioManager.fileInfo && !selected?.configured;
@@ -1941,7 +1947,10 @@ function createAudioCueItem(cue) {
   info.className = 'mod-info';
   const title = document.createElement('div');
   title.className = 'mod-name';
-  title.textContent = `${cue.cue} · wave ${cue.wave}`;
+  const cueLabel = audioCueLabel(cue.cue);
+  title.textContent = cueLabel
+    ? `${cueLabel} (${cue.cue}) · wave ${cue.wave}`
+    : `${cue.cue} · wave ${cue.wave}`;
   const description = document.createElement('div');
   description.className = 'mod-description';
   if (!cue.configured) {

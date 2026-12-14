@@ -11,7 +11,7 @@ This document preserves the isolation investigation; the runtime design and asse
 Dedicated local standard user + targeted NTFS ACLs + physical disposable game copy:
 
 ```
-C:\Users\AsherEffect\AsherEffectTest\game
+<test profile>\AsherEffectTest\game
 ```
 
 The user is never an administrator. GOG, Steam, Staging and personal directories stay readable but
@@ -20,10 +20,10 @@ test profile.
 
 ## Current host findings (2026-12-10)
 
-- `Authenticated Users:(M)` is inherited on `D:\`, `D:\Games`, `D:\SteamLibrary`,
-  `D:\AsherStaging`, `C:\Documents`, `C:\SaveGame`, `C:\Games` and `C:\VMs`.
-- `C:\Users\marce` has no `Users` ACE but **65 subdirectories with inheritance protected**.
-- `D:\` and `C:\` allow creation at the root by authenticated users.
+- `Authenticated Users:(M)` is inherited on the data-drive root, the Steam/GOG library roots, the
+  staging root and several personal/test folders on the system drive.
+- The user profile has no `Users` ACE but **several subdirectories with inheritance protected**.
+- Both drive roots allow creation at the root by authenticated users.
 - A separate user is therefore not sufficient without explicit denies and effective-access tests.
 
 ## ACL plan (documental; not executed)
@@ -32,10 +32,10 @@ Use targeted denies, never `Deny (F)` on a root. `W`/`D`/`DC` block write/delete
 removing read/execute. `M` includes write/delete but not ChangePermissions/TakeOwnership.
 
 1. Back up DACL (`icacls /save`), owner/group/flags (`Get-Acl`), with a path→backup map and hashes.
-2. Deny `AsherEffect:(OI)(CI)(W,D,DC)` on GOG/Steam/Staging and personal directories.
-3. Deny `AsherEffect:(W,DC)` on `D:\` and `AD,WD` on `C:\` roots.
-4. Deny write/delete on `C:\Users\marce` and validate the 65 inheritance-protected subdirectories.
-5. Grant full control only on `C:\Users\AsherEffect`.
+2. Deny `<test-account>:(OI)(CI)(W,D,DC)` on GOG/Steam/Staging and personal directories.
+3. Deny `<test-account>:(W,DC)` on the data-drive root and `AD,WD` on the system-drive root.
+4. Deny write/delete on the user profile and validate the inheritance-protected subdirectories.
+5. Grant full control only on `<test profile>`.
 6. Protect the ACL backup directory from the test user.
 7. Validate effective access from the test user's session with canaries: create/write/rename/delete,
    ACL change and takeown must be denied; reads of the game must succeed; the test copy/profile must
@@ -47,20 +47,20 @@ Full commands and the validation matrix are in the phase 9 preflight report.
 
 ## Disposable copy
 
-- Source: `D:\AsherStaging\...\stg-46862ec6\game` (validated) or the GOG installation; read-only.
+- Source: `<staging root>\<session>\game` (validated) or the GOG installation; read-only.
 - Copy physically with `robocopy /E /XJ /COPY:DAT`; no hardlinks/reparse points.
 - Keep `DustAET.exe`, `DustAET.real.exe`, `Content/`, `data/`, Asher runtime/SDK/Harmony, active
   mods and `Asher/Mods/config/gameplay.json`; exclude `Asher/AsherLogs`, `Asher/Asher.Backup` and
   uninstall files.
 - Add `Asher\Mods\Asher.Patching.ContentPatcher.dll`, `Asher\patches\content-v2.json` and
   `Asher\patches\assets\filter.fxo` (XNA container, not raw FXO).
-- Test saves: `C:\Users\AsherEffect\Saved Games`; logs: `game\Asher\AsherLogs`.
+- Test saves: `<test profile>\Saved Games`; logs: `game\Asher\AsherLogs`.
 - Verify critical hashes, zero reparse points, single hardlink entries, and source/profile hashes
   before and after.
 
 ## Authorization stages
 
-1. Create `AsherEffect` (standard, no Administrators).
+1. Create `<test-account>` (standard, no Administrators).
 2. Apply ACLs after verified backup.
 3. Create the disposable copy.
 4. Validate effective permissions; abort on any unexpected write.

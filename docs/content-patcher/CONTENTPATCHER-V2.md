@@ -505,11 +505,11 @@ safe global unload exists; this remains a documented limitation.
   confirmation, one `Song` (`voice/Narration/narration_000`) was played, `shaders/bloom` was delivered
   without observable use, and `shaders/refract` was not attempted. `SpriteFont`/`Video` have no loader;
   `SoundEffect`/3D/Model are not loaded through ContentManager.
-- **Isolation:** the planned architecture is a dedicated local standard user (`AsherEffect`) plus
-  targeted NTFS ACLs and a physical disposable copy at ``<local test user>`\AsherEffectTest\game`.
-  The current host ACLs are permissive (`Authenticated Users:(M)` on D: and several personal
-  directories), so **provisioning is not ready**: ACL hardening, backup/restore verification, copy
-  hashes and effective-access tests are still required.
+- **Isolation:** the planned architecture is a dedicated local standard user (`<test-account>`) plus
+  targeted NTFS ACLs and a physical disposable copy at `<test profile>\AsherEffectTest\game`.
+  The current host ACLs are permissive (`Authenticated Users:(M)` on the data drive and several
+  personal directories), so **provisioning is not ready**: ACL hardening, backup/restore verification,
+  copy hashes and effective-access tests are still required.
 - **Execution gate:** `allow_runtime_launch` remains absent/false. Authorization is split into
   separate stages: create user, apply ACLs, create copy, validate permissions, then execute Dust.
   No stage authorizes the next automatically. The full plan is in `RUNTIME-ISOLATION.md`.
@@ -524,7 +524,7 @@ manager and not the staging session.
 - Windows 7 SP1 x86, build 6.1.7601.
 - .NET Framework 4.7.2 (`Release` = 461814).
 - XNA Framework 4.0 present in the GAC (`Microsoft.Xna.Framework{,.Game,.Graphics,.Xact}`).
-- Dust GOG clientless, isolated copy at `C:\AsherTest\Game` (original install untouched;
+- Dust GOG clientless, isolated copy at `<test game folder>` (original install untouched;
   `DustAET.exe` renamed to `DustAET.real.exe`, `Asher.Launcher.exe` installed as `DustAET.exe`,
   payload under `Asher\` and `Asher\Mods\`).
 - ContentPatcher v2 activated by `<game>/Asher/patches/content-v2.json`; no other configuration.
@@ -605,13 +605,13 @@ Replacing the manifest's `fromFile` with a deliberately inverted shader changed 
 which proves the substitute sits in the draw path rather than only in the content cache; a
 pass-through variant restored the original look, which proves the sampler/UV usage is equivalent.
 
-### Host execution (Windows 11)
+### Host execution (Windows)
 
-The same launcher path runs on the Windows 11 host, using an isolated staged working copy instead of
+The same launcher path runs on the Windows host, using an isolated staged working copy instead of
 the VM:
 
-- Windows 11 x64, .NET Framework 4.8, XNA 4.0 in the GAC, no extra configuration.
-- Copy produced by the Staging feature (`D:\AsherStaging\<installation>\<session>\game`), 897 files,
+- Windows x64, .NET Framework 4.8, XNA 4.0 in the GAC, no extra configuration.
+- Copy produced by the Staging feature (`<staging root>\<installation>\<session>\game`), 897 files,
   no reparse points, its own empty `saves` directory.
 - Logged sequence: `Activated with 1 replacement(s)` → `Hook installed: Dust.Game1..ctor` →
   `Game1 content managers: found=13 wrapped=13` → `Manager wrapped managerId=CM-0001 … CM-0014` →

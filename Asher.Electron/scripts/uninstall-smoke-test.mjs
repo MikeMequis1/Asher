@@ -37,7 +37,7 @@ async function main() {
   try {
     const result = await client.request(
       'uninstall',
-      { gameFolderPath: 'C:\\nonexistent\\asher-uninstall-smoke' },
+      { gameFolderPath: 'X:\\nonexistent\\asher-uninstall-smoke' },
       {
         allowFailure: true,
         onStarted: (id) => {
@@ -76,7 +76,7 @@ async function main() {
 
   try {
     const installed = await client.request('isGameInstalled', {
-      gameFolderPath: 'C:\\nonexistent\\asher-uninstall-smoke'
+      gameFolderPath: 'X:\\nonexistent\\asher-uninstall-smoke'
     });
     if (installed?.installed) {
       fail('isGameInstalled should be false for invalid path');
@@ -89,7 +89,7 @@ async function main() {
 
   try {
     const backup = await client.request('hasRestorableBackup', {
-      gameFolderPath: 'C:\\nonexistent\\asher-uninstall-smoke'
+      gameFolderPath: 'X:\\nonexistent\\asher-uninstall-smoke'
     });
     if (backup?.hasBackup) {
       fail('hasRestorableBackup should be false for invalid path');

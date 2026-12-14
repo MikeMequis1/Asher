@@ -8,7 +8,7 @@ import { AudioManagerController } from '../src/renderer/audio-manager.js';
 
 function createClient() {
   const state = {
-    gameFolderPath: 'C:/game',
+    gameFolderPath: 'X:/game',
     moduleInstalled: true,
     nativePresent: true,
     configValid: true,
@@ -50,7 +50,7 @@ test('AudioManagerController loads, inspects, imports and removes', async () => 
   assert.equal(controller.selectedCue, 'forest');
   assert.equal(controller.state.cues[0].configured, false);
 
-  await controller.inspectFile('C:/tmp/track.wav');
+  await controller.inspectFile('X:/tmp/track.wav');
   assert.equal(controller.fileInfo.success, true);
   assert.equal(controller.actionError, null);
   assert.equal(await controller.importSelected(), true);

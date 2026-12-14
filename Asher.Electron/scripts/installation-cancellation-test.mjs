@@ -70,7 +70,7 @@ function createClient() {
   return client;
 }
 
-const folder = { path: 'C:/game', isValid: true, version: '1.0.0', source: 'test' };
+const folder = { path: 'X:/game', isValid: true, version: '1.0.0', source: 'test' };
 
 test('cancel during install reaches the cancelled state with real progress', async () => {
   const client = createClient();

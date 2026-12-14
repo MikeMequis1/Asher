@@ -1,7 +1,7 @@
 # Audio Replacement
 
 **Status:** first production version, Windows only.
-**Validated in a running game on:** Windows 11 x86, GOG build (Stage 35–36: `forest` only; see
+**Validated in a running game on:** Windows x86, GOG build (Stage 35–36: `forest` only; see
 *Validation scope*). Earlier runtime work also ran on Windows 7 SP1 x86; the per-cue and in-game
 evidence for the other 19 cues is static/automated only.
 
@@ -74,12 +74,12 @@ is not modified by this feature.
 {
   "version": 1,
   "replacements": [
-    { "cue": "forest", "asset": "Barstool-Warrior.wav", "enabled": true, "gainDb": 0 }
+    { "cue": "forest", "asset": "my-forest-theme.wav", "enabled": true, "gainDb": 0 }
   ]
 }
 ```
 
-- `cue` is the Dust cue name (`forest`, `glade`, `cave`, ...).
+- `cue` is the Dust cue identifier (`forest`, `glade`, `cave`, ...), not an area name.
 - `asset` is relative to `Asher/Mods/Asher.Patching.Audio/`. Absolute paths and `..` traversal are
   rejected.
 - `enabled: false` leaves the original cue active.
@@ -95,7 +95,7 @@ is not modified by this feature.
 ```csharp
 using Asher.SDK.Audio;
 
-Music.Replace("forest", "Audio/Barstool-Warrior.wav");
+Music.Replace("forest", "Audio/my-forest-theme.wav");
 ```
 
 The path is resolved relative to the **calling mod assembly**. Registration stores the absolute

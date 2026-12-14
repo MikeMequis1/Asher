@@ -82,6 +82,11 @@ namespace Asher.Launcher
                 if (mainMethod == null)
                     throw new InvalidOperationException("Método 'Dust.Program.Main' não encontrado.");
 
+                // Identity for the Taskbar: the game runs in this process, so Windows would use the
+                // launcher's icon and AppUserModelID. Apply the real game's identity before the
+                // first game window exists.
+                TaskbarIcon.Apply(gameExe);
+
                 AsherLog.Info("Starting game");
                 mainMethod.Invoke(null, new object[] { args });
             }

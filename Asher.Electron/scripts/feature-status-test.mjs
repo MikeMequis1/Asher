@@ -31,27 +31,27 @@ test('audioAvailability reports module, native and installation states separatel
   assert.equal(audioAvailability(null), 'unknown');
   assert.equal(audioAvailability({ gameFolderPath: null }), 'no_installation');
   assert.equal(
-    audioAvailability({ gameFolderPath: 'C:/game', moduleInstalled: false, nativePresent: false }),
+    audioAvailability({ gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false }),
     'module_missing'
   );
   assert.equal(
-    audioAvailability({ gameFolderPath: 'C:/game', moduleInstalled: true, nativePresent: false }),
+    audioAvailability({ gameFolderPath: 'X:/game', moduleInstalled: true, nativePresent: false }),
     'native_missing'
   );
   assert.equal(
-    audioAvailability({ gameFolderPath: 'C:/game', moduleInstalled: true, nativePresent: true }),
+    audioAvailability({ gameFolderPath: 'X:/game', moduleInstalled: true, nativePresent: true }),
     'available'
   );
   assert.equal(
     audioAvailability(
-      { gameFolderPath: 'C:/game', moduleInstalled: false, nativePresent: false },
+      { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
       'disabled'
     ),
     'module_disabled'
   );
   assert.equal(
     audioAvailability(
-      { gameFolderPath: 'C:/game', moduleInstalled: false, nativePresent: false },
+      { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
       'missing'
     ),
     'module_missing'

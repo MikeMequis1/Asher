@@ -10,31 +10,31 @@ import {
 } from '../src/renderer/installation-registration.js';
 
 const installations = [
-  { path: 'C:\\Games\\Dust', isActive: true },
-  { path: 'D:\\Steam\\Dust/', isActive: false }
+  { path: 'X:\\Games\\Dust', isActive: true },
+  { path: 'Y:\\Steam\\Dust/', isActive: false }
 ];
 
 test('paths compare regardless of trailing separators, slash style and case', () => {
-  assert.equal(normalizeFolderPath('C:\\Games\\Dust\\'), 'c:/games/dust');
-  assert.equal(normalizeFolderPath('C:/Games/Dust'), 'c:/games/dust');
+  assert.equal(normalizeFolderPath('X:\\Games\\Dust\\'), 'x:/games/dust');
+  assert.equal(normalizeFolderPath('X:/Games/Dust'), 'x:/games/dust');
   assert.equal(normalizeFolderPath(''), '');
   assert.equal(normalizeFolderPath(null), '');
 });
 
 test('an already active folder is reported as active', () => {
-  assert.equal(registrationState('C:\\Games\\Dust\\', installations), 'active');
+  assert.equal(registrationState('X:\\Games\\Dust\\', installations), 'active');
 });
 
 test('a registered but inactive folder is reported as registered', () => {
-  assert.equal(registrationState('d:/steam/dust', installations), 'registered');
+  assert.equal(registrationState('y:/steam/dust', installations), 'registered');
 });
 
 test('an unknown folder is new', () => {
-  assert.equal(registrationState('E:\\Dust', installations), 'new');
+  assert.equal(registrationState('Z:\\Dust', installations), 'new');
   assert.equal(registrationState('', installations), 'new');
 });
 
 test('missing installation data stays unknown instead of guessing', () => {
-  assert.equal(registrationState('C:\\Games\\Dust', null), 'unknown');
-  assert.equal(registrationState('C:\\Games\\Dust', undefined), 'unknown');
+  assert.equal(registrationState('X:\\Games\\Dust', null), 'unknown');
+  assert.equal(registrationState('X:\\Games\\Dust', undefined), 'unknown');
 });

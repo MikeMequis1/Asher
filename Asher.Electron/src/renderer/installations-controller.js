@@ -12,7 +12,7 @@ function stagingFixtures() {
     {
       id: 'fixture-not-created',
       displayName: 'Dust GOG (no staging)',
-      path: 'C:\\\\Fixtures\\\\Dust GOG (no staging)',
+      path: 'X:\\\\Fixtures\\\\Dust GOG (no staging)',
       distribution: 'GOG',
       availability: 'valid',
       asherInstalled: true,
@@ -22,7 +22,7 @@ function stagingFixtures() {
     {
       id: 'fixture-steam',
       displayName: 'Dust Steam',
-      path: 'C:\\\\Fixtures\\\\Dust Steam',
+      path: 'X:\\\\Fixtures\\\\Dust Steam',
       distribution: 'Steam',
       availability: 'valid',
       asherInstalled: true,
@@ -35,7 +35,7 @@ function stagingFixtures() {
     fixtures.push({
       id: 'fixture-' + state,
       displayName: 'Dust GOG (' + state + ')',
-      path: 'C:\\\\Fixtures\\\\Dust GOG (' + state + ')',
+      path: 'X:\\\\Fixtures\\\\Dust GOG (' + state + ')',
       distribution: 'GOG',
       availability: 'valid',
       asherInstalled: true,

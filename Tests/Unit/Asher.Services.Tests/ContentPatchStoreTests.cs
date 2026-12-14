@@ -73,7 +73,7 @@ public sealed class ContentPatchStoreTests
         var game = temp.CreateGameFolder();
 
         Assert.Throws<InvalidOperationException>(
-            () => ContentPatchStore.ResolveAssetPath(game, @"C:\Windows\win.ini"));
+            () => ContentPatchStore.ResolveAssetPath(game, @"X:\Windows\win.ini"));
     }
 
     [Fact]

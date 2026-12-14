@@ -4,9 +4,9 @@ using Asher.Services.Interfaces;
 namespace Asher.Services.Platform
 {
     /// <summary>
-    /// Windows discovery: fixed Steam/GOG/Humble roots, libraryfolders.vdf parsing,
-    /// an Asher-installed scan, then a bounded brute-force search. Every source enumerates
-    /// all matches so the manager can register more than one installation.
+    /// Windows discovery: common Steam/GOG/Humble roots (user folders plus every fixed drive),
+    /// libraryfolders.vdf parsing, an Asher-installed scan, then a bounded brute-force search.
+    /// Every source enumerates all matches so the manager can register more than one installation.
     /// </summary>
     public sealed class WindowsGameFolderDiscovery : IGameFolderDiscovery
     {
@@ -66,30 +66,23 @@ namespace Asher.Services.Platform
         }
 
         private static IEnumerable<string> GetGogPaths() =>
-            FindGameInLocations(new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"GOG Galaxy\Games"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"GOG Galaxy\Games"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"GOG.com\Galaxy\Games"),
-                @"C:\GOG Games",
-                @"D:\GOG Games",
-                @"C:\Games\GOGGames",
-                @"D:\Games\GOGGames",
-                @"E:\Games\GOGGames"
-            });
+            FindGameInLocations(
+                UserLocations(
+                        (Environment.SpecialFolder.ProgramFilesX86, @"GOG Galaxy\Games"),
+                        (Environment.SpecialFolder.ProgramFiles, @"GOG Galaxy\Games"),
+                        (Environment.SpecialFolder.LocalApplicationData, @"GOG.com\Galaxy\Games"))
+                    .Concat(DriveLocations("GOG Games", @"Games\GOGGames")));
 
         private static IEnumerable<string> GetHumblePaths() =>
-            FindGameInLocations(new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Humble Bundle"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Humble Bundle"),
-                @"C:\Humble Bundle",
-                @"D:\Humble Bundle"
-            });
+            FindGameInLocations(
+                UserLocations(
+                        (Environment.SpecialFolder.ProgramFilesX86, "Humble Bundle"),
+                        (Environment.SpecialFolder.ProgramFiles, "Humble Bundle"))
+                    .Concat(DriveLocations("Humble Bundle")));
 
-        private static IEnumerable<string> FindGameInLocations(string[] locations)
+        private static IEnumerable<string> FindGameInLocations(IEnumerable<string> locations)
         {
-            foreach (var location in locations.Where(Directory.Exists))
+            foreach (var location in locations.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 foreach (var name in DustFolderNames)
                 {
@@ -102,17 +95,9 @@ namespace Asher.Services.Platform
 
         private static IEnumerable<string> SearchForDustFolders()
         {
-            var searchLocations = new[]
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                @"C:\Games",
-                @"D:\Games",
-                @"E:\Games",
-                @"C:\Program Files (x86)\Games",
-                @"C:\Program Files\Games"
-            };
+            var searchLocations = UserRoots()
+                .Concat(DriveLocations("Games", @"Program Files\Games", @"Program Files (x86)\Games"))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
 
             foreach (var location in searchLocations.Where(Directory.Exists))
             {
@@ -173,14 +158,75 @@ namespace Asher.Services.Platform
             }
         }
 
-        private static string[] GetSteamLocations() =>
-            new[]
+        private static IEnumerable<string> GetSteamLocations() =>
+            UserLocations(
+                    (Environment.SpecialFolder.ProgramFilesX86, "Steam"),
+                    (Environment.SpecialFolder.ProgramFiles, "Steam"))
+                .Concat(DriveLocations("Steam"))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+
+        private static IEnumerable<string> UserLocations(
+            params (Environment.SpecialFolder Folder, string RelativePath)[] entries)
+        {
+            foreach (var (folder, relativePath) in entries)
             {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Steam"),
-                @"C:\Steam",
-                @"D:\Steam",
-                @"E:\Steam"
-            };
+                var root = Environment.GetFolderPath(folder);
+                if (!string.IsNullOrWhiteSpace(root))
+                    yield return Path.Combine(root, relativePath);
+            }
+        }
+
+        private static IEnumerable<string> UserRoots()
+        {
+            foreach (var folder in new[]
+                     {
+                         Environment.SpecialFolder.ProgramFilesX86,
+                         Environment.SpecialFolder.ProgramFiles,
+                         Environment.SpecialFolder.LocalApplicationData
+                     })
+            {
+                var root = Environment.GetFolderPath(folder);
+                if (!string.IsNullOrWhiteSpace(root))
+                    yield return root;
+            }
+        }
+
+        private static IEnumerable<string> DriveLocations(params string[] relativePaths)
+        {
+            foreach (var root in GetFixedDriveRoots())
+            {
+                foreach (var relativePath in relativePaths)
+                    yield return Path.Combine(root, relativePath);
+            }
+        }
+
+        private static IEnumerable<string> GetFixedDriveRoots()
+        {
+            DriveInfo[] drives;
+            try
+            {
+                drives = DriveInfo.GetDrives();
+            }
+            catch
+            {
+                yield break;
+            }
+
+            foreach (var drive in drives)
+            {
+                var isFixed = false;
+                try
+                {
+                    isFixed = drive.DriveType == DriveType.Fixed && drive.IsReady;
+                }
+                catch
+                {
+                    // Unreadable drive: skip it.
+                }
+
+                if (isFixed)
+                    yield return drive.RootDirectory.FullName;
+            }
+        }
     }
 }

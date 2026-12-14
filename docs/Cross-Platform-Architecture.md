@@ -22,6 +22,28 @@ Business logic stays in `GameInstallationService`, `GameFolderService`, `GameLau
 OS-specific operations are delegated; `GameInstallationService` is shared — there is no separate
 Linux installer.
 
+## Windows launcher and taskbar identity
+
+`Asher.Launcher` is copied over `DustAET.exe`; the untouched game becomes `DustAET.real.exe`. The
+launcher **loads the game assembly in-process** (`Assembly.LoadFrom`) and calls `Dust.Program.Main`,
+so the game window belongs to the launcher process. Windows would therefore use the launcher's
+implicit identity (its own path) and its default icon.
+
+The launcher corrects that without touching the game files:
+
+- Before the game starts, it assigns an explicit AppUserModelID derived from the
+  `DustAET.real.exe` path (launcher taskbar helper). Steam, GOG and manual
+  installations get stable, distinct identities that are not the launcher's.
+- A background watcher waits for the process main window and sends `WM_SETICON` with the large and
+  small icons extracted from `DustAET.real.exe` (`ExtractIconEx`). The icon handles live for the
+  process lifetime; nothing is copied or patched into the game.
+- The watcher is only started right before the game starts. When the launcher is opened without the
+  game (for example a fatal-error dialog), it keeps its own identity.
+- Any failure (missing executable, no window, icon extraction) logs a warning and leaves the default
+  icon; the game still starts.
+
+Linux has no launcher swap, so none of this applies there.
+
 ## Contracts
 
 Descriptors (`Asher.Core/Platform`):
