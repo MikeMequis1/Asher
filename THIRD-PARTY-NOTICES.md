@@ -37,8 +37,7 @@ build from `ffmpeg-v45.7.0-win32-x64.zip` (asset SHA-256 `8f978142...a9ae67f`; D
 distributed with the Windows release as `Asher-2.2.0-ffmpeg-source.zip` (Electron tag v45.7.0,
 Chromium 156.0.8078.129, `chromium/third_party/ffmpeg` revision `9db86ce5...`, Electron FFmpeg
 patches, build instructions); see [`licenses/third-party/ffmpeg/SOURCE-OFFER.txt`](licenses/third-party/ffmpeg/SOURCE-OFFER.txt).
-Codec/patent questions remain separate from the LGPL license. Publication remains blocked pending
-the external Dust authorization and legal review recorded in [`docs/Licensing.md`](docs/Licensing.md).
+Codec/patent questions remain separate from the LGPL license.
 
 ## How notices travel with distribution
 
@@ -83,4 +82,5 @@ install payload or packages. The game supplies FNA at Linux runtime.
 
 Asher's MIT license grants no rights to *Dust: An Elysian Tail*, its executable, assets, music,
 textures, saves, trademarks or other proprietary content. Asher is an unofficial community project
-and does not redistribute those files.
+and does not redistribute those files. Project independence and the policy for legitimate removal
+requests are stated in [`README.md`](README.md) and [`README.pt-BR.md`](README.pt-BR.md).
