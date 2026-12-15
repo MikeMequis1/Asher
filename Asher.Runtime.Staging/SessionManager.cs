@@ -66,23 +66,17 @@ namespace Asher.Runtime.Staging
                     session.Manifest.Set("workingcopy_bytes", copy.BytesCopied.ToString(CultureInfo.InvariantCulture));
                     session.Manifest.Set("workingcopy_entry_sha256", copy.EntryHash ?? string.Empty);
                     if (!copy.Success)
-                    {
                         return Fail(session, "working copy failed: " + copy.Message);
-                    }
                 }
 
                 var seeder = _seedService ?? new SeedService(_inspector, _log);
                 var seed = seeder.Seed(seedFiles, seedSourceRoot, layout, entryName);
                 AppendSeedReport(layout, seed);
                 foreach (var entry in seed.Entries)
-                {
                     session.Manifest.Set("seed." + entry.FileName, entry.Outcome.ToString().ToLowerInvariant());
-                }
 
                 if (!seed.IsUsable)
-                {
                     return Fail(session, "seed failed: " + FirstFailure(seed));
-                }
 
                 // Re-check physical layout right before any critical operation (TOCTOU is documented,
                 // this only reduces the window; it is not an OS sandbox).
@@ -96,9 +90,7 @@ namespace Asher.Runtime.Staging
                 session.Manifest.Set("hook", install.Success ? "installed" : "failed");
                 session.Manifest.Set("hook_detail", install.Detail);
                 if (!install.Success)
-                {
                     return Fail(session, "hook install failed: " + install.Detail);
-                }
 
                 var probe = _redirector.Probe(layout.SavesPath);
                 session.Manifest.Set("probe", probe.Success ? "ok" : "failed");
@@ -199,9 +191,7 @@ namespace Asher.Runtime.Staging
         {
             var recovered = new List<string>();
             if (string.IsNullOrWhiteSpace(stagingRoot) || !Directory.Exists(stagingRoot))
-            {
                 return recovered;
-            }
 
             foreach (var installation in Directory.GetDirectories(stagingRoot))
             {

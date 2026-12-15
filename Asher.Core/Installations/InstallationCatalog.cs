@@ -1,7 +1,7 @@
-using Asher.Core.Models;
-using Asher.Core.Platform;
 using System.Security.Cryptography;
 using System.Text;
+using Asher.Core.Models;
+using Asher.Core.Platform;
 
 namespace Asher.Core.Installations
 {
@@ -131,9 +131,7 @@ namespace Asher.Core.Installations
                 settings.Installations.Add(installation);
             }
             else if (!string.IsNullOrWhiteSpace(version))
-            {
                 installation.Version = version;
-            }
 
             settings.ActiveInstallationId = installation.Id;
             settings.GameFolderPath = installation.Path;

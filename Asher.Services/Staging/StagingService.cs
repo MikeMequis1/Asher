@@ -135,16 +135,12 @@ namespace Asher.Services.Staging
             var settings = _settings.Load();
             var installation = settings.Installations?.FirstOrDefault(i => i.Id == installationId);
             if (installation == null)
-            {
                 return FailedProfile(string.Empty, installationId, string.Empty, "Installation not found.");
-            }
 
             var eligibility = CanCreate(installationId);
             if (!eligibility.CanCreate)
-            {
                 return FailedProfile(string.Empty, installationId, installation.Path,
                     eligibility.ReasonCode + ": " + eligibility.Reason);
-            }
 
             var root = string.IsNullOrWhiteSpace(stagingRoot)
                 ? string.IsNullOrWhiteSpace(settings.StagingRootPath)
@@ -218,13 +214,9 @@ namespace Asher.Services.Staging
                 var builder = _builder ?? new WorkingCopyBuilder(new WindowsPathInspector(), _log);
                 var copy = builder.Build(request);
                 if (!copy.Success)
-                {
                     return MarkFailed(profile, "working copy failed: " + copy.Message);
-                }
                 if (copy.Distribution != GameDistribution.Gog)
-                {
                     return MarkFailed(profile, "distribution changed during staging creation: " + copy.Distribution);
-                }
 
                 profile.FileCount = copy.FilesCopied;
                 profile.ByteCount = copy.BytesCopied;
@@ -237,9 +229,7 @@ namespace Asher.Services.Staging
                 {
                     var sourceFile = Path.Combine(sourcePath, pair.Key.Replace('/', Path.DirectorySeparatorChar));
                     if (!File.Exists(sourceFile) || !string.Equals(Hash(sourceFile), pair.Value, StringComparison.OrdinalIgnoreCase))
-                    {
                         return MarkFailed(profile, "full integrity check failed during creation: " + pair.Key);
-                    }
                 }
                 WriteHashManifest(Path.Combine(layout.Root, "hashes.txt"), copyHashes);
                 profile.HashManifestVersion = 1;
@@ -258,24 +248,18 @@ namespace Asher.Services.Staging
         public StagingProfile Rebuild(string stagingId)
         {
             if (!Monitor.TryEnter(_operationLock))
-            {
                 return FailedProfile(string.Empty, string.Empty, string.Empty, "another staging operation is already running");
-            }
 
             try
             {
                 var settings = _settings.Load();
                 var previous = settings.StagingProfiles?.FirstOrDefault(p => string.Equals(p.Id, stagingId, StringComparison.Ordinal));
                 if (previous == null)
-                {
                     return FailedProfile(string.Empty, string.Empty, string.Empty, "Staging profile not found.");
-                }
 
                 if (IsSessionActive())
-                {
                     return FailedProfile(string.Empty, previous.SourceInstallationId, previous.SourcePath,
                         "rebuild is blocked while a staging session is active");
-                }
 
                 var sourcePath = previous.SourcePath;
                 string stagingRoot;
@@ -560,15 +544,11 @@ namespace Asher.Services.Staging
                 var stagingRoot = StagingPaths.RequireAbsolute(
                     Path.GetDirectoryName(Path.GetDirectoryName(root)!)!, "staging root");
                 if (!StagingPaths.IsUnder(stagingRoot, root) || string.Equals(stagingRoot, root, StringComparison.OrdinalIgnoreCase))
-                {
                     return OperationResult.Failed("Staging root escapes the validated staging directory.");
-                }
 
                 if (!Directory.Exists(root)) return OperationResult.Failed("Staging folder is missing.");
                 if (profile.Status == StatusIncomplete || profile.Status == StatusFailed)
-                {
                     return OperationResult.Failed("Staging folder is not usable in its current state.");
-                }
 
                 var reparse = new WindowsPathInspector().FindReparsePoint(root);
                 if (reparse != null) return OperationResult.Failed("Staging folder contains a reparse point.");
@@ -615,14 +595,10 @@ namespace Asher.Services.Staging
 
             if (!confirmed) return OperationResult.Failed("Removal requires explicit confirmation.");
             if (!preserveSaves)
-            {
                 return OperationResult.Failed(
                     "Removal is blocked until the staging save preservation policy is decided (preserveSaves=true is required).");
-            }
             if (IsSessionActive())
-            {
                 return OperationResult.Failed("Removal is blocked while a staging session is active.");
-            }
 
             string root;
             try
@@ -630,9 +606,7 @@ namespace Asher.Services.Staging
                 root = StagingPaths.RequireAbsolute(profile.RootPath, "staging root");
                 var stagingRoot = StagingPaths.RequireAbsolute(Path.GetDirectoryName(Path.GetDirectoryName(root)!)!, "staging root");
                 if (!StagingPaths.IsUnder(stagingRoot, root))
-                {
                     return OperationResult.Failed("Staging root escapes the validated staging directory.");
-                }
             }
             catch (StagingPathException ex)
             {
@@ -772,9 +746,7 @@ namespace Asher.Services.Staging
             {
                 var attributes = File.GetAttributes(file);
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
-                {
                     throw new IOException("reparse point inside working copy: " + file);
-                }
                 var relative = file.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar).Replace('\\', '/');
                 hashes[relative] = Hash(file);
                 check.FilesChecked++;
@@ -803,9 +775,7 @@ namespace Asher.Services.Staging
         {
             var lines = new List<string> { "# sha256 per file (relative to the working copy)", "version=1" };
             foreach (var pair in hashes.OrderBy(p => p.Key, StringComparer.Ordinal))
-            {
                 lines.Add(pair.Key + "=" + pair.Value);
-            }
             File.WriteAllLines(path, lines);
         }
 
@@ -999,9 +969,7 @@ namespace Asher.Services.Staging
         {
             Directory.CreateDirectory(destination);
             foreach (var directory in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
-            {
                 Directory.CreateDirectory(Path.Combine(destination, directory.Substring(source.Length).TrimStart(Path.DirectorySeparatorChar)));
-            }
             foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
             {
                 var target = Path.Combine(destination, file.Substring(source.Length).TrimStart(Path.DirectorySeparatorChar));

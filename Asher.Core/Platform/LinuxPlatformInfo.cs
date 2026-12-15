@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-
 namespace Asher.Core.Platform
 {
     /// <summary>
@@ -34,9 +31,7 @@ namespace Asher.Core.Platform
                 string baseDirectory;
 
                 if (!string.IsNullOrWhiteSpace(xdgConfigHome))
-                {
                     baseDirectory = xdgConfigHome;
-                }
                 else
                 {
                     var home = Environment.GetEnvironmentVariable("HOME");

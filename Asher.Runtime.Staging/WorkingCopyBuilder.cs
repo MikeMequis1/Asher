@@ -43,9 +43,7 @@ namespace Asher.Runtime.Staging
         public static GameDistribution DetectDistribution(string sourceRoot)
         {
             if (string.IsNullOrWhiteSpace(sourceRoot) || !Directory.Exists(sourceRoot))
-            {
                 return GameDistribution.Unknown;
-            }
 
             var gog = false;
             var steam = false;
@@ -58,9 +56,7 @@ namespace Asher.Runtime.Staging
                     gog = true;
                 }
                 if (string.Equals(name, "PartsWrapped.dll", StringComparison.OrdinalIgnoreCase))
-                {
                     gog = true;
-                }
                 if (string.Equals(name, "SteamWrapper.dll", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(name, "steam_api.dll", StringComparison.OrdinalIgnoreCase))
                 {
@@ -83,13 +79,9 @@ namespace Asher.Runtime.Staging
                 var sessionRoot = StagingPaths.RequireAbsolute(request.SessionRoot, "session root");
 
                 if (!Directory.Exists(source))
-                {
                     return Fail(result, "source installation does not exist: " + source);
-                }
                 if (!StagingPaths.IsUnder(sessionRoot, destination) || string.Equals(sessionRoot, destination, StringComparison.OrdinalIgnoreCase))
-                {
                     return Fail(result, "destination is outside the session: " + destination);
-                }
                 StagingPaths.RequirePathLength(destination, request.MaxPathLength, "working copy root");
 
                 result.Distribution = DetectDistribution(source);
@@ -126,9 +118,7 @@ namespace Asher.Runtime.Staging
                 RequireFile(entrySource, request.EntryExecutableName, missing);
                 RequireFile(realExeSource, request.RealExecutableName, missing);
                 foreach (var relative in CriticalRelativePaths)
-                {
                     RequireFile(Path.Combine(source, ToSystemPath(relative)), relative, missing);
-                }
                 RequireDirectory(source, "data", missing);
                 RequireDirectory(source, "content", missing);
                 if (missing.Count > 0)
@@ -176,21 +166,15 @@ namespace Asher.Runtime.Staging
                             continue;
                         }
                         if (_isReparse(sourceFile))
-                        {
                             return Fail(result, "source contains a reparse point: " + sourceFile);
-                        }
 
                         var targetRelative = relative.Replace('\\', '/');
                         if (!StagingPaths.IsValidRelativePath(targetRelative))
-                        {
                             return Fail(result, "source relative path is not portable: " + relative);
-                        }
 
                         var target = StagingPaths.CombineUnder(destination, ToSystemPath(targetRelative));
                         if (target.Length > request.MaxPathLength)
-                        {
                             return Fail(result, "working copy path exceeds the supported length: " + target);
-                        }
 
                         var directory = Path.GetDirectoryName(target);
                         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
@@ -206,17 +190,13 @@ namespace Asher.Runtime.Staging
 
                 var verification = VerifyCritical(source, destination, request);
                 if (verification != null)
-                {
                     return Fail(result, "post-copy integrity check failed: " + verification);
-                }
 
                 foreach (var pair in sourceHashes)
                 {
                     var sourcePath = Path.Combine(source, ToSystemPath(pair.Key));
                     if (SeedService.Hash(sourcePath) != pair.Value)
-                    {
                         return Fail(result, "source changed during copy: " + pair.Key);
-                    }
                 }
 
                 result.Success = true;
@@ -291,9 +271,7 @@ namespace Asher.Runtime.Staging
                 var sourceHash = SeedService.Hash(sourcePath);
                 var destinationHash = SeedService.Hash(destinationPath);
                 if (!string.Equals(sourceHash, destinationHash, StringComparison.OrdinalIgnoreCase))
-                {
                     return "hash mismatch for " + relative;
-                }
             }
 
             return null;

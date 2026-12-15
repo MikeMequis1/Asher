@@ -6,8 +6,8 @@ using Microsoft.Xna.Framework.Media;
 namespace Asher.Patching.ContentPatcher.V2
 {
     /// <summary>
-    /// Uses the same internal Song constructor as XNA's SongReader, exactly as validated by the Song
-    /// PoC. Song.FromUri is not used: it rejects paths containing spaces and leaves Duration at zero.
+    /// Uses the same internal Song constructor as XNA's SongReader, as validated for Dust.
+    /// Song.FromUri is not used: it rejects paths containing spaces and leaves Duration at zero.
     /// </summary>
     internal sealed class XnaSongAssetFactory : ISongAssetFactory
     {

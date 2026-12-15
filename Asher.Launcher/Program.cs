@@ -1,12 +1,12 @@
-﻿using Asher.Runtime;
+﻿using System.Diagnostics;
+using System.Reflection;
+using System.Text;
+using System.Windows.Forms;
+using Asher.Runtime;
 using Asher.Runtime.Bootstrap;
 using Asher.Runtime.Core;
 using Asher.Runtime.Staging;
 using Asher.SDK.Logging;
-using System.Reflection;
-using System.Text;
-using System.Windows.Forms;
-using System.Diagnostics;
 
 namespace Asher.Launcher
 {
@@ -226,9 +226,7 @@ namespace Asher.Launcher
                        || Environment.GetEnvironmentVariable("ASHER_STAGING_NO_UI") == "1"
                        || Array.IndexOf(args ?? new string[0], "--staging-no-ui") >= 0;
             if (noUi || !Environment.UserInteractive)
-            {
                 return;
-            }
 
             try
             {
@@ -301,18 +299,14 @@ namespace Asher.Launcher
                 var assemblyPath = Path.Combine(asherDir, assemblyName + ".dll");
 
                 if (File.Exists(assemblyPath))
-                {
                     return Assembly.LoadFrom(assemblyPath);
-                }
 
                 // Procura na pasta Mods/
                 var modsPath = Path.Combine(asherDir, ModsFolderName);
                 var modAssemblyPath = Path.Combine(modsPath, assemblyName + ".dll");
 
                 if (File.Exists(modAssemblyPath))
-                {
                     return Assembly.LoadFrom(modAssemblyPath);
-                }
             }
             catch (Exception ex)
             {

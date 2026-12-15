@@ -44,7 +44,7 @@ namespace Asher.Patching.Audio
                 throw new FAudioException("FAudioCreate failed: " + FAudioNative.Error(hr));
 
             uint count;
-            hr = FAudioNative.FAudio_GetDeviceCount(_audio, out count);
+            hr = FAudioNative.GetDeviceCount(_audio, out count);
             if (hr != 0)
             {
                 Shutdown();
@@ -52,7 +52,7 @@ namespace Asher.Patching.Audio
             }
             DeviceCount = count;
 
-            hr = FAudioNative.FAudio_CreateMasteringVoice(
+            hr = FAudioNative.CreateMasteringVoice(
                 _audio, out _mastering,
                 FAudioNative.DefaultChannels, FAudioNative.DefaultSampleRate,
                 0, deviceIndex, IntPtr.Zero);
@@ -84,7 +84,7 @@ namespace Asher.Patching.Audio
             {
                 RequireNotDisposed();
                 IntPtr voice;
-                uint hr = FAudioNative.FAudio_CreateSourceVoice(
+                uint hr = FAudioNative.CreateSourceVoice(
                     _audio, out voice, ref format, 0, 2.0f, _callbackPtr, IntPtr.Zero, IntPtr.Zero);
                 if (hr != 0)
                     throw new FAudioException("CreateSourceVoice failed: " + FAudioNative.Error(hr));
@@ -96,7 +96,7 @@ namespace Asher.Patching.Audio
         {
             lock (_sync)
             {
-                uint hr = FAudioNative.FAudioSourceVoice_SubmitSourceBuffer(voice, ref buffer, IntPtr.Zero);
+                uint hr = FAudioNative.SubmitSourceBuffer(voice, ref buffer, IntPtr.Zero);
                 if (hr != 0)
                     throw new FAudioException("SubmitSourceBuffer failed: " + FAudioNative.Error(hr));
             }
@@ -106,7 +106,7 @@ namespace Asher.Patching.Audio
         {
             lock (_sync)
             {
-                uint hr = FAudioNative.FAudioSourceVoice_Start(voice, 0, FAudioNative.CommitNow);
+                uint hr = FAudioNative.Start(voice, 0, FAudioNative.CommitNow);
                 if (hr != 0)
                     throw new FAudioException("SourceVoice Start failed: " + FAudioNative.Error(hr));
             }
@@ -116,7 +116,7 @@ namespace Asher.Patching.Audio
         {
             lock (_sync)
             {
-                uint hr = FAudioNative.FAudioSourceVoice_Stop(voice, 0, FAudioNative.CommitNow);
+                uint hr = FAudioNative.Stop(voice, 0, FAudioNative.CommitNow);
                 if (hr != 0)
                     throw new FAudioException("SourceVoice Stop (pause) failed: " + FAudioNative.Error(hr));
             }
@@ -126,8 +126,8 @@ namespace Asher.Patching.Audio
         {
             lock (_sync)
             {
-                FAudioNative.FAudioSourceVoice_Stop(voice, 0, FAudioNative.CommitNow);
-                FAudioNative.FAudioSourceVoice_FlushSourceBuffers(voice);
+                FAudioNative.Stop(voice, 0, FAudioNative.CommitNow);
+                FAudioNative.FlushSourceBuffers(voice);
             }
         }
 
@@ -135,23 +135,21 @@ namespace Asher.Patching.Audio
         {
             FAudioNative.VoiceState state;
             lock (_sync)
-                FAudioNative.FAudioSourceVoice_GetState(voice, out state, 0);
+                FAudioNative.GetState(voice, out state, 0);
             return state;
         }
 
         public void SetVolume(IntPtr voice, float volume)
         {
             lock (_sync)
-            {
-                FAudioNative.FAudioVoice_SetVolume(voice, Math.Max(0f, Math.Min(1f, volume)), FAudioNative.CommitNow);
-            }
+                FAudioNative.SetVolume(voice, Math.Max(0f, Math.Min(1f, volume)), FAudioNative.CommitNow);
         }
 
         public void DestroyVoice(IntPtr voice)
         {
             if (voice == IntPtr.Zero) return;
             lock (_sync)
-                FAudioNative.FAudioVoice_DestroyVoice(voice);
+                FAudioNative.DestroyVoice(voice);
         }
 
         private static void OnBufferEnd(IntPtr callback, IntPtr context)
@@ -185,12 +183,12 @@ namespace Asher.Patching.Audio
         {
             if (_mastering != IntPtr.Zero)
             {
-                FAudioNative.FAudioVoice_DestroyVoice(_mastering);
+                FAudioNative.DestroyVoice(_mastering);
                 _mastering = IntPtr.Zero;
             }
             if (_audio != IntPtr.Zero)
             {
-                FAudioNative.FAudio_Release(_audio);
+                FAudioNative.Release(_audio);
                 _audio = IntPtr.Zero;
             }
         }

@@ -10,7 +10,7 @@ public class ShortcutPolicyTests
     [InlineData("alt+enter", "Alt+Enter")]
     [InlineData("F11", "F11")]
     [InlineData("Ctrl+1", "Ctrl+1")]
-    public void Accepts_and_normalizes_valid_combinations(string input, string expected)
+    public void AcceptsAndNormalizesValidCombinations(string input, string expected)
     {
         var result = ShortcutPolicy.Validate(input);
 
@@ -33,7 +33,7 @@ public class ShortcutPolicyTests
     [InlineData("Ctrl+Win+F", "win_key")]
     [InlineData("Escape", "reserved")]
     [InlineData("PrintScreen", "reserved")]
-    public void Rejects_reserved_combinations(string input, string code)
+    public void RejectsReservedCombinations(string input, string code)
     {
         var result = ShortcutPolicy.Validate(input);
 
@@ -50,7 +50,7 @@ public class ShortcutPolicyTests
     [InlineData("Ctrl+A+B", "multiple_keys")]
     [InlineData("Ctrl+;", "unsupported_key")]
     [InlineData("Ctrl+Unknown", "unsupported_key")]
-    public void Rejects_incomplete_or_unsupported_input(string input, string code)
+    public void RejectsIncompleteOrUnsupportedInput(string input, string code)
     {
         var result = ShortcutPolicy.Validate(input);
 
@@ -59,7 +59,7 @@ public class ShortcutPolicyTests
     }
 
     [Fact]
-    public void Rejects_a_conflict_with_another_registered_shortcut()
+    public void RejectsAConflictWithAnotherRegisteredShortcut()
     {
         var result = ShortcutPolicy.Validate("Ctrl+Shift+F", new[] { "shift+ctrl+f" });
 
@@ -68,7 +68,7 @@ public class ShortcutPolicyTests
     }
 
     [Fact]
-    public void Ignores_invalid_entries_in_the_conflict_list()
+    public void IgnoresInvalidEntriesInTheConflictList()
     {
         var result = ShortcutPolicy.Validate("Ctrl+Shift+F", new[] { "Alt+F4", "" });
 

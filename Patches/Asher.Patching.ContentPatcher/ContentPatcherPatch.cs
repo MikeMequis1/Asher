@@ -1,13 +1,13 @@
-using Asher.SDK;
-using Asher.SDK.Logging;
-using Asher.SDK.Patching.Core;
-using Asher.Patching.ContentPatcher.V2;
-using HarmonyLib;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Content;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Asher.Patching.ContentPatcher.V2;
+using Asher.SDK;
+using Asher.SDK.Logging;
+using Asher.SDK.Patching.Core;
+using HarmonyLib;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
 
 namespace Asher.Patching.ContentPatcher
 {

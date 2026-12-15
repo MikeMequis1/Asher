@@ -16,7 +16,7 @@ public class SessionModeMapperTests
     [InlineData(7, SessionGameMode.CreditsScroll)]
     [InlineData(8, SessionGameMode.Unknown)]
     [InlineData(-1, SessionGameMode.Unknown)]
-    public void Maps_known_and_unknown_modes(int value, SessionGameMode expected)
+    public void MapsKnownAndUnknownModes(int value, SessionGameMode expected)
     {
         Assert.Equal(expected, SessionModeMapper.Map(value));
         Assert.Equal(SessionGameMode.Unknown, SessionModeMapper.Map(null));
@@ -70,7 +70,7 @@ public class SessionStateProviderTests
     };
 
     [Fact]
-    public void Full_snapshot_preserves_unknown_and_known_values()
+    public void FullSnapshotPreservesUnknownAndKnownValues()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -102,7 +102,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Missing_optional_objects_produce_nulls_not_zeroes()
+    public void MissingOptionalObjectsProduceNullsNotZeroes()
     {
         var provider = new SessionStateProvider(
             new FakeReader { State = new SessionRawState { GameMode = 1 } },
@@ -124,7 +124,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Startup_is_available_without_location_or_session()
+    public void StartupIsAvailableWithoutLocationOrSession()
     {
         var provider = new SessionStateProvider(
             new FakeReader { State = new SessionRawState { GameMode = 6 } },
@@ -143,7 +143,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Unavailable_reader_clears_the_snapshot()
+    public void UnavailableReaderClearsTheSnapshot()
     {
         var reader = new FakeReader { State = GameState() };
         var provider = new SessionStateProvider(reader, new FakeClock(), TimeSpan.Zero);
@@ -159,7 +159,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Menu_and_pause_keep_the_session_but_not_gameplay_time()
+    public void MenuAndPauseKeepTheSessionButNotGameplayTime()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -187,7 +187,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Main_menu_ends_the_session_and_a_new_game_starts_another()
+    public void MainMenuEndsTheSessionAndANewGameStartsAnother()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -213,7 +213,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Map_change_keeps_the_session_and_gameplay_time()
+    public void MapChangeKeepsTheSessionAndGameplayTime()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -235,7 +235,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Pause_keeps_the_session_and_stops_gameplay_accumulation()
+    public void PauseKeepsTheSessionAndStopsGameplayAccumulation()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -263,7 +263,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Save_play_time_is_not_session_duration()
+    public void SavePlayTimeIsNotSessionDuration()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -280,7 +280,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Sampling_is_throttled_but_snapshot_remains_readable()
+    public void SamplingIsThrottledButSnapshotRemainsReadable()
     {
         var clock = new FakeClock();
         var reader = new FakeReader { State = GameState() };
@@ -303,7 +303,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Stop_releases_the_snapshot()
+    public void StopReleasesTheSnapshot()
     {
         var provider = new SessionStateProvider(
             new FakeReader { State = GameState() },
@@ -320,7 +320,7 @@ public class SessionStateProviderTests
     }
 
     [Fact]
-    public void Hub_returns_registered_snapshot_and_clears_on_unregister()
+    public void HubReturnsRegisteredSnapshotAndClearsOnUnregister()
     {
         var provider = new SessionStateProvider(
             new FakeReader { State = GameState() },

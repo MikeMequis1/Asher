@@ -1,7 +1,7 @@
-using Asher.SDK.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Asher.SDK.Logging;
 
 namespace Asher.Patching.ContentPatcher.V2
 {

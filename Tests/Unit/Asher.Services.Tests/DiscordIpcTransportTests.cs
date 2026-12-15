@@ -7,7 +7,7 @@ namespace Asher.Services.Tests;
 public sealed class DiscordIpcTransportTests
 {
     [Fact]
-    public async Task Connect_and_send_success_use_simulated_pipe()
+    public async Task ConnectAndSendSuccessUseSimulatedPipe()
     {
         if (!OperatingSystem.IsWindows())
             return;
@@ -33,7 +33,7 @@ public sealed class DiscordIpcTransportTests
     }
 
     [Fact]
-    public async Task Explicit_discord_error_is_rejected_and_keeps_connection()
+    public async Task ExplicitDiscordErrorIsRejectedAndKeepsConnection()
     {
         if (!OperatingSystem.IsWindows())
             return;
@@ -61,7 +61,7 @@ public sealed class DiscordIpcTransportTests
     }
 
     [Fact]
-    public async Task Closed_pipe_is_a_transport_failure()
+    public async Task ClosedPipeIsATransportFailure()
     {
         if (!OperatingSystem.IsWindows())
             return;

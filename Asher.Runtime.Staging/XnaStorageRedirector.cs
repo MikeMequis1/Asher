@@ -36,25 +36,17 @@ namespace Asher.Runtime.Staging
 
             var actual = assembly.GetName();
             if (!string.Equals(actual.Name, AssemblyName, StringComparison.Ordinal))
-            {
                 return "assembly name mismatch: " + actual.Name;
-            }
             if (actual.Version != Version)
-            {
                 return "assembly version mismatch: " + actual.Version;
-            }
             var token = actual.GetPublicKeyToken();
             var tokenText = token == null ? string.Empty : ToHex(token);
             if (!string.Equals(tokenText, PublicKeyToken, StringComparison.OrdinalIgnoreCase))
-            {
                 return "public key token mismatch: " + tokenText;
-            }
 
             var mvid = assembly.ManifestModule.ModuleVersionId;
             if (mvid != Mvid)
-            {
                 return "module version id mismatch: " + mvid + " (expected " + Mvid + ")";
-            }
 
             return null;
         }
@@ -106,9 +98,7 @@ namespace Asher.Runtime.Staging
         public StagingOperationResult Install(string stagingSavesRoot)
         {
             if (IsInstalled)
-            {
                 return StagingOperationResult.Fail("hook already installed");
-            }
 
             try
             {
@@ -127,16 +117,12 @@ namespace Asher.Runtime.Staging
 
                 var identityError = _identity.Validate(assembly);
                 if (identityError != null)
-                {
                     return StagingOperationResult.Fail("XNA storage identity rejected: " + identityError);
-                }
 
                 var containerType = assembly.GetType(ContainerTypeName, false);
                 _deviceType = assembly.GetType(DeviceTypeName, false);
                 if (containerType == null || _deviceType == null)
-                {
                     return StagingOperationResult.Fail("XNA storage types not found");
-                }
 
                 // PlayerIndex lives in Microsoft.Xna.Framework, so it is taken from the method
                 // signature instead of being resolved from the storage assembly.
@@ -156,17 +142,13 @@ namespace Asher.Runtime.Staging
                 }
 
                 if (resolution == null || _playerType == null)
-                {
                     return StagingOperationResult.Fail("GetDirectoryForContainer signature not found");
-                }
 
                 _resolutionMethod = resolution;
                 _playerOne = Enum.Parse(_playerType, "One");
 
                 lock (Sync)
-                {
                     _activeSavesRoot = root;
-                }
 
                 _harmonyId = "asher.staging.xna." + Guid.NewGuid().ToString("N");
                 _harmony = new Harmony(_harmonyId);
@@ -189,9 +171,7 @@ namespace Asher.Runtime.Staging
         public StorageProbeResult Probe(string stagingSavesRoot)
         {
             if (!IsInstalled)
-            {
                 return new StorageProbeResult(false, string.Empty, "hook not installed");
-            }
 
             try
             {
@@ -200,16 +180,12 @@ namespace Asher.Runtime.Staging
                     "BeginShowSelector",
                     new[] { _playerType, typeof(AsyncCallback), typeof(object) });
                 if (begin == null)
-                {
                     return new StorageProbeResult(false, string.Empty, "BeginShowSelector not found");
-                }
 
                 var asyncResult = begin.Invoke(null, new[] { _playerOne, null, null });
                 var end = _deviceType.GetMethod("EndShowSelector", new[] { typeof(IAsyncResult) });
                 if (end == null)
-                {
                     return new StorageProbeResult(false, string.Empty, "EndShowSelector not found");
-                }
 
                 var device = end.Invoke(null, new[] { asyncResult });
                 var resolved = (DirectoryInfo)_resolutionMethod.Invoke(
@@ -218,9 +194,7 @@ namespace Asher.Runtime.Staging
 
                 // The probe must stay I/O free: the postfix only rewrites the in-memory path.
                 if (!StagingPaths.IsUnder(root, resolved.FullName))
-                {
                     return new StorageProbeResult(false, resolved.FullName, "probe resolved outside staging");
-                }
 
                 StagingPaths.RequireNoReparsePoints(_inspector, resolved.FullName, "probe path");
                 _log.Info("[staging] probe ok | " + resolved.FullName);
@@ -236,9 +210,7 @@ namespace Asher.Runtime.Staging
         public void Uninstall()
         {
             lock (Sync)
-            {
                 _activeSavesRoot = null;
-            }
 
             if (_harmony != null)
             {
@@ -261,21 +233,15 @@ namespace Asher.Runtime.Staging
         {
             string root;
             lock (Sync)
-            {
                 root = _activeSavesRoot;
-            }
             if (string.IsNullOrEmpty(root))
-            {
                 throw new InvalidOperationException("staging root is not active");
-            }
 
             var deviceRoot = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
             var full = __result == null ? string.Empty : __result.FullName;
             if (!StagingPaths.IsUnder(deviceRoot, full))
-            {
                 // No silent fallback to the original path.
                 throw new InvalidOperationException("resolved path is outside the personal folder: " + full);
-            }
 
             var relative = StagingPaths.GetRelative(deviceRoot, full);
             var mapped = StagingPaths.CombineUnder(root, relative);

@@ -1,12 +1,12 @@
-using Asher.Patching.ContentPatcher.V2;
 using System.Text.Json;
+using Asher.Patching.ContentPatcher.V2;
 
 namespace Asher.Services.Tests;
 
 public sealed class ContentPatcherV2MetadataTests
 {
     [Fact]
-    public void Primitive_dictionary_is_normalized_recursively()
+    public void PrimitiveDictionaryIsNormalizedRecursively()
     {
         var input = new Dictionary<string, object>
         {
@@ -32,7 +32,7 @@ public sealed class ContentPatcherV2MetadataTests
     }
 
     [Fact]
-    public void JsonElement_metadata_is_normalized_to_the_same_primitives()
+    public void JsonElementMetadataIsNormalizedToTheSamePrimitives()
     {
         const string json = """
         { "durationMilliseconds": 62000, "name": "x", "enabled": false,
@@ -55,7 +55,7 @@ public sealed class ContentPatcherV2MetadataTests
 public sealed class ContentPatcherV2TextureLoaderTests
 {
     [Fact]
-    public void Valid_texture_is_returned_with_its_context()
+    public void ValidTextureIsReturnedWithItsContext()
     {
         AssetLoadContext? seen = null;
         var loader = new Texture2DReplacementLoader(context =>
@@ -81,7 +81,7 @@ public sealed class ContentPatcherV2TextureLoaderTests
     }
 
     [Fact]
-    public void Failed_or_throwing_reader_falls_back()
+    public void FailedOrThrowingReaderFallsBack()
     {
         var loader = new Texture2DReplacementLoader(_ => null);
         var context = new AssetLoadContext(
@@ -100,7 +100,7 @@ public sealed class ContentPatcherV2TextureLoaderTests
     }
 
     [Fact]
-    public void Wrong_asset_type_is_rejected()
+    public void WrongAssetTypeIsRejected()
     {
         var loader = new Texture2DReplacementLoader(_ => new object());
         var context = new AssetLoadContext(
@@ -142,7 +142,7 @@ public sealed class ContentPatcherV2SongLoaderTests
             _ => { });
 
     [Fact]
-    public void Valid_wma_is_created_with_metadata_duration()
+    public void ValidWmaIsCreatedWithMetadataDuration()
     {
         using var temp = new TempDirectory();
         var file = WriteAudio(temp, "narration.wma", AsfHeader);
@@ -161,7 +161,7 @@ public sealed class ContentPatcherV2SongLoaderTests
     }
 
     [Fact]
-    public void Missing_metadata_uses_the_poc_default_duration()
+    public void MissingMetadataUsesTheDefaultDuration()
     {
         using var temp = new TempDirectory();
         var file = WriteAudio(temp, "narration.wma", AsfHeader);
@@ -178,7 +178,7 @@ public sealed class ContentPatcherV2SongLoaderTests
     [InlineData("abc")]
     [InlineData(0)]
     [InlineData(-5)]
-    public void Invalid_duration_metadata_is_rejected(object configured)
+    public void InvalidDurationMetadataIsRejected(object configured)
     {
         using var temp = new TempDirectory();
         var file = WriteAudio(temp, "narration.wma", AsfHeader);
@@ -196,7 +196,7 @@ public sealed class ContentPatcherV2SongLoaderTests
     }
 
     [Fact]
-    public void Invalid_or_unsupported_audio_is_rejected()
+    public void InvalidOrUnsupportedAudioIsRejected()
     {
         using var temp = new TempDirectory();
         var wrongHeader = WriteAudio(temp, "wrong.wma", new byte[] { 1, 2, 3, 4 });
@@ -213,7 +213,7 @@ public sealed class ContentPatcherV2SongLoaderTests
     }
 
     [Fact]
-    public void Mp3_id3_header_is_accepted()
+    public void Mp3Id3HeaderIsAccepted()
     {
         using var temp = new TempDirectory();
         var file = WriteAudio(temp, "music.mp3", new byte[] { (byte)'I', (byte)'D', (byte)'3' });
@@ -224,7 +224,18 @@ public sealed class ContentPatcherV2SongLoaderTests
     }
 
     [Fact]
-    public void Factory_failure_or_null_returns_an_error_without_a_value()
+    public void Mp3FrameHeaderIsAccepted()
+    {
+        using var temp = new TempDirectory();
+        var file = WriteAudio(temp, "music.mp3", new byte[] { 0xFF, 0xFB, 0x90, 0x64 });
+        var factory = new FakeSongFactory();
+        var loader = new SongReplacementLoader(factory, new FakeSongPlayback());
+
+        Assert.True(loader.TryLoad(Context(file), out _, out var error), error);
+    }
+
+    [Fact]
+    public void FactoryFailureOrNullReturnsAnErrorWithoutAValue()
     {
         using var temp = new TempDirectory();
         var file = WriteAudio(temp, "narration.wma", AsfHeader);
@@ -241,7 +252,7 @@ public sealed class ContentPatcherV2SongLoaderTests
     }
 
     [Fact]
-    public void Wrong_asset_type_is_rejected()
+    public void WrongAssetTypeIsRejected()
     {
         var loader = new SongReplacementLoader(new FakeSongFactory(), new FakeSongPlayback());
         var context = new AssetLoadContext(
@@ -257,7 +268,7 @@ public sealed class ContentPatcherV2SongLoaderTests
     }
 
     [Fact]
-    public void Disposal_policy_defers_while_the_song_is_active()
+    public void DisposalPolicyDefersWhileTheSongIsActive()
     {
         using var temp = new TempDirectory();
         var file = WriteAudio(temp, "narration.wma", AsfHeader);
@@ -306,7 +317,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Serves_new_then_cached()
+    public void ServesNewThenCached()
     {
         var session = new V2ReplacementSession();
         var registry = RegistryWith(new FakeLoader("Texture2D", typeof(string)) { Value = "asset" });
@@ -324,7 +335,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Type_conflict_does_not_build_a_second_object()
+    public void TypeConflictDoesNotBuildASecondObject()
     {
         var session = new V2ReplacementSession();
         var registry = RegistryWith(new FakeLoader("Texture2D", typeof(string)) { Value = "asset" });
@@ -337,7 +348,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Loader_failure_and_missing_loader_fall_back()
+    public void LoaderFailureAndMissingLoaderFallBack()
     {
         var session = new V2ReplacementSession();
         var failing = RegistryWith(new FakeLoader("Texture2D", typeof(string)) { Value = null });
@@ -353,7 +364,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Loader_type_mismatch_falls_back()
+    public void LoaderTypeMismatchFallsBack()
     {
         var session = new V2ReplacementSession();
         var registry = RegistryWith(new FakeLoader("Texture2D", typeof(string)) { Value = "asset" });
@@ -365,7 +376,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Owned_replacement_is_disposed_exactly_once_on_unload()
+    public void OwnedReplacementIsDisposedExactlyOnceOnUnload()
     {
         var session = new V2ReplacementSession();
         var asset = new FakeDisposable();
@@ -386,7 +397,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Disposal_policy_defers_then_releases_on_a_later_unload()
+    public void DisposalPolicyDefersThenReleasesOnALaterUnload()
     {
         var session = new V2ReplacementSession();
         var asset = new FakeDisposable();
@@ -412,7 +423,7 @@ public sealed class ContentPatcherV2SessionTests
     }
 
     [Fact]
-    public void Throwing_disposal_policy_keeps_the_replacement_alive()
+    public void ThrowingDisposalPolicyKeepsTheReplacementAlive()
     {
         var session = new V2ReplacementSession();
         var asset = new FakeDisposable();
@@ -436,7 +447,7 @@ public sealed class ContentPatcherV2SessionTests
 public sealed class ContentPatcherV2MixedManifestTests
 {
     [Fact]
-    public void Texture2D_and_song_share_one_v2_manifest()
+    public void Texture2DAndSongShareOneV2Manifest()
     {
         using var temp = new TempDirectory();
         var root = Path.Combine(temp.Root, "patches");
@@ -508,7 +519,7 @@ public sealed class ContentPatcherV2MixedManifestTests
     }
 
     [Fact]
-    public void Ambiguous_loaders_are_reported_before_any_load()
+    public void AmbiguousLoadersAreReportedBeforeAnyLoad()
     {
         var registry = new AssetLoaderRegistry();
         registry.TryRegister(new FakeLoader("A", typeof(string)), out _);

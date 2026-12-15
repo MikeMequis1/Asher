@@ -44,7 +44,7 @@ public sealed class RichPresenceComposerTests
     [InlineData(SessionGameMode.Quit, "Closing Dust")]
     [InlineData(SessionGameMode.UpSell, "Viewing extra content")]
     [InlineData(SessionGameMode.CreditsScroll, "Watching credits")]
-    public void Maps_primary_modes(SessionGameMode mode, string expected)
+    public void MapsPrimaryModes(SessionGameMode mode, string expected)
     {
         var activity = new PresenceComposer().Compose(
             Snapshot(mode, session: mode == SessionGameMode.MainMenu ? null : TimeSpan.FromSeconds(10)),
@@ -56,7 +56,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Inventory_dialogue_menu_and_pause_are_secondary_states()
+    public void InventoryDialogueMenuAndPauseAreSecondaryStates()
     {
         var now = DateTimeOffset.UnixEpoch.AddSeconds(100);
         var composer = new PresenceComposer();
@@ -68,7 +68,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Gameplay_uses_region_and_level()
+    public void GameplayUsesRegionAndLevel()
     {
         var now = DateTimeOffset.UnixEpoch.AddSeconds(100);
         var activity = new PresenceComposer().Compose(
@@ -83,7 +83,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Standard_preset_shows_region_and_level_only()
+    public void StandardPresetShowsRegionAndLevelOnly()
     {
         var now = DateTimeOffset.UnixEpoch.AddSeconds(100);
         var activity = new PresenceComposer().Compose(
@@ -99,7 +99,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Minimal_preset_hides_the_second_line()
+    public void MinimalPresetHidesTheSecondLine()
     {
         var now = DateTimeOffset.UnixEpoch.AddSeconds(100);
         var activity = new PresenceComposer().Compose(
@@ -115,7 +115,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Detailed_preset_shows_progress_and_gold()
+    public void DetailedPresetShowsProgressAndGold()
     {
         var now = DateTimeOffset.UnixEpoch.AddSeconds(100);
         var activity = new PresenceComposer().Compose(
@@ -130,7 +130,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Custom_options_respect_each_flag()
+    public void CustomOptionsRespectEachFlag()
     {
         var now = DateTimeOffset.UnixEpoch.AddSeconds(100);
         var options = new PresenceOptions(
@@ -154,7 +154,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Missing_and_zero_optional_values_are_omitted()
+    public void MissingAndZeroOptionalValuesAreOmitted()
     {
         var activity = new PresenceComposer().Compose(
             Snapshot(SessionGameMode.MainMenu, region: null, level: 0, completion: 0, gold: 0, quests: 0),
@@ -168,7 +168,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Missing_region_and_zero_level_are_not_invented()
+    public void MissingRegionAndZeroLevelAreNotInvented()
     {
         var activity = new PresenceComposer().Compose(
             Snapshot(SessionGameMode.MainMenu, region: null, level: 0),
@@ -182,7 +182,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Main_menu_does_not_show_a_region()
+    public void MainMenuDoesNotShowARegion()
     {
         var activity = new PresenceComposer().Compose(
             Snapshot(SessionGameMode.MainMenu, region: "glade", level: 0),
@@ -196,7 +196,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Gameplay_without_display_name_uses_localized_fallback()
+    public void GameplayWithoutDisplayNameUsesLocalizedFallback()
     {
         var snapshot = new SessionSnapshot.Builder
         {
@@ -219,7 +219,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Localizes_details_and_level()
+    public void LocalizesDetailsAndLevel()
     {
         var now = DateTimeOffset.UnixEpoch;
         var composer = new PresenceComposer();
@@ -232,7 +232,7 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Key_ignores_timestamp_and_changes_with_content()
+    public void KeyIgnoresTimestampAndChangesWithContent()
     {
         var first = new PresenceActivity("Exploring", "The Glade", DateTimeOffset.UnixEpoch);
         var later = new PresenceActivity("Exploring", "The Glade", DateTimeOffset.UnixEpoch.AddSeconds(5));
@@ -243,14 +243,14 @@ public sealed class RichPresenceComposerTests
     }
 
     [Fact]
-    public void Unavailable_snapshot_has_no_activity()
+    public void UnavailableSnapshotHasNoActivity()
     {
         Assert.Null(new PresenceComposer().Compose(null, "en-US", DateTimeOffset.UnixEpoch));
         Assert.Null(new PresenceComposer().Compose(SessionSnapshot.Unavailable, "en-US", DateTimeOffset.UnixEpoch));
     }
 
     [Fact]
-    public void Long_fields_are_truncated()
+    public void LongFieldsAreTruncated()
     {
         var region = new string('R', 200);
         var activity = new PresenceComposer().Compose(
@@ -334,7 +334,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Sends_once_and_deduplicates_identical_presence()
+    public void SendsOnceAndDeduplicatesIdenticalPresence()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -347,7 +347,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Sends_changed_presence_after_throttle()
+    public void SendsChangedPresenceAfterThrottle()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -365,7 +365,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Retries_connection_and_send_after_failure()
+    public void RetriesConnectionAndSendAfterFailure()
     {
         var transport = new FakeTransport { ConnectResult = false };
         var clock = new Clock();
@@ -394,7 +394,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Rejected_send_is_not_marked_as_sent_and_retries()
+    public void RejectedSendIsNotMarkedAsSentAndRetries()
     {
         var transport = new FakeTransport
         {
@@ -414,7 +414,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Rejected_send_does_not_disconnect()
+    public void RejectedSendDoesNotDisconnect()
     {
         var transport = new FakeTransport
         {
@@ -429,7 +429,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Reuses_the_session_start_across_status_changes()
+    public void ReusesTheSessionStartAcrossStatusChanges()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -448,7 +448,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Keeps_the_session_start_across_status_changes_and_the_main_menu()
+    public void KeepsTheSessionStartAcrossStatusChangesAndTheMainMenu()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -479,7 +479,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Session_duration_seeds_the_initial_start()
+    public void SessionDurationSeedsTheInitialStart()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -496,7 +496,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Frozen_start_survives_the_main_menu_and_a_new_game_session()
+    public void FrozenStartSurvivesTheMainMenuAndANewGameSession()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -531,7 +531,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void UpdateConfig_applies_new_options_and_language()
+    public void UpdateConfigAppliesNewOptionsAndLanguage()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -548,7 +548,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Turning_the_timer_off_sends_an_update()
+    public void TurningTheTimerOffSendsAnUpdate()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -565,7 +565,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Disabled_service_does_not_connect_or_send()
+    public void DisabledServiceDoesNotConnectOrSend()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -577,7 +577,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Disabled_service_can_be_enabled_dynamically()
+    public void DisabledServiceCanBeEnabledDynamically()
     {
         var transport = new FakeTransport();
         var clock = new Clock();
@@ -595,7 +595,7 @@ public sealed class PresenceServiceTests
     }
 
     [Fact]
-    public void Stop_disconnects_and_clears_state()
+    public void StopDisconnectsAndClearsState()
     {
         var transport = new FakeTransport();
         var clock = new Clock();

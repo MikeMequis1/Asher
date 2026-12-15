@@ -69,9 +69,7 @@ namespace Asher.Runtime.Staging
                 builder.Append(entry.FileName).Append('=')
                     .Append(entry.Outcome.ToString().ToLowerInvariant());
                 if (entry.Detail.Length > 0)
-                {
                     builder.Append(" (").Append(entry.Detail).Append(')');
-                }
                 builder.Append('\n');
             }
             return builder.ToString();
@@ -131,9 +129,7 @@ namespace Asher.Runtime.Staging
             }
 
             foreach (var spec in files ?? new SeedFileSpec[0])
-            {
                 entries.Add(SeedOne(spec, sourceRoot, destinationRoot, layout));
-            }
 
             return new SeedReport(entries);
         }
@@ -145,10 +141,8 @@ namespace Asher.Runtime.Staging
             {
                 destination = StagingPaths.CombineUnder(destinationRoot, spec.FileName);
                 if (!StagingPaths.IsUnder(layout.SavesPath, destination))
-                {
                     return new SeedEntry(spec.FileName, spec.SourcePath, destination, SeedOutcome.Unauthorized,
                         "destination escapes the session saves root");
-                }
             }
             catch (StagingPathException ex)
             {
@@ -166,24 +160,18 @@ namespace Asher.Runtime.Staging
             }
 
             if (sourceRoot == null || !StagingPaths.IsUnder(sourceRoot, source))
-            {
                 return new SeedEntry(spec.FileName, source, destination, SeedOutcome.Unauthorized,
                     "source is outside the authorized seed root");
-            }
 
             if (!File.Exists(source))
-            {
                 return new SeedEntry(spec.FileName, source, destination, SeedOutcome.Missing, "source absent");
-            }
 
             var sourceHash = Hash(source);
             if (File.Exists(destination))
             {
                 var destinationHash = Hash(destination);
                 if (string.Equals(sourceHash, destinationHash, StringComparison.OrdinalIgnoreCase))
-                {
                     return new SeedEntry(spec.FileName, source, destination, SeedOutcome.Skipped, "identical");
-                }
 
                 return new SeedEntry(spec.FileName, source, destination, SeedOutcome.Conflict,
                     "destination kept (different content)");
@@ -201,10 +189,8 @@ namespace Asher.Runtime.Staging
 
             var copiedHash = Hash(destination);
             if (!string.Equals(sourceHash, copiedHash, StringComparison.OrdinalIgnoreCase))
-            {
                 return new SeedEntry(spec.FileName, source, destination, SeedOutcome.HashMismatch,
                     "source and destination hashes differ");
-            }
 
             return new SeedEntry(spec.FileName, source, destination, SeedOutcome.Copied, sourceHash);
         }

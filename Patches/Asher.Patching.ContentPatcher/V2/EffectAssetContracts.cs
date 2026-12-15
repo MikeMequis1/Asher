@@ -44,8 +44,8 @@ namespace Asher.Patching.ContentPatcher.V2
     }
 
     /// <summary>
-    /// Required parameter set per Dust target, copied from the validated Effect PoC. The game reads
-    /// these parameters immediately after loading, so a replacement missing one must fall back.
+    /// Required parameter set per Dust target, validated against the shipped Effect assets. The game
+    /// reads these parameters immediately after loading, so a replacement missing one must fall back.
     /// </summary>
     public sealed class EffectTargetContract
     {
@@ -112,10 +112,8 @@ namespace Asher.Patching.ContentPatcher.V2
                 for (var i = 0; i < metadata.TechniquePassCounts.Count; i++)
                 {
                     if (metadata.TechniquePassCounts[i] <= 0)
-                    {
                         return EffectValidationResult.Invalid(
                             "technique '" + TechniqueNameAt(metadata, i) + "' has no passes");
-                    }
                 }
             }
 

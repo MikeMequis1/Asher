@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Asher.Runtime.Staging;
 using Xunit;
 
 namespace Asher.Runtime.Staging.Tests
@@ -9,7 +7,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class StagingLaunchGateTests
     {
         [Fact]
-        public void Gate_is_disabled_by_default_and_invalid_values_are_disabled()
+        public void GateIsDisabledByDefaultAndInvalidValuesAreDisabled()
         {
             Assert.False(StagingOptions.Parse(new[] { "enabled=true" }, Path.GetTempPath(), "x").AllowRuntimeLaunch);
             Assert.False(StagingOptions.Parse(new[] { "enabled=true", "allow_runtime_launch=maybe" }, Path.GetTempPath(), "x").AllowRuntimeLaunch);
@@ -67,7 +65,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Disabled_gate_prepares_and_stops_before_the_entry_point()
+        public void DisabledGatePreparesAndStopsBeforeTheEntryPoint()
         {
             using (var root = new TempRoot())
             {
@@ -96,7 +94,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Enabled_gate_runs_entry_in_the_same_session_and_closes_after_return()
+        public void EnabledGateRunsEntryInTheSameSessionAndClosesAfterReturn()
         {
             using (var root = new TempRoot())
             {
@@ -134,7 +132,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Entry_exception_closes_the_session_and_restores_cwd()
+        public void EntryExceptionClosesTheSessionAndRestoresCwd()
         {
             using (var root = new TempRoot())
             {
@@ -162,7 +160,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Entry_failure_result_is_reported_and_session_closed()
+        public void EntryFailureResultIsReportedAndSessionClosed()
         {
             using (var root = new TempRoot())
             {
@@ -180,7 +178,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Busy_asher_session_lock_blocks_launch()
+        public void BusyAsherSessionLockBlocksLaunch()
         {
             using (var root = new TempRoot())
             {
@@ -204,7 +202,7 @@ namespace Asher.Runtime.Staging.Tests
         [Theory]
         [InlineData(DustInstanceState.Present)]
         [InlineData(DustInstanceState.Unknown)]
-        public void Second_mutex_check_blocks_launch(DustInstanceState state)
+        public void SecondMutexCheckBlocksLaunch(DustInstanceState state)
         {
             using (var root = new TempRoot())
             {
@@ -226,7 +224,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Preparation_failure_never_reaches_the_entry_point()
+        public void PreparationFailureNeverReachesTheEntryPoint()
         {
             using (var root = new TempRoot())
             {
@@ -244,7 +242,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Working_copy_failure_never_reaches_the_entry_point()
+        public void WorkingCopyFailureNeverReachesTheEntryPoint()
         {
             using (var root = new TempRoot())
             {
@@ -264,7 +262,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Seed_failure_never_reaches_the_entry_point()
+        public void SeedFailureNeverReachesTheEntryPoint()
         {
             using (var root = new TempRoot())
             {

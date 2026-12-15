@@ -153,9 +153,7 @@ namespace Asher.Host.TestClient
                 failures++;
             }
             else
-            {
                 Console.Error.WriteLine("[OK] isolated settings persisted inside --data-dir");
-            }
 
             foreach (var (path, before) in realBefore)
             {
@@ -335,19 +333,13 @@ namespace Asher.Host.TestClient
                     }
 
                     if (type == "response" && root.GetProperty("requestId").GetString() == "4")
-                    {
                         sawResponse = true;
-                    }
                 }
 
                 if (!sawProgress)
-                {
                     Console.Error.WriteLine("[WARN] install progress: no progress events (operation may have failed before reporting)");
-                }
                 else
-                {
                     Console.Error.WriteLine("[OK] install progress events");
-                }
 
                 Console.Error.WriteLine("[OK] install final response");
                 return 0;

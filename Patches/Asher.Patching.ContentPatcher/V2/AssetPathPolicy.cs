@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 
 namespace Asher.Patching.ContentPatcher.V2
@@ -22,13 +21,9 @@ namespace Asher.Patching.ContentPatcher.V2
 
             var normalized = target.Trim().Replace('\\', '/').TrimStart('/');
             if (normalized.StartsWith("Content/", StringComparison.OrdinalIgnoreCase))
-            {
                 normalized = normalized.Substring("Content/".Length);
-            }
             if (normalized.EndsWith(".xnb", StringComparison.OrdinalIgnoreCase))
-            {
                 normalized = normalized.Substring(0, normalized.Length - 4);
-            }
             return normalized;
         }
 

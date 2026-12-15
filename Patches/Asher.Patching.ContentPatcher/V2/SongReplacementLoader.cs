@@ -3,9 +3,9 @@ using System;
 namespace Asher.Patching.ContentPatcher.V2
 {
     /// <summary>
-    /// Song loader adapted from the validated Song PoC: WMA/ASF or MP3 header check, duration from
-    /// manifest metadata (the internal Song constructor does not probe the file), and a disposal
-    /// policy that keeps the Song alive while MediaPlayer still references it.
+    /// Song loader: WMA/ASF or MP3 header check, duration from manifest metadata (the internal
+    /// Song constructor does not probe the file), and a disposal policy that keeps the Song alive
+    /// while MediaPlayer still references it.
     /// </summary>
     public sealed class SongReplacementLoader : IAssetReplacementLoader
     {

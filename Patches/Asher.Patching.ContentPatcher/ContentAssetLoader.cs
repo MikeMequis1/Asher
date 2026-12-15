@@ -1,10 +1,10 @@
-using Asher.SDK.Logging;
-using Microsoft.Xna.Framework.Content;
-using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.IO;
 using System.Reflection;
 using System.Threading;
+using Asher.SDK.Logging;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Asher.Patching.ContentPatcher
 {

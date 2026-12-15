@@ -9,7 +9,7 @@ public class InstallationInspectorTests
     private static readonly WindowsPlatformInfo Windows = new();
 
     [Fact]
-    public void Exe_folder_is_valid()
+    public void ExeFolderIsValid()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -21,7 +21,7 @@ public class InstallationInspectorTests
     }
 
     [Fact]
-    public void Real_exe_without_game_exe_is_incomplete()
+    public void RealExeWithoutGameExeIsIncomplete()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -33,7 +33,7 @@ public class InstallationInspectorTests
     }
 
     [Fact]
-    public void Missing_folder_is_unavailable()
+    public void MissingFolderIsUnavailable()
     {
         var missing = Path.Combine(Path.GetTempPath(), "asher-missing-" + Guid.NewGuid().ToString("N"));
 
@@ -43,7 +43,7 @@ public class InstallationInspectorTests
     }
 
     [Fact]
-    public void Empty_folder_is_invalid()
+    public void EmptyFolderIsInvalid()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -54,7 +54,7 @@ public class InstallationInspectorTests
     }
 
     [Fact]
-    public void Steam_markers_are_detected()
+    public void SteamMarkersAreDetected()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -64,7 +64,7 @@ public class InstallationInspectorTests
     }
 
     [Fact]
-    public void Gog_markers_are_detected()
+    public void GogMarkersAreDetected()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -74,7 +74,7 @@ public class InstallationInspectorTests
     }
 
     [Fact]
-    public void Humble_folder_names_are_detected()
+    public void HumbleFolderNamesAreDetected()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory(Path.Combine("Humble Bundle", "Dust"));

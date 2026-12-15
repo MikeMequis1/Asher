@@ -6,7 +6,7 @@ namespace Asher.Services.Tests;
 public sealed class RuntimeDeploymentDisabledModsTests
 {
     [Fact]
-    public void DeployDefaultMods_StagesDisabledModsUnderDisabledFolder()
+    public void DeployDefaultModsStagesDisabledModsUnderDisabledFolder()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -25,7 +25,7 @@ public sealed class RuntimeDeploymentDisabledModsTests
     }
 
     [Fact]
-    public void DeployDefaultMods_DoesNotDuplicateAnAlreadyEnabledOptionalMod()
+    public void DeployDefaultModsDoesNotDuplicateAnAlreadyEnabledOptionalMod()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");

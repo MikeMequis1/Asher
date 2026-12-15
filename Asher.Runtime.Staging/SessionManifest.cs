@@ -53,15 +53,11 @@ namespace Asher.Runtime.Staging
         {
             var directory = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory))
-            {
                 Directory.CreateDirectory(directory);
-            }
 
             var builder = new StringBuilder();
             foreach (var key in _order)
-            {
                 builder.Append(key).Append('=').Append(Escape(_values[key])).Append('\n');
-            }
 
             // Write-then-replace so a crash cannot leave a half-written manifest in place of a good one.
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -131,9 +127,7 @@ namespace Asher.Runtime.Staging
         {
             var clone = new SessionManifest();
             foreach (var key in _order)
-            {
                 clone.Set(key, _values[key]);
-            }
             return clone;
         }
 

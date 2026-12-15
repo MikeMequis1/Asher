@@ -10,7 +10,7 @@ namespace Asher.Services.Tests;
 public sealed class ContentPatcherV2ManagerIdentityTests
 {
     [Fact]
-    public void Identity_is_unique_per_instance_and_readable()
+    public void IdentityIsUniquePerInstanceAndReadable()
     {
         var first = ContentManagerIdentity.Next();
         var second = ContentManagerIdentity.Next();
@@ -20,7 +20,7 @@ public sealed class ContentPatcherV2ManagerIdentityTests
     }
 
     [Fact]
-    public void Serve_and_unload_lines_carry_the_manager_id()
+    public void ServeAndUnloadLinesCarryTheManagerId()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteContainer(temp);
@@ -51,7 +51,7 @@ public sealed class ContentPatcherV2ManagerIdentityTests
     }
 
     [Fact]
-    public void Two_managers_with_the_same_root_stay_distinguishable_in_logs()
+    public void TwoManagersWithTheSameRootStayDistinguishableInLogs()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteContainer(temp);
@@ -81,7 +81,7 @@ public sealed class ContentPatcherV2ManagerIdentityTests
     }
 
     [Fact]
-    public void Deferred_disposal_line_carries_the_manager_id()
+    public void DeferredDisposalLineCarriesTheManagerId()
     {
         var asset = new FakeDisposable();
         var loader = new FakeLoader("Song", typeof(FakeDisposable))

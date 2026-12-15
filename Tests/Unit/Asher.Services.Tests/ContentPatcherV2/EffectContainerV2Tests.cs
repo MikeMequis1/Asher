@@ -46,7 +46,7 @@ internal static class EffectTestData
 public sealed class ContentPatcherV2EffectContainerTests
 {
     [Fact]
-    public void Wrap_writes_the_16_byte_header_and_preserves_the_payload()
+    public void WrapWritesThe16ByteHeaderAndPreservesThePayload()
     {
         var raw = EffectTestData.Raw(12);
 
@@ -62,14 +62,14 @@ public sealed class ContentPatcherV2EffectContainerTests
     }
 
     [Fact]
-    public void Empty_raw_fxo_is_rejected()
+    public void EmptyRawFxoIsRejected()
     {
         Assert.False(XnaEffectContainer.TryWrap(Array.Empty<byte>(), out _, out var error));
         Assert.Contains("empty", error);
     }
 
     [Fact]
-    public void Invalid_signature_is_rejected()
+    public void InvalidSignatureIsRejected()
     {
         var dxbc = new byte[] { 0x44, 0x58, 0x42, 0x43, 1, 2, 3, 4, 5, 6, 7, 8 };
         Assert.False(XnaEffectContainer.TryWrap(dxbc, out _, out var error));
@@ -81,7 +81,7 @@ public sealed class ContentPatcherV2EffectContainerTests
     }
 
     [Fact]
-    public void Truncated_and_unaligned_raw_fxo_are_rejected()
+    public void TruncatedAndUnalignedRawFxoAreRejected()
     {
         var truncated = new byte[] { 0x01, 0x09, 0xFF, 0xFE };
         Assert.False(XnaEffectContainer.TryWrap(truncated, out _, out var error));
@@ -93,7 +93,7 @@ public sealed class ContentPatcherV2EffectContainerTests
     }
 
     [Fact]
-    public void Already_packaged_input_is_rejected()
+    public void AlreadyPackagedInputIsRejected()
     {
         var container = EffectTestData.Container();
 
@@ -102,7 +102,7 @@ public sealed class ContentPatcherV2EffectContainerTests
     }
 
     [Fact]
-    public void Valid_container_reports_payload_facts()
+    public void ValidContainerReportsPayloadFacts()
     {
         var raw = EffectTestData.Raw(16);
         Assert.True(XnaEffectContainer.TryWrap(raw, out var container, out var error), error);
@@ -115,7 +115,7 @@ public sealed class ContentPatcherV2EffectContainerTests
     }
 
     [Fact]
-    public void Invalid_magic_header_size_or_reserved_bytes_are_rejected()
+    public void InvalidMagicHeaderSizeOrReservedBytesAreRejected()
     {
         var container = EffectTestData.Container();
 
@@ -136,7 +136,7 @@ public sealed class ContentPatcherV2EffectContainerTests
     }
 
     [Fact]
-    public void Missing_or_invalid_payload_is_rejected()
+    public void MissingOrInvalidPayloadIsRejected()
     {
         var headerOnly = EffectTestData.Container()[..16];
         Assert.False(XnaEffectContainer.TryValidate(headerOnly, out var error));

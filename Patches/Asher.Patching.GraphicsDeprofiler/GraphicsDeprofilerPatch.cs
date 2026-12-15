@@ -1,10 +1,10 @@
-﻿using Asher.SDK.Logging;
+﻿using System;
+using System.Linq;
+using System.Reflection;
+using Asher.SDK.Logging;
 using Asher.SDK.Patching.Core;
 using HarmonyLib;
 using Microsoft.Xna.Framework.Graphics;
-using System;
-using System.Linq;
-using System.Reflection;
 
 namespace Asher.Patching.GraphicsDeprofiler
 {

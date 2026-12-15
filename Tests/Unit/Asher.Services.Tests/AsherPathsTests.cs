@@ -6,7 +6,7 @@ namespace Asher.Services.Tests
     public class AsherPathsTests
     {
         [Fact]
-        public void Detects_installed_layout_using_injected_platform()
+        public void DetectsInstalledLayoutUsingInjectedPlatform()
         {
             using var temp = new TempDirectory();
             var game = temp.CreateGameFolder("game");
@@ -18,7 +18,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Uses_canonical_log_folder_name()
+        public void UsesCanonicalLogFolderName()
         {
             Assert.Equal("AsherLogs", AsherPaths.LogsFolderName);
             Assert.Equal(
@@ -27,7 +27,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Game_relative_paths_nest_under_runtime_folder()
+        public void GameRelativePathsNestUnderRuntimeFolder()
         {
             var game = Path.Combine("root", "game");
             var asher = Path.Combine(game, "Asher");
@@ -40,7 +40,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Settings_file_name_is_stable()
+        public void SettingsFileNameIsStable()
         {
             Assert.Equal("settings.json", AsherPaths.SettingsFileName);
         }

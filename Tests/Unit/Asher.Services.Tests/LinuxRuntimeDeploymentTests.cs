@@ -1,9 +1,9 @@
+using System.Text.Json;
 using Asher.Core;
 using Asher.Core.Models;
 using Asher.Core.Platform;
 using Asher.Services.Implementations;
 using Asher.Services.Platform;
-using System.Text.Json;
 
 namespace Asher.Services.Tests;
 
@@ -42,7 +42,7 @@ public class LinuxRuntimeDeploymentTests
         Path.Combine(payload, AsherPaths.DefaultModsFolderName);
 
     [Fact]
-    public void Fresh_installation_deploys_complete_runtime_and_manifest()
+    public void FreshInstallationDeploysCompleteRuntimeAndManifest()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -73,7 +73,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Deployment_is_idempotent()
+    public void DeploymentIsIdempotent()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -92,7 +92,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Partial_installation_becomes_installed_after_deploy()
+    public void PartialInstallationBecomesInstalledAfterDeploy()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -110,7 +110,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Missing_bootstrap_in_payload_throws_and_writes_no_manifest()
+    public void MissingBootstrapInPayloadThrowsAndWritesNoManifest()
     {
         using var temp = new TempDirectory();
         var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
@@ -122,7 +122,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Missing_managed_file_after_deploy_is_partial()
+    public void MissingManagedFileAfterDeployIsPartial()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -139,7 +139,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Removing_manifest_is_partial()
+    public void RemovingManifestIsPartial()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -156,7 +156,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Required_runtime_files_include_third_party_notices()
+    public void RequiredRuntimeFilesIncludeThirdPartyNotices()
     {
         var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
 
@@ -165,7 +165,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Missing_notices_in_payload_throws_and_writes_no_manifest()
+    public void MissingNoticesInPayloadThrowsAndWritesNoManifest()
     {
         using var temp = new TempDirectory();
         var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
@@ -180,7 +180,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Manifest_records_schema_version()
+    public void ManifestRecordsSchemaVersion()
     {
         using var temp = new TempDirectory();
         var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
@@ -194,7 +194,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Game_executable_is_untouched()
+    public void GameExecutableIsUntouched()
     {
         using var temp = new TempDirectory();
         var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
@@ -210,7 +210,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public async Task Uninstall_removes_asher_files_and_keeps_game_executable()
+    public async Task UninstallRemovesAsherFilesAndKeepsGameExecutable()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -238,7 +238,7 @@ public class LinuxRuntimeDeploymentTests
     }
 
     [Fact]
-    public void Default_mods_resolve_from_raw_build_mods_folder()
+    public void DefaultModsResolveFromRawBuildModsFolder()
     {
         using var temp = new TempDirectory();
         var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());

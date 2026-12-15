@@ -19,7 +19,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void V1_manifest_is_accepted_and_defaults_to_texture2d()
+    public void V1ManifestIsAcceptedAndDefaultsToTexture2d()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp, "assets/main_menu.png");
@@ -42,7 +42,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void V2_manifest_keeps_mod_and_metadata_and_normalizes_target()
+    public void V2ManifestKeepsModAndMetadataAndNormalizesTarget()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp, "assets/main_menu.png", "assets/narration.wma");
@@ -75,7 +75,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void Disabled_and_invalid_entries_do_not_discard_valid_ones()
+    public void DisabledAndInvalidEntriesDoNotDiscardValidOnes()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp, "assets/a.png", "assets/b.png");
@@ -104,7 +104,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void Unknown_type_is_reported_when_a_registry_is_supplied()
+    public void UnknownTypeIsReportedWhenARegistryIsSupplied()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp, "assets/a.bin");
@@ -126,7 +126,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void Duplicate_target_keeps_the_last_enabled_entry()
+    public void DuplicateTargetKeepsTheLastEnabledEntry()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp, "assets/a.png", "assets/b.png");
@@ -146,7 +146,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void Unsupported_version_and_malformed_json_are_fatal()
+    public void UnsupportedVersionAndMalformedJsonAreFatal()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp);
@@ -161,7 +161,7 @@ public sealed class ContentPatcherV2ManifestTests
     }
 
     [Fact]
-    public void Missing_file_can_be_tolerated_for_manifest_only_validation()
+    public void MissingFileCanBeToleratedForManifestOnlyValidation()
     {
         using var temp = new TempDirectory();
         var root = CreatePatchesRoot(temp);
@@ -177,7 +177,7 @@ public sealed class ContentPatcherV2ManifestTests
 public sealed class ContentPatcherV2PathTests
 {
     [Fact]
-    public void Containment_is_structural_not_prefix_based()
+    public void ContainmentIsStructuralNotPrefixBased()
     {
         using var temp = new TempDirectory();
         var root = Path.Combine(temp.Root, "patches");
@@ -192,7 +192,7 @@ public sealed class ContentPatcherV2PathTests
     }
 
     [Fact]
-    public void Absolute_and_traversal_paths_are_rejected()
+    public void AbsoluteAndTraversalPathsAreRejected()
     {
         using var temp = new TempDirectory();
         var root = Path.Combine(temp.Root, "patches");
@@ -203,7 +203,7 @@ public sealed class ContentPatcherV2PathTests
     }
 
     [Fact]
-    public void ResolveAssetFile_rejects_a_junction_inside_the_patches_root()
+    public void ResolveAssetFileRejectsAJunctionInsideThePatchesRoot()
     {
         using var temp = new TempDirectory();
         var root = Path.Combine(temp.Root, "patches");
@@ -226,15 +226,13 @@ public sealed class ContentPatcherV2PathTests
             Assert.Equal(0, process.ExitCode);
         }
         else
-        {
             Directory.CreateSymbolicLink(link, outside);
-        }
 
         Assert.Throws<AssetPathException>(() => AssetPathPolicy.ResolveAssetFile(root, "link/secret.png"));
     }
 
     [Fact]
-    public void Targets_are_normalized_and_validated()
+    public void TargetsAreNormalizedAndValidated()
     {
         string normalized;
         string error;
@@ -252,7 +250,7 @@ public sealed class ContentPatcherV2PathTests
 public sealed class ContentPatcherV2LoaderRegistryTests
 {
     [Fact]
-    public void Registration_resolution_and_duplicates()
+    public void RegistrationResolutionAndDuplicates()
     {
         var registry = new AssetLoaderRegistry();
         var texture = new FakeLoader("Texture2D", typeof(string));
@@ -271,7 +269,7 @@ public sealed class ContentPatcherV2LoaderRegistryTests
     }
 
     [Fact]
-    public void Ambiguous_clr_type_is_not_resolved()
+    public void AmbiguousClrTypeIsNotResolved()
     {
         var registry = new AssetLoaderRegistry();
         registry.TryRegister(new FakeLoader("A", typeof(string)), out _);
@@ -282,7 +280,7 @@ public sealed class ContentPatcherV2LoaderRegistryTests
     }
 
     [Fact]
-    public void Loader_receives_context_and_owns_instance()
+    public void LoaderReceivesContextAndOwnsInstance()
     {
         var loader = new FakeLoader("Texture2D", typeof(string)) { Value = "asset" };
         var registry = new AssetLoaderRegistry();

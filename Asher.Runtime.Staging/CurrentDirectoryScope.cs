@@ -51,9 +51,7 @@ namespace Asher.Runtime.Staging
             try
             {
                 if (_entered)
-                {
                     Directory.SetCurrentDirectory(_previous);
-                }
             }
             finally
             {

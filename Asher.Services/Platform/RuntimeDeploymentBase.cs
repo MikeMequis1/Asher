@@ -1,9 +1,8 @@
-using Asher.Core;
-using Asher.Services.Interfaces;
-using System.Reflection;
 using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Asher.Core;
+using Asher.Services.Interfaces;
 
 namespace Asher.Services.Platform
 {
@@ -402,11 +401,9 @@ namespace Asher.Services.Platform
                     var reference = metadata.GetAssemblyReference(handle);
                     var name = metadata.GetString(reference.Name);
                     if (name == "System.Runtime" && reference.Version.Major >= 5)
-                    {
                         throw new InvalidOperationException(
                             "0Harmony.dll incompatível: foi copiada de um target .NET moderno (net8/net10). " +
                             "Use a versão net472 de packages\\Lib.Harmony.2.4.2\\lib\\net472.");
-                    }
                 }
             }
             catch (InvalidOperationException)

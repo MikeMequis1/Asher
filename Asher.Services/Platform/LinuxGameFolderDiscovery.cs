@@ -1,7 +1,7 @@
+using System.Text.RegularExpressions;
 using Asher.Core;
 using Asher.Core.Platform;
 using Asher.Services.Interfaces;
-using System.Text.RegularExpressions;
 
 namespace Asher.Services.Platform
 {
@@ -318,9 +318,7 @@ namespace Asher.Services.Platform
                         yield return directory;
                 }
                 else
-                {
                     yield return path;
-                }
             }
         }
 

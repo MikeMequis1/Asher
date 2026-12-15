@@ -13,7 +13,7 @@ public class WindowsInstallStateTests
         new WindowsPlatformInfo());
 
     [Fact]
-    public void Empty_folder_is_not_installed()
+    public void EmptyFolderIsNotInstalled()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -27,7 +27,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public void Renamed_executable_without_runtime_is_partial_but_restorable()
+    public void RenamedExecutableWithoutRuntimeIsPartialButRestorable()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -42,7 +42,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public void Runtime_without_renamed_executable_is_partial_and_not_uninstallable()
+    public void RuntimeWithoutRenamedExecutableIsPartialAndNotUninstallable()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -57,7 +57,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public void Complete_layout_is_installed()
+    public void CompleteLayoutIsInstalled()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -74,7 +74,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public async Task Install_refuses_partial_layout_without_touching_the_executable_or_backup()
+    public async Task InstallRefusesPartialLayoutWithoutTouchingTheExecutableOrBackup()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -97,7 +97,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public async Task Install_keeps_original_executable_when_launcher_is_missing_from_payload()
+    public async Task InstallKeepsOriginalExecutableWhenLauncherIsMissingFromPayload()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -129,7 +129,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public async Task Uninstall_restores_partial_installation_with_restorable_backup()
+    public async Task UninstallRestoresPartialInstallationWithRestorableBackup()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -145,7 +145,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public void Backup_and_restore_round_trip_preserves_original_config()
+    public void BackupAndRestoreRoundTripPreservesOriginalConfig()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -168,7 +168,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public void Restore_removes_launcher_config_when_original_had_none()
+    public void RestoreRemovesLauncherConfigWhenOriginalHadNone()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -186,7 +186,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public void Restore_refuses_a_tampered_backup()
+    public void RestoreRefusesATamperedBackup()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -199,7 +199,7 @@ public class WindowsInstallStateTests
     }
 
     [Fact]
-    public async Task Uninstall_removes_owned_runtime_and_preserves_user_data()
+    public async Task UninstallRemovesOwnedRuntimeAndPreservesUserData()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -249,7 +249,7 @@ public class LinuxInstallStateTests
     }
 
     [Fact]
-    public void Empty_folder_is_not_installed()
+    public void EmptyFolderIsNotInstalled()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -263,7 +263,7 @@ public class LinuxInstallStateTests
     }
 
     [Fact]
-    public void Bootstrap_without_runtime_is_partial()
+    public void BootstrapWithoutRuntimeIsPartial()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -278,7 +278,7 @@ public class LinuxInstallStateTests
     }
 
     [Fact]
-    public void Runtime_without_bootstrap_is_partial()
+    public void RuntimeWithoutBootstrapIsPartial()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -293,7 +293,7 @@ public class LinuxInstallStateTests
     }
 
     [Fact]
-    public void Complete_layout_is_installed_and_never_restorable()
+    public void CompleteLayoutIsInstalledAndNeverRestorable()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");

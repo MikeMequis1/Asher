@@ -39,14 +39,10 @@ namespace Asher.Runtime.Staging
         public StagingOperationResult Install(IReadOnlyList<string> allowRoots, string logPath)
         {
             if (IsInstalled)
-            {
                 return StagingOperationResult.Fail("write guard already installed");
-            }
 
             if (allowRoots == null || allowRoots.Count == 0)
-            {
                 return StagingOperationResult.Fail("empty allowlist");
-            }
 
             lock (Sync)
             {
@@ -85,9 +81,7 @@ namespace Asher.Runtime.Staging
 
             _harmony = null;
             lock (Sync)
-            {
                 _policy = null;
-            }
         }
 
         private static void PatchAll(Harmony harmony)
@@ -110,9 +104,7 @@ namespace Asher.Runtime.Staging
             var flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             var target = type.GetMethod(name, flags, null, parameters, null);
             if (target == null)
-            {
                 throw new MissingMethodException(type.FullName + "." + name);
-            }
 
             harmony.Patch(
                 target,
@@ -125,9 +117,7 @@ namespace Asher.Runtime.Staging
         {
             var target = type.GetConstructor(parameters);
             if (target == null)
-            {
                 throw new MissingMethodException(type.FullName + "..ctor");
-            }
 
             harmony.Patch(
                 target,
@@ -140,9 +130,7 @@ namespace Asher.Runtime.Staging
         {
             WriteGuardPolicy policy;
             lock (Sync)
-            {
                 policy = _policy;
-            }
 
             foreach (var path in paths)
             {
@@ -161,10 +149,8 @@ namespace Asher.Runtime.Staging
 
                 Log((decision == GuardDecision.Allowed ? "ALLOW " : "BLOCK ") + operation + " " + canonical);
                 if (decision != GuardDecision.Allowed)
-                {
                     throw new UnauthorizedAccessException(
                         "write outside the staging allowlist (" + operation + "): " + canonical);
-                }
             }
         }
 
@@ -174,16 +160,12 @@ namespace Asher.Runtime.Staging
             {
                 var logger = _log;
                 if (logger != null)
-                {
                     logger.Info("[writeguard] " + message);
-                }
 
                 var path = _logPath;
                 if (!string.IsNullOrEmpty(path))
-                {
                     // AppendAllText is intentionally not patched: the guard must never recurse.
                     File.AppendAllText(path, message + "\n");
-                }
             }
             catch
             {

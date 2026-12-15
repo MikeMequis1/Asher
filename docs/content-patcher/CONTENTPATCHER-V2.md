@@ -20,6 +20,10 @@ still absent (no Visual Studio 2010, no XNA Game Studio 4.0 Refresh toolset, no 
 2010), but the installed Windows SDK `fxc` with `/T fx_2_0` produces the D3D9 payload; the packager
 adds the 16-byte XNA envelope. Raw `fxc` output is still rejected by XNA and by the v2 loader.
 
+Consolidation status: the earlier standalone Song/Effect prototypes and tests have been folded into
+the production v2 loaders (`SongReplacementLoader`, `EffectReplacementLoader`) and
+`Tests/Unit/Asher.Services.Tests/ContentPatcherV2/`. No prototype projects remain in the tree.
+
 Related: `CONTENTPATCHER-V1.md` (current, runtime-validated for `Texture2D`).
 
 ## 0. Implementation status
@@ -96,7 +100,7 @@ Limitations of the current implementation:
   two `Effect` targets and one `Song` ran inside Dust (§12). What remains unproven is *utilization* of
   specific assets, not the integration itself.
 - A Song still playing when the manager is unloaded stays alive until process exit; there is no
-  force-dispose hook in v2 (the Song PoC has one for its own harness). The playback-aware policy has
+  force-dispose hook in v2. The playback-aware policy has
   never been exercised in runtime: the manager that served the narration `Song` was not unloaded in the
   observed window (§12, "Song — playback and lifecycle").
 - No hot reload: configuration is read once at Apply; a change needs a game restart.
@@ -110,8 +114,6 @@ Validation run at Phase 2 close (2026-12-10, no game executed):
 | Suite | Result |
 |---|---|
 | `Asher.Services.Tests` (v1 + v2, 24 new) | 335/335 |
-| Song PoC | 26/26 |
-| Effect PoC | 18/18 |
 | Runtime Staging | 62/62 |
 | `Asher.Patching.ContentPatcher` build (net472/x86) | 0 errors |
 | `Asher.sln` build (x86) | 0 errors |
@@ -130,16 +132,17 @@ Decisions taken in this phase:
 - The loader consumes only **XNA-wrapped** `.fxo` containers. Raw `.fxo` from `fxc`, `.fx`,
   `.xnb`, missing files, empty files and invalid bytes are rejected with a clear error; no HLSL is
   compiled, converted or interpreted.
-- The target contract is the one validated by the Effect PoC (`shaders/filter` requires `burn`,
-  `saturation`, `r`, `g`, `b`, `brite`; `refract`, `bloom` and `mask` keep their PoC parameter sets).
+- The target contract is the validated Dust Effect contract (`shaders/filter` requires `burn`,
+  `saturation`, `r`, `g`, `b`, `brite`; `refract`, `bloom` and `mask` keep their validated
+  parameter sets).
   `AssetLoadContext` gained an additive `Target` value so the loader can resolve the contract; the
   session passes `entry.Target`.
 - Manifest `metadata` is not interpreted for Effect. The relevant metadata is the compiled Effect's
   parameter/technique/pass set, read after construction and validated by the loader; a missing
   parameter, zero techniques or zero passes falls back to the original asset.
-- Production construction is `new Effect(GraphicsDevice, bytes)` exactly as the PoC, with the device
-  resolved through the content manager's `IGraphicsDeviceService`. The loader has no toolchain
-  dependency.
+- Production construction is `new Effect(GraphicsDevice, bytes)` (validated against real XNA), with
+  the device resolved through the content manager's `IGraphicsDeviceService`. The loader has no
+  toolchain dependency.
 - Cache, ownership and disposal use `V2ReplacementSession` unchanged. The returned Effect is owned and
   disposed on `Unload`; an invalid handle is disposed before fallback, so nothing leaks.
 - The loader is registered after Texture2D and Song in `ContentPatcherV2Runtime.CreateDefaultRegistry`;
@@ -150,8 +153,6 @@ Validation run (2026-12-10, no game executed):
 | Suite | Result |
 |---|---|
 | `Asher.Services.Tests` (v1 + v2, 19 new) | 354/354 |
-| Song PoC | 26/26 |
-| Effect PoC | 18/18 |
 | Runtime Staging | 62/62 |
 | `Asher.Patching.ContentPatcher` build (net472/x86) | 0 errors |
 | `Asher.sln` build (x86) | 0 errors |
@@ -163,7 +164,6 @@ Validation run (2026-12-10, no game executed):
 | XNA container packager/validator (pure bytes, no XNA/fxc dependency) | `.../V2/EffectContainer.cs` |
 | Effect loader consuming only the container | `.../V2/EffectReplacementLoader.cs` |
 | Standalone packager tool | `Tools/Asher.ContentPatcher.EffectPackager/` |
-| Harness profile selector (`--profile Reach|HiDef`) | `Patches/Asher.Patching.ContentPatcher.EffectPoc.Harness/Program.cs` |
 
 Container format (16-byte envelope followed by the untouched D3D9 FXO):
 
@@ -197,7 +197,8 @@ invalid input or I/O errors. Exit codes: `0` success, `1` usage, `2` invalid inp
 `3` output already exists, `4` I/O error. `inspect` validates an existing container and prints
 payload facts. The tool does not invoke `fxc` or depend on Visual Studio/XNA Content
 Pipeline/DirectX SDK. The ContentPatcher v2 Effect manifest entry still points at a `.fxo`; that file
-must contain the envelope, not the raw FXO.
+must contain the envelope, not the raw FXO. `EffectPackager` is a development-only utility (not
+included in `Asher/` or the manager payload) and shares `EffectContainer.cs` with the v2 loader.
 
 XNA harness results (2026-12-10, no Dust):
 
@@ -312,7 +313,7 @@ interface IAssetReplacementLoader
 | Type | Construction | Metadata | Disposal |
 |---|---|---|---|
 | Texture2D | `Texture2D.FromStream(GraphicsDevice, stream)` via reflection (v1 code) | none | owned, dispose on Unload |
-| Song | internal `Song(string name, string filename, int durationMs)` via reflection; `Song.FromUri` rejected (spaces/zero duration) | `durationMilliseconds` from manifest | owned; disposal deferred while `MediaPlayer` still references it (PoC session behavior) |
+| Song | internal `Song(string name, string filename, int durationMs)` via reflection; `Song.FromUri` rejected (spaces/zero duration) | `durationMilliseconds` from manifest | owned; disposal deferred while `MediaPlayer` still references it |
 | Effect | `new Effect(GraphicsDevice, byte[] fxo)` via `IGraphicsDeviceService` | compiled Effect metadata (parameters/techniques/passes) validated against the target contract; manifest `metadata` ignored | owned, dispose on Unload |
 
 ## 4. Lifecycle
@@ -342,7 +343,8 @@ interface IAssetReplacementLoader
   VS2010/XNA Game Studio/DirectX SDK is required for this path. Raw `fxc` output is rejected by XNA
   and by the v2 loader; the packager must be used.
 - Song does not need a new subsystem for architecture reasons; it needs loader metadata and a
-  playback-aware disposal policy. Its PoC session/contract is the reference.
+  playback-aware disposal policy, implemented by `SongReplacementLoader` and covered in
+  `Asher.Services.Tests`.
 - FNA/Linux remains out of scope (different content pipeline).
 
 ## 6. Implementation stages
@@ -375,8 +377,9 @@ loader integration), **C runtime** (isolated staging; requires a separate author
   remove it. The packager and container format are stable for this runtime, but the raw effect must be
   regenerated/kept as an artifact. Dust runtime validation covers `shaders/filter` and `shaders/mask`
   (§12); `bloom` is delivery-only and `refract` is unvalidated in the game.
-- The Effect PoC harness now accepts `--profile Reach|HiDef`; the original `filter.xnb` is HiDef, so
-  the original-vs-replacement comparison runs only on HiDef. Reach proves replacement construction.
+- The earlier XNA harness supported Reach and HiDef profiles; the original `filter.xnb` is HiDef, so
+  the original-vs-replacement comparison ran only on HiDef. Reach proved replacement construction.
+  The harness source was retired when the Effect/Song loaders were consolidated into v2.
 - MediaPlayer global state: the playback-aware policy has offline coverage only; runtime behaviour needs
   a manager `Unload` while a replaced Song is playing (§12).
 - Asset cache is per manager (13 managers + `Game.Content`). Runtime runs exercised wrap and serve
@@ -747,8 +750,9 @@ Notes:
   feature with its own parser, not a registration in the v2 loader registry.
 - Validation at the time of this matrix (2026-12-11): ContentPatcher-named tests **85/85**
   (`dotnet test Asher.Services.Tests --filter ContentPatcher`), full `Asher.Services.Tests` 346/346 on
-  this commit (the working tree also carries 32 unrelated Staging tests, 378/378), Effect PoC 18/18,
-  Song PoC 26/26, `Asher.Patching.ContentPatcher` x86 build 0 errors (14 CS8632 nullable warnings).
+  this commit (the working tree also carries 32 unrelated Staging tests, 378/378), and the earlier
+  standalone prototype suites were folded into `Asher.Services.Tests`; `Asher.Patching.ContentPatcher`
+  x86 build 0 errors (14 CS8632 nullable warnings).
   This investigation changed documentation only; no new loader or test was added.
 
 

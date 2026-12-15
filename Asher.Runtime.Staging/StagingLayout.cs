@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 
 namespace Asher.Runtime.Staging
 {
@@ -81,13 +80,9 @@ namespace Asher.Runtime.Staging
         {
             var root = StagingPaths.RequireAbsolute(stagingRoot, "staging root");
             if (!StagingPaths.IsValidSegment(installationId))
-            {
                 throw new StagingPathException("installation id is invalid: " + installationId);
-            }
             if (!StagingPaths.IsValidSegment(sessionId))
-            {
                 throw new StagingPathException("session id is invalid: " + sessionId);
-            }
 
             var layout = new StagingLayout
             {
@@ -139,13 +134,9 @@ namespace Asher.Runtime.Staging
                     StagingPaths.RequireAbsolute(entry.Value, entry.Key);
                     StagingPaths.RequirePathLength(entry.Value, MaxPathLength, entry.Key);
                     if (entry.Key != "staging root" && !StagingPaths.IsUnder(StagingRoot, entry.Value))
-                    {
                         errors.Add(entry.Key + " escapes the staging root");
-                    }
                     if (inspector != null)
-                    {
                         StagingPaths.RequireNoReparsePoints(inspector, entry.Value, entry.Key);
-                    }
                 }
                 catch (StagingPathException ex)
                 {
@@ -154,9 +145,7 @@ namespace Asher.Runtime.Staging
             }
 
             if (!Path.IsPathRooted(StagingRoot))
-            {
                 errors.Add("staging root is not absolute");
-            }
 
             return errors;
         }

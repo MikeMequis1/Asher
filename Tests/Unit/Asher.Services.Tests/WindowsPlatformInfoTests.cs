@@ -5,7 +5,7 @@ namespace Asher.Services.Tests
     public class WindowsPlatformInfoTests
     {
         [Fact]
-        public void Describes_launcher_swap_layout()
+        public void DescribesLauncherSwapLayout()
         {
             var info = new WindowsPlatformInfo();
 
@@ -20,7 +20,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Settings_directory_is_under_roaming_appdata()
+        public void SettingsDirectoryIsUnderRoamingAppdata()
         {
             var expected = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

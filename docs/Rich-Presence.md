@@ -15,8 +15,8 @@ while the module is enabled. Session State is hidden and follows Rich Presence a
 
 ```
 Dust game
-  -> SessionStateProvider
-  -> SessionStateHub
+  -> SessionStateProvider   (separate module: Asher.Patching.SessionState)
+  -> SessionStateHub        (shared SDK contract in Asher.SDK.Session)
   -> PresenceComposer        (pure: snapshot + options -> presence activity)
   -> PresenceService         (poll, dedupe, throttle, reconnect, frozen session start)
   -> DiscordIpcTransport     (named pipe, handshake/error parsing, Windows-only)
@@ -25,6 +25,9 @@ PresenceModuleRunner         (thread, 5s config reload, last known-good config)
 ```
 
 - Module: `Patches/Asher.Patching.RichPresence` (`Asher.Patching.RichPresence.dll`).
+- Session State remains a separate module so it can also ship on Linux without Discord; the two
+  projects communicate only through `Asher.SDK.Session`. See `docs/Session-State-Provider.md`
+  (*Separation from Rich Presence*) for the decision and the Patch Manager dependency behavior.
 - No Discord dependency in `Asher.SDK` or the session provider.
 - Public Dust application id: `496580906916511764`.
 - IPC: `discord-ipc-0..9`, handshake `{"v":1,"client_id":"496580906916511764"}`, then

@@ -27,7 +27,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Loader_registers_and_resolves_by_name_and_clr_type()
+    public void LoaderRegistersAndResolvesByNameAndClrType()
     {
         var loader = new EffectReplacementLoader(new FakeEffectFactory());
         var registry = new AssetLoaderRegistry();
@@ -43,7 +43,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Raw_fxo_is_rejected_by_the_loader()
+    public void RawFxoIsRejectedByTheLoader()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteRaw(temp);
@@ -56,7 +56,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Invalid_container_header_is_rejected_by_the_loader()
+    public void InvalidContainerHeaderIsRejectedByTheLoader()
     {
         using var temp = new TempDirectory();
         var file = Path.Combine(temp.Root, "filter.fxo");
@@ -72,7 +72,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Valid_fxo_and_contract_metadata_are_served()
+    public void ValidFxoAndContractMetadataAreServed()
     {
         using var temp = new TempDirectory();
         var file = WriteFxo(temp);
@@ -89,7 +89,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     [InlineData(".fx")]
     [InlineData(".xnb")]
     [InlineData(".txt")]
-    public void Non_fxo_extensions_are_rejected_without_calling_the_factory(string extension)
+    public void NonFxoExtensionsAreRejectedWithoutCallingTheFactory(string extension)
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Root, "filter" + extension);
@@ -103,7 +103,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Missing_and_empty_files_are_rejected()
+    public void MissingAndEmptyFilesAreRejected()
     {
         using var temp = new TempDirectory();
         var factory = new FakeEffectFactory();
@@ -122,7 +122,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Unsupported_target_is_rejected()
+    public void UnsupportedTargetIsRejected()
     {
         using var temp = new TempDirectory();
         var loader = new EffectReplacementLoader(new FakeEffectFactory());
@@ -133,7 +133,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Target_is_normalized_before_contract_lookup()
+    public void TargetIsNormalizedBeforeContractLookup()
     {
         using var temp = new TempDirectory();
         var factory = new FakeEffectFactory();
@@ -147,7 +147,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Factory_failure_and_null_are_reported()
+    public void FactoryFailureAndNullAreReported()
     {
         using var temp = new TempDirectory();
         var file = WriteFxo(temp);
@@ -168,7 +168,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     [Theory]
     [InlineData(0, 1)]
     [InlineData(1, 0)]
-    public void Compiled_metadata_without_techniques_or_passes_is_rejected(int techniques, int passes)
+    public void CompiledMetadataWithoutTechniquesOrPassesIsRejected(int techniques, int passes)
     {
         using var temp = new TempDirectory();
         var file = WriteFxo(temp);
@@ -184,7 +184,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Missing_required_parameter_is_rejected_and_the_handle_is_disposed()
+    public void MissingRequiredParameterIsRejectedAndTheHandleIsDisposed()
     {
         using var temp = new TempDirectory();
         var file = WriteFxo(temp);
@@ -200,7 +200,7 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Wrong_asset_type_is_rejected()
+    public void WrongAssetTypeIsRejected()
     {
         var loader = new EffectReplacementLoader(new FakeEffectFactory());
         var context = new AssetLoadContext(
@@ -217,7 +217,19 @@ public sealed class ContentPatcherV2EffectLoaderTests
     }
 
     [Fact]
-    public void Duplicate_effect_loader_registration_is_rejected()
+    public void AllKnownEffectTargetsResolveAContract()
+    {
+        foreach (var target in EffectTargetContract.KnownTargets)
+        {
+            var contract = EffectTargetContract.For(target);
+            Assert.NotNull(contract);
+            Assert.Equal(target, contract!.Target);
+            Assert.NotEmpty(contract.RequiredParameters);
+        }
+    }
+
+    [Fact]
+    public void DuplicateEffectLoaderRegistrationIsRejected()
     {
         var registry = new AssetLoaderRegistry();
         Assert.True(registry.TryRegister(new EffectReplacementLoader(new FakeEffectFactory()), out _));
@@ -244,7 +256,7 @@ public sealed class ContentPatcherV2EffectSessionTests
             _ => { }, _ => { }, _ => { }, out value, out conflict);
 
     [Fact]
-    public void Effect_is_cached_owned_and_disposed_on_unload()
+    public void EffectIsCachedOwnedAndDisposedOnUnload()
     {
         using var temp = new TempDirectory();
         var file = Path.Combine(temp.Root, "filter.fxo");
@@ -280,7 +292,7 @@ public sealed class ContentPatcherV2EffectSessionTests
     }
 
     [Fact]
-    public void Invalid_effect_falls_back_and_is_not_cached()
+    public void InvalidEffectFallsBackAndIsNotCached()
     {
         using var temp = new TempDirectory();
         var file = Path.Combine(temp.Root, "filter.fxo");
@@ -309,7 +321,7 @@ public sealed class ContentPatcherV2EffectSessionTests
     }
 
     [Fact]
-    public void Type_conflict_is_reported_for_the_same_target()
+    public void TypeConflictIsReportedForTheSameTarget()
     {
         using var temp = new TempDirectory();
         var file = Path.Combine(temp.Root, "filter.fxo");
@@ -333,7 +345,7 @@ public sealed class ContentPatcherV2EffectSessionTests
     }
 
     [Fact]
-    public void Disposal_failure_does_not_stop_the_remaining_disposals()
+    public void DisposalFailureDoesNotStopTheRemainingDisposals()
     {
         var registry = new AssetLoaderRegistry();
         var loader = new FakeLoader("Effect", typeof(Microsoft.Xna.Framework.Graphics.Effect));
@@ -366,7 +378,7 @@ public sealed class ContentPatcherV2EffectSessionTests
 public sealed class ContentPatcherV2ThreeTypeManifestTests
 {
     [Fact]
-    public void Texture2D_song_and_effect_share_one_manifest()
+    public void Texture2DSongAndEffectShareOneManifest()
     {
         using var temp = new TempDirectory();
         var root = Path.Combine(temp.Root, "patches");

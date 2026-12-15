@@ -57,9 +57,7 @@ namespace Asher.Runtime.Staging
                 // between preparation and launch.
                 var prepared = _runner.Run();
                 if (prepared.Status == StagingRunStatus.Disabled)
-                {
                     return StagingLaunchResult.Disabled();
-                }
                 if (prepared.Status != StagingRunStatus.Prepared || prepared.Session == null)
                 {
                     return new StagingLaunchResult
@@ -136,9 +134,7 @@ namespace Asher.Runtime.Staging
                 session.Manifest.Set("entry", _entryPoint.Name);
                 session.Manifest.Set("entry_status", entryResult != null && entryResult.Success ? "ok" : "failed");
                 if (entryResult != null && entryResult.Detail.Length > 0)
-                {
                     session.Manifest.Set("entry_detail", entryResult.Detail);
-                }
 
                 var success = entryResult != null && entryResult.Success;
                 _runner.Close(session, success ? "entry-returned" : "entry-failed");

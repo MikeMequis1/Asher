@@ -1,12 +1,11 @@
 using Asher.Patching.ContentPatcher;
-using Xunit;
 
 namespace Asher.Services.Tests;
 
 public sealed class ReplacementCacheTests
 {
     [Fact]
-    public void SetThenTryGet_ReturnsSameReference()
+    public void SetThenTryGetReturnsSameReference()
     {
         var cache = new ReplacementCache();
         var value = new object();
@@ -19,7 +18,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void TryGet_IsCaseInsensitive()
+    public void TryGetIsCaseInsensitive()
     {
         var cache = new ReplacementCache();
         var value = new object();
@@ -30,7 +29,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void TryGet_NormalizesBackslashes()
+    public void TryGetNormalizesBackslashes()
     {
         var cache = new ReplacementCache();
         var value = new object();
@@ -41,7 +40,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void DifferentAssets_DoNotShareEntries()
+    public void DifferentAssetsDoNotShareEntries()
     {
         var cache = new ReplacementCache();
         var first = new object();
@@ -57,7 +56,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void TypeMismatch_ReturnsConflictWithoutOverwriting()
+    public void TypeMismatchReturnsConflictWithoutOverwriting()
     {
         var cache = new ReplacementCache();
         cache.Set("gfx/a", 42);
@@ -72,7 +71,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void Clear_RemovesAllEntries()
+    public void ClearRemovesAllEntries()
     {
         var cache = new ReplacementCache();
         cache.Set("gfx/a", new object());
@@ -84,7 +83,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void ReloadAfterClear_CreatesNewInstance()
+    public void ReloadAfterClearCreatesNewInstance()
     {
         var cache = new ReplacementCache();
         var first = new object();
@@ -100,7 +99,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void MissingAsset_ReturnsFalse()
+    public void MissingAssetReturnsFalse()
     {
         var cache = new ReplacementCache();
 
@@ -108,7 +107,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void RepeatedCacheHits_DoNotDuplicateOwnership()
+    public void RepeatedCacheHitsDoNotDuplicateOwnership()
     {
         var cache = new ReplacementCache();
         var ownership = new ReplacementOwnership();
@@ -127,7 +126,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void Set_NullOrEmptyName_IsIgnored()
+    public void SetNullOrEmptyNameIsIgnored()
     {
         var cache = new ReplacementCache();
 
@@ -139,7 +138,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void Set_OverwritesSameKey_AndStaysCaseInsensitive()
+    public void SetOverwritesSameKeyAndStaysCaseInsensitive()
     {
         var cache = new ReplacementCache();
         var first = new object();
@@ -155,7 +154,7 @@ public sealed class ReplacementCacheTests
     }
 
     [Fact]
-    public void ConcurrentAccess_UnderManagerLock_PreservesEveryEntry()
+    public void ConcurrentAccessUnderManagerLockPreservesEveryEntry()
     {
         const int writers = 8;
         const int perWriter = 200;

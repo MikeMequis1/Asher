@@ -18,7 +18,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public void Missing_file_is_reported_as_missing()
+    public void MissingFileIsReportedAsMissing()
     {
         using var temp = new TempDirectory();
         var path = Path.Combine(temp.Root, "Asher.Patching.Audio.dll");
@@ -31,7 +31,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public void Text_renamed_as_dll_is_invalid()
+    public void TextRenamedAsDllIsInvalid()
     {
         using var temp = new TempDirectory();
         var path = temp.WriteFile("Asher.Patching.Audio.dll", "not a PE assembly");
@@ -43,7 +43,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public void Empty_dll_is_invalid()
+    public void EmptyDllIsInvalid()
     {
         using var temp = new TempDirectory();
         var path = temp.WriteFile("Asher.Patching.Audio.dll", string.Empty);
@@ -55,7 +55,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public void Wrong_assembly_name_is_rejected_even_when_file_name_matches()
+    public void WrongAssemblyNameIsRejectedEvenWhenFileNameMatches()
     {
         using var temp = new TempDirectory();
         var path = temp.WriteFile("Asher.Patching.Audio.dll", "MZ" + new string('\0', 128));
@@ -73,7 +73,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public void Catalog_covers_all_shipped_modules()
+    public void CatalogCoversAllShippedModules()
     {
         var expected = new[]
         {
@@ -102,7 +102,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public void Built_shipped_modules_pass_validation()
+    public void BuiltShippedModulesPassValidation()
     {
         var root = FindRepoRoot();
         if (root == null)
@@ -129,7 +129,7 @@ public class ModuleIntegrityValidatorTests
     }
 
     [Fact]
-    public async Task Patch_manager_marks_corrupt_dll_invalid_and_refuses_toggle()
+    public async Task PatchManagerMarksCorruptDllInvalidAndRefusesToggle()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");

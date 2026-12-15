@@ -1,10 +1,9 @@
-using Asher.Core;
-using Asher.Services.Application.Contracts;
-using Asher.Services.Interfaces;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Asher.Core;
+using Asher.Services.Application.Contracts;
+using Asher.Services.Interfaces;
 
 namespace Asher.Services.Implementations
 {
@@ -307,14 +306,10 @@ namespace Asher.Services.Implementations
                             dto.Format = wav.Format;
                         }
                         else
-                        {
                             dto.Error = "Asset file is missing.";
-                        }
                     }
                     else
-                    {
                         dto.Error = "Asset path escapes the module directory.";
-                    }
                     dto.SharedBy = Catalog
                         .Where(other => other.Cue != item.Cue &&
                                         replacements.TryGetValue(other.Cue, out var shared) &&

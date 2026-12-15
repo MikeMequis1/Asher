@@ -17,7 +17,7 @@ public sealed class ContentPatcherV2EffectObservabilityTests
         new(factory);
 
     [Fact]
-    public void Successful_creation_logs_container_parameters_and_techniques()
+    public void SuccessfulCreationLogsContainerParametersAndTechniques()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteContainer(temp);
@@ -34,7 +34,7 @@ public sealed class ContentPatcherV2EffectObservabilityTests
     }
 
     [Fact]
-    public void Creation_failure_logs_the_reason_and_does_not_claim_success()
+    public void CreationFailureLogsTheReasonAndDoesNotClaimSuccess()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteContainer(temp);
@@ -48,7 +48,7 @@ public sealed class ContentPatcherV2EffectObservabilityTests
     }
 
     [Fact]
-    public void Raw_fxo_and_invalid_metadata_are_reported_before_delivery()
+    public void RawFxoAndInvalidMetadataAreReportedBeforeDelivery()
     {
         using var temp = new TempDirectory();
         var logs = new List<string>();
@@ -73,7 +73,7 @@ public sealed class ContentPatcherV2EffectObservabilityTests
     }
 
     [Fact]
-    public void Session_logs_cache_and_idempotent_disposal()
+    public void SessionLogsCacheAndIdempotentDisposal()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteContainer(temp);
@@ -116,7 +116,7 @@ public sealed class ContentPatcherV2EffectObservabilityTests
     }
 
     [Fact]
-    public void Session_logs_deferred_objects_and_retries_them()
+    public void SessionLogsDeferredObjectsAndRetriesThem()
     {
         var asset = new FakeDisposable();
         var policy = new FakeDisposalPolicy { CanDisposeValue = false };
@@ -151,7 +151,7 @@ public sealed class ContentPatcherV2EffectObservabilityTests
     }
 
     [Fact]
-    public void Session_fallback_log_contains_the_loader_cause()
+    public void SessionFallbackLogContainsTheLoaderCause()
     {
         using var temp = new TempDirectory();
         var file = EffectTestData.WriteContainer(temp);

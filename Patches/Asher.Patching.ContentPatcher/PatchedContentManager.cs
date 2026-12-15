@@ -1,6 +1,6 @@
+using System;
 using Asher.SDK.Logging;
 using Microsoft.Xna.Framework.Content;
-using System;
 
 namespace Asher.Patching.ContentPatcher
 {

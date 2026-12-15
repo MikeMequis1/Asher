@@ -1,7 +1,6 @@
-﻿using Asher.SDK.Logging;
-using Asher.SDK.Patching;
-using System;
+﻿using System;
 using System.Reflection;
+using Asher.SDK.Logging;
 
 namespace Asher.SDK.Patching.Core
 {

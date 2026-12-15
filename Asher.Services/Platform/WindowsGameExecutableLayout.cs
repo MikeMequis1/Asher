@@ -1,9 +1,9 @@
-using Asher.Core;
-using Asher.Services.Interfaces;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Asher.Core;
+using Asher.Services.Interfaces;
 
 namespace Asher.Services.Platform
 {
@@ -61,9 +61,7 @@ namespace Asher.Services.Platform
                 }
             }
             else
-            {
                 File.Copy(originalExePath, backupExePath, overwrite: false);
-            }
 
             var originalConfigPath = Path.Combine(gameFolderPath, OriginalExeName + ".config");
             var backupConfigPath = Path.Combine(backupFolder, OriginalExeName + ".config");
@@ -88,9 +86,7 @@ namespace Asher.Services.Platform
                 }
             }
             else if (File.Exists(backupConfigPath))
-            {
                 configHash = Sha256(backupConfigPath);
-            }
 
             var configPresent = File.Exists(backupConfigPath);
             var metadataPath = Path.Combine(backupFolder, "backup_info.txt");
@@ -199,10 +195,8 @@ namespace Asher.Services.Platform
                 File.Move(renamedOriginalPath, restoredExePath);
             }
             else
-            {
                 throw new FileNotFoundException(
                     "Nenhum backup restaurável encontrado em Asher.Backup ou DustAET.real.exe");
-            }
 
             if (File.Exists(renamedOriginalPath))
                 File.Delete(renamedOriginalPath);
@@ -224,11 +218,9 @@ namespace Asher.Services.Platform
                     File.Delete(restoredConfigPath);
             }
             else if (File.Exists(restoredConfigPath))
-            {
                 // Legacy backups did not record config presence; the file currently in place was
                 // written by the launcher, so remove it to avoid leaving launcher binding config.
                 File.Delete(restoredConfigPath);
-            }
         }
 
         public void RemoveLauncherFiles(string gameFolderPath)

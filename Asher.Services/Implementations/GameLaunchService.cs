@@ -63,11 +63,9 @@ namespace Asher.Services.Implementations
         {
             var gameFolder = ResolveGameFolderPath();
             if (string.IsNullOrWhiteSpace(gameFolder))
-            {
                 return Asher.Services.Application.OperationResult.Failed(
                     "Não foi possível localizar a pasta do jogo com o Asher instalado.",
                     "game_not_configured");
-            }
 
             var executablePath = Path.Combine(gameFolder, AsherPaths.GameExecutableName);
             if (!File.Exists(executablePath))

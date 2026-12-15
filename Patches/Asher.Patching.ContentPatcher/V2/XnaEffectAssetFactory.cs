@@ -6,8 +6,8 @@ namespace Asher.Patching.ContentPatcher.V2
 {
     /// <summary>
     /// Production factory: resolves GraphicsDevice through the content manager's
-    /// IGraphicsDeviceService and constructs the Effect from XNA container bytes, exactly as the
-    /// validated Effect PoC does. No shader compilation happens here.
+    /// IGraphicsDeviceService and constructs the Effect from XNA container bytes, as validated
+    /// against real XNA. No shader compilation happens here.
     /// </summary>
     internal sealed class XnaEffectAssetFactory : IEffectAssetFactory
     {

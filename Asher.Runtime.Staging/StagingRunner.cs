@@ -49,10 +49,8 @@ namespace Asher.Runtime.Staging
         public StagingRunResult Run()
         {
             if (!_options.Enabled)
-            {
                 // Normal mode: no filesystem writes, no hooks, no probes.
                 return StagingRunResult.Disabled();
-            }
 
             DustInstanceState mutexState;
             try
@@ -85,9 +83,7 @@ namespace Asher.Runtime.Staging
                 StagingPaths.RequireNoReparsePoints(_inspector, stagingRoot, "staging root");
 
                 if (!Directory.Exists(stagingRoot))
-                {
                     Directory.CreateDirectory(stagingRoot);
-                }
 
                 StagingPaths.RequireNoReparsePoints(_inspector, stagingRoot, "staging root");
 
@@ -107,21 +103,15 @@ namespace Asher.Runtime.Staging
                 layout = StagingLayout.Create(stagingRoot, installationId, sessionId, StagingLayout.DefaultMaxPathLength);
 
                 if (Directory.Exists(layout.Root))
-                {
                     return StagingRunResult.Failed("session id already exists: " + layout.Root, mutexState, layout);
-                }
 
                 foreach (var orphan in _sessions.RecoverOrphans(stagingRoot))
-                {
                     _log.Warn("[staging] marked previous session orphaned: " + orphan);
-                }
 
                 layout.CreateDirectories();
                 var fileLog = _log as StagingFileLog;
                 if (fileLog != null)
-                {
                     fileLog.Attach(Path.Combine(layout.LogsPath, "staging.log"));
-                }
                 var errors = layout.Validate(_inspector);
                 if (errors.Count > 0)
                 {
@@ -142,12 +132,10 @@ namespace Asher.Runtime.Staging
                 }
 
                 if (session.State != StagingSessionState.Armed)
-                {
                     return StagingRunResult.Failed(
                         "session did not reach armed state: " + (session.Manifest["error"] ?? "unknown"),
                         mutexState,
                         layout);
-                }
 
                 // Concurrency evidence: recorded, not reserved. The probe never creates/acquires
                 // the mutex, so this is a snapshot, not a guarantee.
@@ -191,9 +179,7 @@ namespace Asher.Runtime.Staging
         private string BuildInstallationId()
         {
             if (!string.IsNullOrWhiteSpace(_options.InstallationIdOverride))
-            {
                 return StagingLayout.SanitizeInstallationId(_options.InstallationIdOverride);
-            }
 
             var name = "installation";
             if (!string.IsNullOrWhiteSpace(_installationPath))
@@ -211,9 +197,7 @@ namespace Asher.Runtime.Staging
 
             var hash = 0;
             foreach (var ch in (_installationPath ?? string.Empty))
-            {
                 hash = unchecked(hash * 31 + ch);
-            }
             var suffix = ((uint)hash).ToString("x8");
             return StagingLayout.SanitizeInstallationId(name + "-" + suffix);
         }
@@ -222,19 +206,15 @@ namespace Asher.Runtime.Staging
         {
             var specs = new List<SeedFileSpec>();
             if (string.IsNullOrWhiteSpace(_options.SeedSourceRoot))
-            {
                 return specs;
-            }
 
             try
             {
                 var sourceRoot = StagingPaths.Normalize(_options.SeedSourceRoot);
                 foreach (var slot in _options.SeedSlots ?? new int[0])
-                {
                     specs.Add(new SeedFileSpec(
                         StagingPaths.CombineUnder(sourceRoot, "Game Save " + slot + ".sav"),
                         "Game Save " + slot + ".sav"));
-                }
 
                 specs.Insert(0, new SeedFileSpec(
                     StagingPaths.CombineUnder(sourceRoot, "Settings.sav"),

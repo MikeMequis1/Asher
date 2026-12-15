@@ -3,7 +3,6 @@ using Asher.Core.Models;
 using Asher.Core.Platform;
 using Asher.Core.Shortcuts;
 using Newtonsoft.Json;
-using System.IO;
 
 namespace Asher.Core
 {

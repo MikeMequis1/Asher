@@ -1,8 +1,8 @@
-﻿using Asher.Runtime.Lifecycle;
-using Asher.SDK.Patching;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Asher.Runtime.Lifecycle;
+using Asher.SDK.Patching;
 
 namespace Asher.Runtime.Bootstrap
 {

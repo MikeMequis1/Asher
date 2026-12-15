@@ -1,7 +1,6 @@
 using Asher.Core;
 using Asher.Core.Models;
 using Asher.Core.Platform;
-using Asher.Services.Application;
 using Asher.Services.Implementations;
 using Asher.Services.Installations;
 using Asher.Services.Interfaces;
@@ -12,7 +11,7 @@ namespace Asher.Services.Tests;
 public class OperationGateTests
 {
     [Fact]
-    public void Gate_accepts_one_operation_and_reports_busy()
+    public void GateAcceptsOneOperationAndReportsBusy()
     {
         var gate = new OperationGate();
 
@@ -89,7 +88,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Scan_adds_steam_and_gog_installations()
+    public void ScanAddsSteamAndGogInstallations()
     {
         using var temp = new TempDirectory();
         var steam = CreateGame(temp, "steam", "Steam");
@@ -112,7 +111,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Scan_skips_duplicate_paths()
+    public void ScanSkipsDuplicatePaths()
     {
         using var temp = new TempDirectory();
         var steam = CreateGame(temp, "steam", "Steam");
@@ -131,7 +130,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Scan_keeps_a_missing_registered_installation()
+    public void ScanKeepsAMissingRegisteredInstallation()
     {
         using var temp = new TempDirectory();
         var missing = Path.Combine(temp.Root, "gone");
@@ -151,7 +150,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Scan_does_not_add_vanilla_installations()
+    public void ScanDoesNotAddVanillaInstallations()
     {
         using var temp = new TempDirectory();
         var vanilla = CreateGame(temp, "vanilla", "GOG");
@@ -163,7 +162,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Add_manual_invalid_folder_fails()
+    public void AddManualInvalidFolderFails()
     {
         using var temp = new TempDirectory();
         var empty = temp.CreateDirectory("empty");
@@ -176,7 +175,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Add_manual_duplicate_activates_without_creating_a_second_entry()
+    public void AddManualDuplicateActivatesWithoutCreatingASecondEntry()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "GOG");
@@ -191,7 +190,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Add_existing_installation_activates_it()
+    public void AddExistingInstallationActivatesIt()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");
@@ -207,7 +206,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Remove_active_selects_the_next_installation()
+    public void RemoveActiveSelectsTheNextInstallation()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");
@@ -225,7 +224,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void SetActive_is_rejected_while_the_gate_is_busy()
+    public void SetActiveIsRejectedWhileTheGateIsBusy()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");
@@ -244,7 +243,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void MarkUninstalled_active_keeps_the_active_selection()
+    public void MarkUninstalledActiveKeepsTheActiveSelection()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");
@@ -273,7 +272,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void MarkUninstalled_non_active_preserves_the_active_state()
+    public void MarkUninstalledNonActivePreservesTheActiveState()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");
@@ -299,7 +298,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Reconciliation_persists_the_individual_asher_state()
+    public void ReconciliationPersistsTheIndividualAsherState()
     {
         using var temp = new TempDirectory();
         var installed = CreateGame(temp, "installed", "Steam");
@@ -327,7 +326,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Vanilla_active_does_not_hide_an_installed_installation()
+    public void VanillaActiveDoesNotHideAnInstalledInstallation()
     {
         using var temp = new TempDirectory();
         var installed = CreateGame(temp, "installed", "Steam");
@@ -347,7 +346,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void MarkUninstalled_keeps_only_that_entry_state_change()
+    public void MarkUninstalledKeepsOnlyThatEntryStateChange()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");
@@ -372,7 +371,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void AddInstallation_reuses_an_existing_entry_without_duplicating()
+    public void AddInstallationReusesAnExistingEntryWithoutDuplicating()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -388,7 +387,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void RemoveInstallation_removes_only_the_catalog_entry()
+    public void RemoveInstallationRemovesOnlyTheCatalogEntry()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -410,7 +409,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void MarkUninstalled_is_idempotent()
+    public void MarkUninstalledIsIdempotent()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -429,7 +428,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void MarkUninstalled_unknown_path_does_not_change_the_catalog()
+    public void MarkUninstalledUnknownPathDoesNotChangeTheCatalog()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -446,7 +445,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void RemoveInstallation_unknown_id_fails_without_changes()
+    public void RemoveInstallationUnknownIdFailsWithoutChanges()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -462,7 +461,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Safe_uninstall_then_add_reuses_the_same_registration()
+    public void SafeUninstallThenAddReusesTheSameRegistration()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -480,7 +479,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void Remove_last_installation_clears_the_legacy_path()
+    public void RemoveLastInstallationClearsTheLegacyPath()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -498,7 +497,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void SetActive_rejects_an_unavailable_installation()
+    public void SetActiveRejectsAnUnavailableInstallation()
     {
         using var temp = new TempDirectory();
         var game = CreateGame(temp, "game", "Steam");
@@ -513,7 +512,7 @@ public class InstallationCatalogServiceTests
     }
 
     [Fact]
-    public void SetActive_updates_the_legacy_path()
+    public void SetActiveUpdatesTheLegacyPath()
     {
         using var temp = new TempDirectory();
         var first = CreateGame(temp, "first", "Steam");

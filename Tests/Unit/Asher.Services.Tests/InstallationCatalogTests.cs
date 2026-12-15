@@ -10,7 +10,7 @@ public class InstallationCatalogTests
     private static readonly WindowsPlatformInfo Windows = new();
 
     [Fact]
-    public void Legacy_path_is_migrated_to_an_installation()
+    public void LegacyPathIsMigratedToAnInstallation()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -27,7 +27,7 @@ public class InstallationCatalogTests
     }
 
     [Fact]
-    public void Legacy_path_migrates_the_individual_asher_state()
+    public void LegacyPathMigratesTheIndividualAsherState()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -44,7 +44,7 @@ public class InstallationCatalogTests
     }
 
     [Fact]
-    public void Normalize_does_not_duplicate_the_same_path()
+    public void NormalizeDoesNotDuplicateTheSamePath()
     {
         var settings = new AsherSettings
         {
@@ -64,7 +64,7 @@ public class InstallationCatalogTests
     }
 
     [Fact]
-    public void Normalize_recovers_a_missing_active_id()
+    public void NormalizeRecoversAMissingActiveId()
     {
         var settings = new AsherSettings
         {
@@ -81,7 +81,7 @@ public class InstallationCatalogTests
     }
 
     [Fact]
-    public void MarkUninstalled_keeps_the_registration_and_clears_the_asher_state()
+    public void MarkUninstalledKeepsTheRegistrationAndClearsTheAsherState()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -109,7 +109,7 @@ public class InstallationCatalogTests
     }
 
     [Fact]
-    public void Normalize_path_keeps_an_unparseable_path_without_throwing()
+    public void NormalizePathKeepsAnUnparseablePathWithoutThrowing()
     {
         var invalid = "X:\\bad\0path";
 
@@ -119,7 +119,7 @@ public class InstallationCatalogTests
     }
 
     [Fact]
-    public void Unavailable_entry_is_not_removed()
+    public void UnavailableEntryIsNotRemoved()
     {
         var missing = Path.Combine(Path.GetTempPath(), "asher-missing-" + Guid.NewGuid().ToString("N"));
         var settings = new AsherSettings

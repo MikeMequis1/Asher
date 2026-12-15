@@ -1,6 +1,6 @@
 ---
 name: asher-testing
-description: Use when building, testing, validating, packaging, or verifying a change in Asher — C# builds, xUnit tests, headless smoke tests, JSONL test client, dev run, Windows/Linux packaging, or deciding whether real Dust execution is required.
+description: Use when building, testing, validating, packaging, or verifying a change in Asher - C# builds, xUnit tests, headless smoke tests, JSONL test client, dev run, Windows/Linux packaging, or deciding whether real Dust execution is required.
 ---
 
 # Asher Testing and Validation
@@ -10,21 +10,26 @@ narrative see `README.md` and `docs/Cross-Platform-Architecture.md`.
 
 ## Choose scope by change
 
-1. **Smallest scope first** — build the changed C# project, then run the relevant smoke test.
-2. **Broader when needed** — `npm run smoke` for cross-cutting changes; `npm start` for UI.
-3. **Real-game validation** — required for install, uninstall, launch, or runtime-patching changes.
-   Must run on a machine with Dust: An Elysian Tail installed.
-4. **Packaged validation** — run `npm run dist`, launch `Distribution/Asher.exe`, install into a game
+1. **Smallest scope first** - build the changed C# project, then run the relevant smoke/unit test.
+2. **Broader when needed** - `npm run smoke` for cross-cutting changes; `npm start` for UI;
+   `npm run test:ui` and `npm run test:main` for renderer/main tests.
+3. **Real-game validation** - required for install, uninstall, launch, or runtime-patching changes.
+   Must run on a machine with Dust: An Elysian Tail installed. Use only disposable, isolated
+   installations/copies (never real saves or an active user install).
+4. **Packaged validation** - run `npm run dist`, launch `Distribution/Asher.exe`, install into a game
    folder, confirm Finish stays in Distribution and `Uninstall-Asher.cmd` exists beside `DustAET.exe`.
 
 Do not claim success without running the validation the change actually requires. Smoke tests use
-temp paths, not real game folders — they do not prove install/launch correctness.
+temp paths (`--data-dir`) and isolated directories - they do not prove install/launch correctness.
 
 ## Build
 
 ```bash
 # C# backend (from repo root)
 dotnet build Asher.Host/Asher.Host.csproj -c Debug -p:Platform=x86
+
+# Solution (Debug/Release, x86)
+dotnet build Asher.sln -c Debug -p:Platform=x86
 
 # All host deps including patching projects
 cd Asher.Electron && npm run build:host:debug
@@ -36,10 +41,24 @@ Linux builds Host-side projects AnyCPU/x64.
 
 ```bash
 dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Debug
 ```
 
-Covers platform descriptors, portable-settings policy, path resolution, `SteamLibraryVdf`, Linux
-discovery with fake roots, install states, and launch-environment construction. No game or Host needed.
+`Asher.Services.Tests` covers services, ContentPatcher v1/v2 (Texture2D/Song/Effect loaders,
+manifest, path policy, containers, session/ownership), Staging profiles/runtime, audio service,
+session/rich presence, settings and platform contracts. `Asher.Runtime.Staging.Tests` covers the
+staging runtime (links sources, no XNA reference). `Asher.Patching.Audio.Tests` is net472/x86.
+
+## Effect container tool (development-only)
+
+```bash
+dotnet run --project Tools/Asher.ContentPatcher.EffectPackager/Asher.ContentPatcher.EffectPackager.csproj -- pack effect.fxo effect-wrapped.fxo
+dotnet run --project Tools/Asher.ContentPatcher.EffectPackager/Asher.ContentPatcher.EffectPackager.csproj -- inspect effect-wrapped.fxo
+```
+
+The packager adds the 16-byte XNA envelope required by the v2 Effect loader. It is not part of the
+shipped payload.
 
 ## JSONL protocol validation
 
@@ -54,13 +73,22 @@ cd Asher.Electron
 npm run smoke            # Full suite
 npm run smoke:setup      # Game folder detect/validate/save
 npm run smoke:manager    # getMods + setModEnabled failure path
-npm run smoke:content-patcher  # getContentReplacements + content replacement failure paths
+npm run smoke:content-patcher  # Content Patcher state + v1 failure paths
 npm run smoke:shell      # Application shell lifecycle
 npm run smoke:install    # Install with invalid path (safe)
 npm run smoke:uninstall  # Uninstall with invalid path (safe)
 npm run smoke:launch     # Launch preconditions + failure path
 npm run smoke:payload    # Verify install-payload contents
 npm run smoke:platform   # Platform capabilities + install-state contract
+npm run smoke:preflight  # Environment preflight contract
+```
+
+Renderer/main logic tests (no Electron window):
+
+```bash
+cd Asher.Electron
+npm run test:ui          # Localization/DOM hygiene + controller/presentation tests
+npm run test:main        # Host client, main security, error localization
 ```
 
 ## Dev run
@@ -74,7 +102,7 @@ cd Asher.Electron && npm start
 ```bash
 cd Asher.Electron
 npm run dist       # clean + build:host x86 Release + prepare:ffmpeg + electron-builder dir/zip/nsis x64 + latest.yml + sync Distribution/
-npm run publish    # same as dist, publishes GitHub Release — requires private/GH_TOKEN
+npm run publish    # same as dist, publishes GitHub Release - requires private/GH_TOKEN
 ```
 
 Outputs: `dist/win-unpacked/` (Electron x64 manager with x86 Host payload), `dist/Asher-Setup-<version>.exe`
@@ -84,8 +112,8 @@ Outputs: `dist/win-unpacked/` (Electron x64 manager with x86 Host payload), `dis
 ## Linux packaging (run on Linux)
 
 Prerequisites: .NET SDK 8, Node.js + npm, `gcc`, a Roslyn C# 9 compiler (`csc`/`CSC`); Electron needs
-NSS/NSPR/ALSA system libraries at runtime. Full list: `docs/Cross-Platform-Architecture.md` →
-*Linux dependencies*.
+NSS/NSPR/ALSA system libraries at runtime. Full list: `docs/Cross-Platform-Architecture.md` *
+Linux dependencies*.
 
 ```bash
 cd Asher.Electron
@@ -104,9 +132,10 @@ Outputs: `dist/Asher-<version>-linux-x86_64.AppImage`, `Asher-<version>-linux-x6
 ## Known limitations
 
 - Smoke tests use temp paths, not real game folders.
-- Manager deploy/relaunch was removed — UI is Distribution-only; the game folder gets an emergency
+- Manager deploy/relaunch was removed - UI is Distribution-only; the game folder gets an emergency
   uninstall script instead.
 - `npm run dist` may fail on Windows without symlink privilege when electron-builder caches
   `winCodeSign` (Developer Mode or elevated terminal).
-- Patching/runtime builds need XNA 4.0 GAC assemblies — see `README.md` *Addendum — XNA Framework*.
-- No DOM/E2E tests: smoke tests exercise JSONL/Host only, not the renderer.
+- Patching/runtime builds need XNA 4.0 GAC assemblies - see `README.md` *Addendum - XNA Framework*.
+- No DOM/E2E tests: UI controller tests and smoke tests exercise JavaScript logic and JSONL/Host
+  integration, not a real Electron window.

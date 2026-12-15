@@ -133,6 +133,25 @@ moves existing copies. Create/rebuild/remove run through the same staging servic
 require explicit confirmation and save preservation. The UI lists every profile per installation
 and shows a spinner while a staging operation is running.
 
+### Staging decision (2.2.0)
+
+**Decision: keep.** Persistent staging profiles solve a problem GOG detection does not: they provide
+a disposable working copy of a GOG installation with its own `saves/` directory, source/hash
+fingerprint and integrity validation, while leaving the original installation untouched. Staging is
+therefore an isolated validation/execution copy, not another installation registration. Removing a
+profile is guarded by explicit confirmation, `preserveSaves=true`, an active-session check and path
+containment; saves are exported under the staging root before the copy is deleted. Backup/restore
+and install/uninstall remain in `GameInstallationService`; Staging does not weaken or replace them.
+The staging service has its own operation lock (not the catalog's `OperationGate`), so staging
+operations cannot race the active catalog selection, while the Host smoke fixtures use `--data-dir`
+only to isolate test state from the user's real `%APPDATA%` settings.
+
+The separate `Asher.Runtime.Staging` launcher hook (`staging.cfg` + `allow_runtime_launch`) is
+development/validation-only and remains explicitly gated off by default. It is not required for the
+product staging UI and must not be enabled on real installations. The GOG requirement remains a
+compatibility limit of this version; supporting another store requires its own isolation proof
+(Steam cloud/account state is not isolated by a local save copy).
+
 ## Configuration scope
 
 | Setting | Scope | Persistence | Consumer |
@@ -142,7 +161,8 @@ and shows a spinner while a staging operation is running.
 | `Installations`, `ActiveInstallationId` | Catalog | `settings.json` | Catalog service, launch, services |
 | `StagingRootPath`, `StagingProfiles` | Global default + derived copies | `settings.json` | Staging service |
 | `GameFolderPath`, `IsInstalled`, `InstallationDate`, `GameVersion` | Legacy mirror of the active installation | `settings.json` | Compatibility only; `saveSettings.gameFolderPath` never selects |
-| `content.json` + `assets/` | Per installation | `<game>/Asher/patches/` | ContentPatcher runtime |
+| `content.json` + `assets/` | Per installation | `<game>/Asher/patches/` | ContentPatcher v1 runtime |
+| `content-v2.json` + `assets/` (opt-in) | Per installation | `<game>/Asher/patches/`; manual-file, not edited by manager | ContentPatcher v2 runtime (Texture2D/Song/Effect) |
 | ContentPatcher entries | Per installation | `content.json` `Changes[]`; edit via `updateContentReplacement` | ContentPatcher runtime |
 | Mod files and `disabled/` | Per installation | `<game>/Asher/Mods/` | Runtime mod loader |
 | Logs, backup, install markers, runtime DLLs | Per installation | `<game>/Asher/`, `<game>/DustAET.real.exe` | Runtime, launcher, recovery |

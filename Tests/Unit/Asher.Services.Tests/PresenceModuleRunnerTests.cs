@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Threading;
 using Asher.Patching.RichPresence;
 using Asher.SDK.Session;
 
@@ -100,7 +99,7 @@ public sealed class PresenceModuleRunnerTests
     }
 
     [Fact]
-    public void Start_and_stop_manage_the_service()
+    public void StartAndStopManageTheService()
     {
         var transport = new RunnerTransport();
         var clock = new MutableClock();
@@ -122,7 +121,7 @@ public sealed class PresenceModuleRunnerTests
     }
 
     [Fact]
-    public void Disabled_config_can_be_enabled_dynamically()
+    public void DisabledConfigCanBeEnabledDynamically()
     {
         var transport = new RunnerTransport();
         var clock = new MutableClock();
@@ -144,7 +143,7 @@ public sealed class PresenceModuleRunnerTests
     }
 
     [Fact]
-    public void Config_failure_keeps_last_valid_options()
+    public void ConfigFailureKeepsLastValidOptions()
     {
         var transport = new RunnerTransport();
         var clock = new MutableClock();
@@ -172,7 +171,7 @@ public sealed class PresenceModuleRunnerTests
     }
 
     [Fact]
-    public void Config_error_log_is_throttled()
+    public void ConfigErrorLogIsThrottled()
     {
         var transport = new RunnerTransport();
         var clock = new MutableClock();
@@ -202,7 +201,7 @@ public sealed class PresenceModuleRunnerTests
     }
 
     [Fact]
-    public void Start_with_config_failure_still_runs()
+    public void StartWithConfigFailureStillRuns()
     {
         var transport = new RunnerTransport();
         var clock = new MutableClock();

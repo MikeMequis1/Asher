@@ -1,6 +1,6 @@
-using Asher.SDK.Session;
 using System;
 using System.Collections.Generic;
+using Asher.SDK.Session;
 
 namespace Asher.Patching.RichPresence
 {
@@ -37,37 +37,32 @@ namespace Asher.Patching.RichPresence
                 start);
         }
 
-        private static string ResolveDetails(SessionSnapshot snapshot, PresenceText text)
-        {
-            switch (snapshot.GameMode)
+        private static string ResolveDetails(SessionSnapshot snapshot, PresenceText text) =>
+            snapshot.GameMode switch
             {
-                case SessionGameMode.Startup:
-                    return text.Starting;
-                case SessionGameMode.MainMenu:
-                    return text.MainMenu;
-                case SessionGameMode.Quit:
-                    return text.Quitting;
-                case SessionGameMode.UpSell:
-                    return text.ExtraContent;
-                case SessionGameMode.CreditsScroll:
-                    return text.Credits;
-                case SessionGameMode.WorldMap:
-                    return text.WorldMap;
-                case SessionGameMode.Menu:
-                    return text.Menu;
-                case SessionGameMode.Game:
-                    if (snapshot.IsInventoryOpen)
-                        return text.Inventory;
-                    if (snapshot.IsInDialogue)
-                        return text.Dialogue;
-                    if (snapshot.IsInMenu)
-                        return text.Menu;
-                    if (snapshot.IsPaused)
-                        return text.Paused;
-                    return text.Playing;
-                default:
-                    return text.Playing;
-            }
+                SessionGameMode.Startup => text.Starting,
+                SessionGameMode.MainMenu => text.MainMenu,
+                SessionGameMode.Quit => text.Quitting,
+                SessionGameMode.UpSell => text.ExtraContent,
+                SessionGameMode.CreditsScroll => text.Credits,
+                SessionGameMode.WorldMap => text.WorldMap,
+                SessionGameMode.Menu => text.Menu,
+                SessionGameMode.Game => ResolveGameDetails(snapshot, text),
+                _ => text.Playing
+            };
+
+        private static string ResolveGameDetails(SessionSnapshot snapshot, PresenceText text)
+        {
+            // Priority is deliberate: inventory > dialogue > menu > pause > playing.
+            if (snapshot.IsInventoryOpen)
+                return text.Inventory;
+            if (snapshot.IsInDialogue)
+                return text.Dialogue;
+            if (snapshot.IsInMenu)
+                return text.Menu;
+            if (snapshot.IsPaused)
+                return text.Paused;
+            return text.Playing;
         }
 
         private static string BuildState(
@@ -117,9 +112,7 @@ namespace Asher.Patching.RichPresence
             if (snapshot.GameMode is SessionGameMode.Startup
                 or SessionGameMode.MainMenu
                 or SessionGameMode.Quit)
-            {
                 return null;
-            }
 
             return now - snapshot.SessionDuration.Value;
         }

@@ -1,8 +1,8 @@
+using System.Diagnostics;
 using Asher.Core;
 using Asher.Core.Platform;
 using Asher.Services.Interfaces;
 using Asher.Services.Platform;
-using System.Diagnostics;
 
 namespace Asher.Services.Tests;
 
@@ -69,7 +69,7 @@ public class GameProcessLauncherTests
     private const string PreloadPath = "Asher/libasher_bootstrap.so";
 
     [Fact]
-    public void Launches_native_executable_in_game_directory()
+    public void LaunchesNativeExecutableInGameDirectory()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -83,7 +83,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Linux_does_not_inherit_host_stdout_or_stderr()
+    public void LinuxDoesNotInheritHostStdoutOrStderr()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -95,7 +95,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Sets_ld_preload_when_absent()
+    public void SetsLdPreloadWhenAbsent()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -106,7 +106,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Preload_is_relative_and_space_free()
+    public void PreloadIsRelativeAndSpaceFree()
     {
         using var temp = new TempDirectory();
         var platform = new LinuxPlatformInfo();
@@ -129,7 +129,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Prepends_existing_ld_preload()
+    public void PrependsExistingLdPreload()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(
@@ -144,7 +144,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Does_not_duplicate_bootstrap_in_ld_preload()
+    public void DoesNotDuplicateBootstrapInLdPreload()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -178,7 +178,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Sets_asher_environment_variables()
+    public void SetsAsherEnvironmentVariables()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -194,7 +194,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Preserves_existing_asher_profile()
+    public void PreservesExistingAsherProfile()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(
@@ -207,7 +207,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Prepends_existing_mono_path()
+    public void PrependsExistingMonoPath()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(
@@ -222,7 +222,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Preserves_unrelated_inherited_variables()
+    public void PreservesUnrelatedInheritedVariables()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(
@@ -241,7 +241,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Rejects_incomplete_installation()
+    public void RejectsIncompleteInstallation()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -262,7 +262,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Rejects_missing_bootstrap()
+    public void RejectsMissingBootstrap()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -275,7 +275,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Returns_false_when_start_throws()
+    public void ReturnsFalseWhenStartThrows()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -287,7 +287,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Windows_launches_supervised_with_launch_id()
+    public void WindowsLaunchesSupervisedWithLaunchId()
     {
         using var temp = new TempDirectory();
         var starter = new FakeProcessStarter();
@@ -307,7 +307,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Windows_reports_fatal_status_for_the_same_launch()
+    public void WindowsReportsFatalStatusForTheSameLaunch()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -337,7 +337,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Windows_preserves_launcher_error_code_params_and_details()
+    public void WindowsPreservesLauncherErrorCodeParamsAndDetails()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -354,7 +354,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Linux_reports_structured_bootstrap_error()
+    public void LinuxReportsStructuredBootstrapError()
     {
         using var temp = new TempDirectory();
         var (launcher, starter, game) = CreateLinuxLauncher(temp);
@@ -368,7 +368,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Windows_accepts_legacy_launcher_without_status_protocol()
+    public void WindowsAcceptsLegacyLauncherWithoutStatusProtocol()
     {
         using var temp = new TempDirectory();
         var starter = new FakeProcessStarter();
@@ -383,7 +383,7 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Windows_returns_false_when_start_throws()
+    public void WindowsReturnsFalseWhenStartThrows()
     {
         using var temp = new TempDirectory();
         var starter = new FakeProcessStarter { Failure = new InvalidOperationException("boom") };

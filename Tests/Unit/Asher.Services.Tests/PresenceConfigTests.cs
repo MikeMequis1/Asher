@@ -16,7 +16,7 @@ public sealed class PresenceConfigTests
             text => JsonSerializer.Deserialize<PresenceConfig.GameplayConfig>(text, JsonOptions));
 
     [Fact]
-    public void Missing_file_returns_defaults()
+    public void MissingFileReturnsDefaults()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -37,7 +37,7 @@ public sealed class PresenceConfigTests
     }
 
     [Fact]
-    public void Valid_json_maps_all_fields()
+    public void ValidJsonMapsAllFields()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -72,7 +72,7 @@ public sealed class PresenceConfigTests
     }
 
     [Fact]
-    public void Missing_fields_use_defaults()
+    public void MissingFieldsUseDefaults()
     {
         var result = LoadJson("{}");
 
@@ -86,7 +86,7 @@ public sealed class PresenceConfigTests
     }
 
     [Fact]
-    public void Null_deserialization_is_a_failure()
+    public void NullDeserializationIsAFailure()
     {
         var result = LoadJson("null");
 
@@ -95,7 +95,7 @@ public sealed class PresenceConfigTests
     }
 
     [Fact]
-    public void Deserializer_exception_is_a_failure()
+    public void DeserializerExceptionIsAFailure()
     {
         var result = PresenceConfig.Parse("{", _ => throw new JsonException("bad json"));
 
@@ -104,7 +104,7 @@ public sealed class PresenceConfigTests
     }
 
     [Fact]
-    public void ToOptions_maps_flags()
+    public void ToOptionsMapsFlags()
     {
         var result = LoadJson("""
         {

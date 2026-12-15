@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 
 namespace Asher.Runtime.Staging
@@ -18,9 +17,7 @@ namespace Asher.Runtime.Staging
         public static string Normalize(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
-            {
                 throw new StagingPathException("path is empty");
-            }
 
             string full;
             try
@@ -41,9 +38,7 @@ namespace Asher.Runtime.Staging
             var normalizedRoot = Normalize(root);
             var normalizedCandidate = Normalize(candidate);
             if (string.Equals(normalizedCandidate, normalizedRoot, StringComparison.OrdinalIgnoreCase))
-            {
                 return true;
-            }
 
             return normalizedCandidate.StartsWith(
                 normalizedRoot + Path.DirectorySeparatorChar,
@@ -54,15 +49,11 @@ namespace Asher.Runtime.Staging
         {
             var normalizedRoot = Normalize(root);
             if (!IsUnder(normalizedRoot, candidate))
-            {
                 throw new StagingPathException("path escapes root: " + candidate);
-            }
 
             var normalizedCandidate = Normalize(candidate);
             if (string.Equals(normalizedCandidate, normalizedRoot, StringComparison.OrdinalIgnoreCase))
-            {
                 return string.Empty;
-            }
 
             return normalizedCandidate.Substring(normalizedRoot.Length)
                 .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -72,9 +63,7 @@ namespace Asher.Runtime.Staging
         {
             var normalizedRoot = Normalize(root);
             if (relative == null)
-            {
                 throw new StagingPathException("relative path is null");
-            }
 
             string combined;
             try
@@ -87,9 +76,7 @@ namespace Asher.Runtime.Staging
             }
 
             if (!IsUnder(normalizedRoot, combined))
-            {
                 throw new StagingPathException("combined path escapes root: " + combined);
-            }
 
             return combined;
         }
@@ -127,9 +114,7 @@ namespace Asher.Runtime.Staging
             if (string.IsNullOrWhiteSpace(value)) return "default";
             var builder = new System.Text.StringBuilder(value.Length);
             foreach (var ch in value)
-            {
                 builder.Append(Array.IndexOf(Path.GetInvalidFileNameChars(), ch) >= 0 || ch == '%' ? '_' : ch);
-            }
 
             var sanitized = builder.ToString().Trim().TrimEnd('.');
             if (sanitized.Length == 0) sanitized = "default";
@@ -141,23 +126,17 @@ namespace Asher.Runtime.Staging
         public static string RequireAbsolute(string path, string name)
         {
             if (string.IsNullOrWhiteSpace(path))
-            {
                 throw new StagingPathException(name + " is empty");
-            }
             if (!Path.IsPathRooted(path))
-            {
                 throw new StagingPathException(name + " must be absolute: " + path);
-            }
             return Normalize(path);
         }
 
         public static void RequirePathLength(string path, int maxLength, string name)
         {
             if (path.Length > maxLength)
-            {
                 throw new StagingPathException(
                     name + " exceeds the supported length (" + path.Length + " > " + maxLength + ")");
-            }
         }
 
         public static void RequireNoReparsePoints(IPathInspector inspector, string path, string name)
@@ -165,9 +144,7 @@ namespace Asher.Runtime.Staging
             if (inspector == null) throw new ArgumentNullException("inspector");
             var reparse = inspector.FindReparsePoint(path);
             if (reparse != null)
-            {
                 throw new StagingPathException(name + " contains a reparse point: " + reparse);
-            }
         }
     }
 
@@ -235,13 +212,9 @@ namespace Asher.Runtime.Staging
             {
                 current = Path.Combine(current, segment);
                 if (!Exists(current))
-                {
                     break;
-                }
                 if (IsReparsePoint(current))
-                {
                     return current;
-                }
             }
 
             return null;

@@ -25,7 +25,7 @@ public class SteamLibraryVdfTests
     }
 
     [Fact]
-    public void Reads_all_library_paths()
+    public void ReadsAllLibraryPaths()
     {
         using var temp = new TempDirectory();
         var libraryA = Path.Combine(temp.Root, "libraryA");
@@ -42,7 +42,7 @@ public class SteamLibraryVdfTests
     }
 
     [Fact]
-    public void Returns_empty_when_file_missing()
+    public void ReturnsEmptyWhenFileMissing()
     {
         using var temp = new TempDirectory();
 
@@ -50,7 +50,7 @@ public class SteamLibraryVdfTests
     }
 
     [Fact]
-    public void Ignores_entries_without_a_path_key()
+    public void IgnoresEntriesWithoutAPathKey()
     {
         using var temp = new TempDirectory();
         var vdfPath = temp.WriteFile(

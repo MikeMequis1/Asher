@@ -53,12 +53,9 @@ namespace Asher.Services.Implementations
                 var gamePath = gameInfo.Path;
                 var originalExePath = Path.Combine(gamePath, OriginalExeName);
 
-                InstallFlowTrace.Log("InstallAsync start", $"path={gamePath}");
-
                 if (IsInstalled(gamePath) || _layout.IsInstalled(gamePath))
                 {
                     var details = DescribeInstallMarkers(gamePath);
-                    InstallFlowTrace.Log("InstallAsync blocked", details);
                     return new InstallationResult
                     {
                         Success = false,
@@ -66,8 +63,6 @@ namespace Asher.Services.Implementations
                         Details = details
                     };
                 }
-
-                InstallFlowTrace.Log("InstallAsync proceeding", DescribeInstallMarkers(gamePath));
 
                 // Cancellation is honoured only before the executable swap: stopping after that
                 // would leave the game without its launcher and make a retry unusable.
@@ -238,8 +233,6 @@ namespace Asher.Services.Implementations
 
                 await Task.Run(() => VerifyInstallation(gamePath));
 
-                InstallFlowTrace.Log("InstallAsync complete", $"path={gamePath}");
-
                 progress?.Report(new InstallationProgress
                 {
                     Percentage = 100,
@@ -259,7 +252,6 @@ namespace Asher.Services.Implementations
             }
             catch (OperationCanceledException)
             {
-                InstallFlowTrace.Log("InstallAsync cancelled", $"path={gameInfo.Path}");
                 throw;
             }
             catch (Exception ex)
@@ -283,7 +275,6 @@ namespace Asher.Services.Implementations
             try
             {
                 var installState = GetInstallState(gameFolderPath);
-                InstallFlowTrace.Log("UninstallAsync start", $"path={gameFolderPath} installed={IsInstalled(gameFolderPath)} state={installState.State}");
 
                 if (!installState.CanUninstall)
                 {
@@ -361,9 +352,6 @@ namespace Asher.Services.Implementations
                 await Task.Run(() => EnsureInstallMarkersRemoved(gameFolderPath));
 
                 var stillInstalled = IsInstalled(gameFolderPath);
-                InstallFlowTrace.Log(
-                    "UninstallAsync verify",
-                    $"path={gameFolderPath} stillInstalled={stillInstalled} {DescribeInstallMarkers(gameFolderPath)}");
 
                 if (stillInstalled)
                 {
@@ -392,12 +380,10 @@ namespace Asher.Services.Implementations
             }
             catch (OperationCanceledException)
             {
-                InstallFlowTrace.Log("UninstallAsync cancelled", $"path={gameFolderPath}");
                 throw;
             }
             catch (Exception ex)
             {
-                InstallFlowTrace.Log("UninstallAsync error", ex.Message);
                 return new InstallationResult
                 {
                     Success = false,
@@ -458,11 +444,9 @@ namespace Asher.Services.Implementations
         private string DescribeMarker(string gameFolderPath, bool markerPresent, bool runtimePresent)
         {
             if (markerPresent)
-            {
                 return _platform.UsesLauncherSwap
                     ? _platform.RealGameExecutableName
                     : _platform.BootstrapLibraryName;
-            }
 
             if (runtimePresent)
             {

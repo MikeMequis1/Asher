@@ -1,7 +1,7 @@
+using System.Text;
 using Asher.Core.Platform;
 using Asher.Services.Interfaces;
 using Asher.Services.Platform;
-using System.Text;
 
 namespace Asher.Services.Tests;
 
@@ -45,7 +45,7 @@ public class LinuxGameFolderDiscoveryTests
     private static string ToForwardSlashes(string path) => path.Replace('\\', '/');
 
     [Fact]
-    public void Finds_game_in_default_steam_root()
+    public void FindsGameInDefaultSteamRoot()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder(
@@ -64,7 +64,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Finds_game_folder_with_hyphenated_store_name()
+    public void FindsGameFolderWithHyphenatedStoreName()
     {
         using var temp = new TempDirectory();
         var home = temp.CreateDirectory("home");
@@ -80,7 +80,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Finds_game_in_xdg_data_home_steam_root()
+    public void FindsGameInXdgDataHomeSteamRoot()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder(
@@ -100,7 +100,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Finds_game_in_secondary_steam_library()
+    public void FindsGameInSecondarySteamLibrary()
     {
         using var temp = new TempDirectory();
         var home = temp.CreateDirectory("home");
@@ -123,7 +123,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Enumerates_all_steam_libraries()
+    public void EnumeratesAllSteamLibraries()
     {
         using var temp = new TempDirectory();
         var home = temp.CreateDirectory("home");
@@ -150,7 +150,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Installed_candidate_uses_injected_platform_semantics()
+    public void InstalledCandidateUsesInjectedPlatformSemantics()
     {
         using var temp = new TempDirectory();
         var home = temp.CreateDirectory("home");
@@ -173,7 +173,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Installed_candidate_ignores_windows_only_layout()
+    public void InstalledCandidateIgnoresWindowsOnlyLayout()
     {
         using var temp = new TempDirectory();
         var home = temp.CreateDirectory("home");
@@ -189,7 +189,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Finds_game_in_home_folder()
+    public void FindsGameInHomeFolder()
     {
         using var temp = new TempDirectory();
         var home = temp.CreateDirectory("home");
@@ -205,7 +205,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Finds_game_from_heroic_config_when_path_exists()
+    public void FindsGameFromHeroicConfigWhenPathExists()
     {
         using var temp = new TempDirectory();
         var configRoot = temp.CreateDirectory("config");
@@ -230,7 +230,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Does_not_guess_heroic_path_when_missing()
+    public void DoesNotGuessHeroicPathWhenMissing()
     {
         using var temp = new TempDirectory();
         var configRoot = temp.CreateDirectory("config");
@@ -252,7 +252,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Finds_game_from_lutris_config_when_path_exists()
+    public void FindsGameFromLutrisConfigWhenPathExists()
     {
         using var temp = new TempDirectory();
         var configRoot = temp.CreateDirectory("config");
@@ -277,7 +277,7 @@ public class LinuxGameFolderDiscoveryTests
     }
 
     [Fact]
-    public void Does_not_guess_lutris_path_when_missing()
+    public void DoesNotGuessLutrisPathWhenMissing()
     {
         using var temp = new TempDirectory();
         var configRoot = temp.CreateDirectory("config");

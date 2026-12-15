@@ -6,7 +6,7 @@ namespace Asher.Services.Tests;
 public sealed class GameplayConfigWriterTests
 {
     [Fact]
-    public void Write_CreatesConfigWithCurrentValues()
+    public void WriteCreatesConfigWithCurrentValues()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -29,7 +29,7 @@ public sealed class GameplayConfigWriterTests
     }
 
     [Fact]
-    public void Write_PersistsRichPresenceToggle()
+    public void WritePersistsRichPresenceToggle()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -42,7 +42,7 @@ public sealed class GameplayConfigWriterTests
     }
 
     [Fact]
-    public void Write_PersistsRichPresenceOptions()
+    public void WritePersistsRichPresenceOptions()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -69,7 +69,7 @@ public sealed class GameplayConfigWriterTests
     }
 
     [Fact]
-    public void Write_keeps_installations_independent()
+    public void WriteKeepsInstallationsIndependent()
     {
         using var temp = new TempDirectory();
         var first = temp.CreateGameFolder("first");
@@ -98,7 +98,7 @@ public sealed class GameplayConfigWriterTests
     }
 
     [Fact]
-    public void Write_FallsBackToDefaultShortcutAndIgnoresMissingFolder()
+    public void WriteFallsBackToDefaultShortcutAndIgnoresMissingFolder()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");

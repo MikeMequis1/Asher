@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Asher.Runtime.Staging;
 using Xunit;
 
 namespace Asher.Runtime.Staging.Tests
@@ -9,7 +7,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class StagingOptionsTests
     {
         [Fact]
-        public void Missing_file_is_disabled()
+        public void MissingFileIsDisabled()
         {
             using (var root = new TempRoot())
             {
@@ -19,7 +17,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Invalid_enabled_value_is_disabled()
+        public void InvalidEnabledValueIsDisabled()
         {
             using (var root = new TempRoot())
             {
@@ -31,7 +29,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Explicit_false_is_disabled()
+        public void ExplicitFalseIsDisabled()
         {
             using (var root = new TempRoot())
             {
@@ -43,7 +41,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Valid_flag_enables_with_defaults_and_custom_values()
+        public void ValidFlagEnablesWithDefaultsAndCustomValues()
         {
             using (var root = new TempRoot())
             {
@@ -67,7 +65,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Default_root_is_short_and_under_temp()
+        public void DefaultRootIsShortAndUnderTemp()
         {
             var root = StagingOptions.DefaultStagingRoot();
             Assert.True(Path.IsPathRooted(root));
@@ -75,7 +73,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Unreadable_garbage_is_disabled()
+        public void UnreadableGarbageIsDisabled()
         {
             using (var root = new TempRoot())
             {
@@ -89,7 +87,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class StagingPathTests
     {
         [Fact]
-        public void Boundary_is_directory_based_not_textual()
+        public void BoundaryIsDirectoryBasedNotTextual()
         {
             using (var root = new TempRoot())
             {
@@ -106,7 +104,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Traversal_out_of_root_is_rejected()
+        public void TraversalOutOfRootIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -118,13 +116,13 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Relative_root_is_rejected()
+        public void RelativeRootIsRejected()
         {
             Assert.Throws<StagingPathException>(() => StagingPaths.RequireAbsolute("relative\\path", "root"));
         }
 
         [Fact]
-        public void Invalid_segments_are_rejected()
+        public void InvalidSegmentsAreRejected()
         {
             Assert.False(StagingPaths.IsValidSegment(".."));
             Assert.False(StagingPaths.IsValidSegment("."));
@@ -134,7 +132,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Sanitizer_removes_unsafe_characters()
+        public void SanitizerRemovesUnsafeCharacters()
         {
             var value = StagingPaths.SanitizeSegment("Dust: An/Elysian Tail", 64);
             Assert.DoesNotContain(":", value);
@@ -145,7 +143,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class StagingLayoutTests
     {
         [Fact]
-        public void Layout_is_inside_root_and_short()
+        public void LayoutIsInsideRootAndShort()
         {
             using (var root = new TempRoot())
             {
@@ -159,7 +157,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Invalid_session_id_is_rejected()
+        public void InvalidSessionIdIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -170,7 +168,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Long_paths_are_rejected_by_validation()
+        public void LongPathsAreRejectedByValidation()
         {
             using (var root = new TempRoot())
             {
@@ -180,7 +178,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Reparse_point_in_root_is_rejected()
+        public void ReparsePointInRootIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -193,7 +191,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Session_ids_are_unique_shape()
+        public void SessionIdsAreUniqueShape()
         {
             var id = StagingLayout.NewSessionId(new DateTime(2026, 12, 10, 15, 30, 0, DateTimeKind.Utc), Guid.NewGuid());
             Assert.Matches("^20261210-153000-[0-9a-f]{8}$", id);
@@ -203,7 +201,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class ManifestTests
     {
         [Fact]
-        public void Manifest_roundtrips_and_escapes_newlines()
+        public void ManifestRoundtripsAndEscapesNewlines()
         {
             using (var root = new TempRoot())
             {

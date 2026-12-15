@@ -1,7 +1,7 @@
+using System.Runtime.InteropServices;
 using Asher.Services.Application.Contracts;
 using Asher.Services.ContentPatcher;
 using Asher.Services.Interfaces;
-using System.Runtime.InteropServices;
 
 namespace Asher.Services.Implementations
 {
@@ -172,14 +172,12 @@ namespace Asher.Services.Implementations
                 var nextFromFile = previousFromFile;
 
                 if (!string.IsNullOrWhiteSpace(sourceFilePath))
-                {
                     nextFromFile = ImportAsset(
                         gameFolder,
                         config,
                         entry,
                         normalizedTarget,
                         sourceFilePath);
-                }
 
                 entry.Target = normalizedTarget;
                 entry.FromFile = nextFromFile;

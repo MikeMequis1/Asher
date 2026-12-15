@@ -1,4 +1,3 @@
-using System;
 using Microsoft.Xna.Framework.Media;
 
 namespace Asher.Patching.ContentPatcher.V2

@@ -80,7 +80,6 @@ runtime/patch modules remain x86. Details: `docs/Cross-Platform-Architecture.md`
 | Electron manager structure + JSONL contract | `.opencode/skills/asher-electron`, `.opencode/skills/asher-jsonl-protocol` |
 | Project independence and removal-request policy | `README.md`, `README.pt-BR.md` |
 | Native Linux bootstrap | `Asher.Linux/README.md` |
-| Cursor compatibility layer | `.cursor/rules/` (temporary; not the source of truth) |
 
 ## Validation
 

@@ -196,11 +196,9 @@ namespace Asher.Patching.ContentPatcher.V2
                     }
 
                     if (conflicts.Count > 0)
-                    {
                         found.Add(
                             "ambiguous loaders for asset type '" + loader.AssetTypeFullName + "': '" +
                             loader.TypeName + "' and '" + string.Join("', '", conflicts) + "'");
-                    }
                 }
             }
 

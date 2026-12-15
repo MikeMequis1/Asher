@@ -1,7 +1,7 @@
 name: Unit tests
 
-# Guard for the xUnit projects under Tests/. The ContentPatcher PoC projects have their own
-# workflow (poc-tests.yml) because they live outside Asher.sln on purpose.
+# Guard for the xUnit projects under Tests/ and the solution build. ContentPatcher v2
+# (including Song/Effect loaders) is covered by Asher.Services.Tests.
 
 on:
   pull_request:
@@ -16,6 +16,7 @@ on:
       - 'Patches/Asher.Patching.ContentPatcher/**'
       - 'Patches/Asher.Patching.SessionState/**'
       - 'Patches/Asher.Patching.RichPresence/**'
+      - 'Tools/Asher.ContentPatcher.EffectPackager/**'
       - 'Asher.sln'
       - 'global.json'
       - '.github/workflows/unit-tests.yml'
@@ -30,6 +31,8 @@ on:
       - 'Asher.Runtime/**'
       - 'Asher.Runtime.Staging/**'
       - 'Patches/Asher.Patching.Audio/**'
+      - 'Patches/Asher.Patching.ContentPatcher/**'
+      - 'Tools/Asher.ContentPatcher.EffectPackager/**'
       - 'Asher.sln'
       - 'global.json'
       - '.github/workflows/unit-tests.yml'

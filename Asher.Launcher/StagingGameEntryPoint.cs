@@ -1,10 +1,8 @@
+using System.Reflection;
 using Asher.Runtime;
 using Asher.Runtime.Bootstrap;
 using Asher.Runtime.Core;
 using Asher.Runtime.Staging;
-using System;
-using System.IO;
-using System.Reflection;
 
 #nullable disable
 
@@ -33,9 +31,7 @@ namespace Asher.Launcher
             var realExe = Path.Combine(gameDir, "DustAET.real.exe");
 
             if (!File.Exists(realExe))
-            {
                 return GameEntryResult.Fail("working copy is missing " + realExe);
-            }
 
             AppDomain.CurrentDomain.AssemblyResolve += (sender, args) => Resolve(asherDir, modsDir, args);
 
@@ -50,17 +46,13 @@ namespace Asher.Launcher
 
                 var programType = gameAssembly.GetType("Dust.Program");
                 if (programType == null)
-                {
                     return GameEntryResult.Fail("Dust.Program not found in working copy assembly");
-                }
 
                 var mainMethod = programType.GetMethod(
                     "Main",
                     BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
                 if (mainMethod == null)
-                {
                     return GameEntryResult.Fail("Dust.Program.Main not found");
-                }
 
                 TaskbarIcon.Apply(realExe);
                 mainMethod.Invoke(null, new object[] { context.Arguments });

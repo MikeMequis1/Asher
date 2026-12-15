@@ -1,11 +1,11 @@
-using Asher.Runtime.Bootstrap;
-using Asher.Runtime.Core;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using Asher.Runtime.Bootstrap;
+using Asher.Runtime.Core;
 
 namespace Asher.Runtime
 {
@@ -48,10 +48,8 @@ namespace Asher.Runtime
             // the game assembly exists silently skips game-type patches, so wait for it first.
             var gameAssembly = WaitForGameAssembly();
             if (gameAssembly == null)
-            {
                 throw new InvalidOperationException(
                     "Timed out waiting for the DustAET game assembly before applying patches.");
-            }
 
             Console.WriteLine("[Asher] Game assembly ready: " + gameAssembly.GetName().Name);
 

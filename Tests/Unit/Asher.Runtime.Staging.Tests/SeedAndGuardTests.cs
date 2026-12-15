@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Asher.Runtime.Staging;
 using Xunit;
 
 namespace Asher.Runtime.Staging.Tests
@@ -25,7 +23,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Copies_and_preserves_source()
+        public void CopiesAndPreservesSource()
         {
             using (var root = new TempRoot())
             {
@@ -45,7 +43,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Missing_source_does_not_create_a_file()
+        public void MissingSourceDoesNotCreateAFile()
         {
             using (var root = new TempRoot())
             {
@@ -64,7 +62,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Existing_destination_with_same_hash_is_skipped()
+        public void ExistingDestinationWithSameHashIsSkipped()
         {
             using (var root = new TempRoot())
             {
@@ -84,7 +82,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Existing_destination_with_different_hash_is_preserved()
+        public void ExistingDestinationWithDifferentHashIsPreserved()
         {
             using (var root = new TempRoot())
             {
@@ -106,7 +104,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Unauthorized_source_is_rejected()
+        public void UnauthorizedSourceIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -127,7 +125,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Hash_mismatch_after_copy_is_reported()
+        public void HashMismatchAfterCopyIsReported()
         {
             using (var root = new TempRoot())
             {
@@ -158,7 +156,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class WriteGuardPolicyTests
     {
         [Fact]
-        public void Allowlist_uses_directory_boundaries()
+        public void AllowlistUsesDirectoryBoundaries()
         {
             using (var root = new TempRoot())
             {
@@ -174,7 +172,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Unresolvable_and_empty_paths_are_blocked()
+        public void UnresolvableAndEmptyPathsAreBlocked()
         {
             var policy = new WriteGuardPolicy(new[] { Path.GetTempPath() });
             Assert.Equal(GuardDecision.Blocked, policy.Classify(string.Empty));
@@ -185,7 +183,7 @@ namespace Asher.Runtime.Staging.Tests
     public sealed class CurrentDirectoryTests
     {
         [Fact]
-        public void Restores_directory_on_success()
+        public void RestoresDirectoryOnSuccess()
         {
             using (var root = new TempRoot())
             {
@@ -199,7 +197,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Restores_directory_on_exception()
+        public void RestoresDirectoryOnException()
         {
             using (var root = new TempRoot())
             {

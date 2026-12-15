@@ -10,7 +10,7 @@ namespace Asher.Services.Tests;
 public sealed class WindowsRuntimeDeploymentTests
 {
     [Fact]
-    public void RequiredRuntimeFiles_IncludesStagingAssemblyUsedByLauncherMain()
+    public void RequiredRuntimeFilesIncludesStagingAssemblyUsedByLauncherMain()
     {
         Assert.Contains(
             "Asher.Runtime.Staging.dll",
@@ -22,13 +22,13 @@ public sealed class WindowsRuntimeDeploymentTests
     /// so the failure is unambiguously about the missing notice.
     /// </summary>
     [Fact]
-    public void RequiredRuntimeFiles_IncludeThirdPartyNotices()
+    public void RequiredRuntimeFilesIncludeThirdPartyNotices()
     {
         Assert.Contains("THIRD-PARTY-NOTICES.md", new WindowsRuntimeDeployment().RequiredRuntimeFiles);
     }
 
     [Fact]
-    public void DeployRuntimeFiles_FailsWhenNoticesAreMissingFromPayload()
+    public void DeployRuntimeFilesFailsWhenNoticesAreMissingFromPayload()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -45,7 +45,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void DeployRuntimeFiles_CopiesNoticesNextToHarmony()
+    public void DeployRuntimeFilesCopiesNoticesNextToHarmony()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -60,7 +60,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void DeployRuntimeFiles_FailsWhenStagingAssemblyIsMissingFromPayload()    {
+    public void DeployRuntimeFilesFailsWhenStagingAssemblyIsMissingFromPayload()    {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
         var source = temp.CreateDirectory("payload");
@@ -75,7 +75,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void IsRuntimeInstalled_AcceptsLegacyCoreFilesAndRequiresAllOfThem()
+    public void IsRuntimeInstalledAcceptsLegacyCoreFilesAndRequiresAllOfThem()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -92,7 +92,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void DeployRuntimeFiles_RejectsModernHarmonyAssembly()
+    public void DeployRuntimeFilesRejectsModernHarmonyAssembly()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -112,7 +112,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void FeatureModules_DeployAsDefaultMods()
+    public void FeatureModulesDeployAsDefaultMods()
     {
         var deployment = new WindowsRuntimeDeployment();
 
@@ -123,7 +123,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void DeployDefaultMods_CopiesEveryListedMod()
+    public void DeployDefaultModsCopiesEveryListedMod()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -145,7 +145,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void DeployDefaultMods_CopiesAudioNativeDependencyIntoSupportFolder()
+    public void DeployDefaultModsCopiesAudioNativeDependencyIntoSupportFolder()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");
@@ -161,7 +161,7 @@ public sealed class WindowsRuntimeDeploymentTests
     }
 
     [Fact]
-    public void DeployDefaultMods_DoesNotOverwriteUserAudioConfig()
+    public void DeployDefaultModsDoesNotOverwriteUserAudioConfig()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder("game");

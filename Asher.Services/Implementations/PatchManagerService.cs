@@ -113,11 +113,9 @@ namespace Asher.Services.Implementations
                 }
 
                 if (string.Equals(modFileName, RichPresenceModFile, StringComparison.OrdinalIgnoreCase))
-                {
                     SyncDependencyState(
                         AsherPaths.GetModsFolderPath(gameFolder),
                         AsherPaths.GetDisabledModsFolderPath(gameFolder));
-                }
 
                 return Task.FromResult(true);
             }

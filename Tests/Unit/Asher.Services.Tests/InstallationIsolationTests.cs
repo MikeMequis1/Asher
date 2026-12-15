@@ -21,7 +21,7 @@ public class InstallationIsolationTests
     }
 
     [Fact]
-    public void Restore_uses_the_backup_of_the_same_installation()
+    public void RestoreUsesTheBackupOfTheSameInstallation()
     {
         using var temp = new TempDirectory();
         var first = CreateInstalledGame(temp, "first", "first-backup");
@@ -34,7 +34,7 @@ public class InstallationIsolationTests
     }
 
     [Fact]
-    public void Restore_of_one_installation_does_not_touch_the_other()
+    public void RestoreOfOneInstallationDoesNotTouchTheOther()
     {
         using var temp = new TempDirectory();
         var first = CreateInstalledGame(temp, "first", "first-backup");
@@ -48,7 +48,7 @@ public class InstallationIsolationTests
     }
 
     [Fact]
-    public void Backups_and_markers_are_independent()
+    public void BackupsAndMarkersAreIndependent()
     {
         using var temp = new TempDirectory();
         var first = CreateInstalledGame(temp, "first", "first-backup");
@@ -64,7 +64,7 @@ public class InstallationIsolationTests
     }
 
     [Fact]
-    public async Task Uninstall_restores_only_the_target_installation()
+    public async Task UninstallRestoresOnlyTheTargetInstallation()
     {
         using var temp = new TempDirectory();
         var first = CreateInstalledGame(temp, "first", "first-backup");

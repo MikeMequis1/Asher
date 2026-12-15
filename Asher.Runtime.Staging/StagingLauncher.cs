@@ -15,16 +15,12 @@ namespace Asher.Runtime.Staging
         {
             result = null;
             if (string.IsNullOrWhiteSpace(baseDirectory))
-            {
                 return false;
-            }
 
             var configPath = Path.Combine(baseDirectory, "Asher", StagingOptions.FileName);
             var options = StagingOptions.Load(configPath, StagingOptions.DefaultStagingRoot());
             if (!options.Enabled)
-            {
                 return false;
-            }
 
             var log = new StagingFileLog();
             try

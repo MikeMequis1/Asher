@@ -70,44 +70,44 @@ namespace Asher.Patching.Audio
         [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
         public static extern uint FAudioCreate(out IntPtr audio, uint flags, uint processor);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudio_GetDeviceCount(IntPtr audio, out uint count);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudio_GetDeviceCount")]
+        public static extern uint GetDeviceCount(IntPtr audio, out uint count);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudio_CreateMasteringVoice(
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudio_CreateMasteringVoice")]
+        public static extern uint CreateMasteringVoice(
             IntPtr audio, out IntPtr voice, uint channels, uint sampleRate, uint flags,
             uint deviceIndex, IntPtr effectChain);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudio_CreateSourceVoice(
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudio_CreateSourceVoice")]
+        public static extern uint CreateSourceVoice(
             IntPtr audio, out IntPtr voice, ref WaveFormatEx format, uint flags,
             float maxFrequencyRatio, IntPtr callback, IntPtr sends, IntPtr effectChain);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudioSourceVoice_SubmitSourceBuffer(
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioSourceVoice_SubmitSourceBuffer")]
+        public static extern uint SubmitSourceBuffer(
             IntPtr voice, ref Buffer buffer, IntPtr bufferWma);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudioSourceVoice_Start(IntPtr voice, uint flags, uint operationSet);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioSourceVoice_Start")]
+        public static extern uint Start(IntPtr voice, uint flags, uint operationSet);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudioSourceVoice_Stop(IntPtr voice, uint flags, uint operationSet);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioSourceVoice_Stop")]
+        public static extern uint Stop(IntPtr voice, uint flags, uint operationSet);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudioSourceVoice_FlushSourceBuffers(IntPtr voice);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioSourceVoice_FlushSourceBuffers")]
+        public static extern uint FlushSourceBuffers(IntPtr voice);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void FAudioSourceVoice_GetState(
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioSourceVoice_GetState")]
+        public static extern void GetState(
             IntPtr voice, out VoiceState state, uint flags);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudioVoice_SetVolume(IntPtr voice, float volume, uint operationSet);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioVoice_SetVolume")]
+        public static extern uint SetVolume(IntPtr voice, float volume, uint operationSet);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void FAudioVoice_DestroyVoice(IntPtr voice);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioVoice_DestroyVoice")]
+        public static extern void DestroyVoice(IntPtr voice);
 
-        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
-        public static extern uint FAudio_Release(IntPtr audio);
+        [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudio_Release")]
+        public static extern uint Release(IntPtr audio);
 
         public static string Error(uint code)
         {

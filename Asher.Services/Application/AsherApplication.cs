@@ -1,11 +1,9 @@
 using Asher.Core;
 using Asher.Core.Models;
 using Asher.Core.Shortcuts;
-using Asher.Services;
 using Asher.Services.Application.Contracts;
 using Asher.Services.Hosting;
 using Asher.Services.Implementations;
-using Asher.Services.Staging;
 
 namespace Asher.Services.Application
 {
@@ -38,18 +36,12 @@ namespace Asher.Services.Application
             if (!shortcut.IsValid)
             {
                 if (string.IsNullOrWhiteSpace(next.FullscreenShortcut) || !next.FullscreenShortcutEnabled)
-                {
                     next.FullscreenShortcut = ShortcutPolicy.DefaultShortcut;
-                }
                 else
-                {
                     throw new ArgumentException(shortcut.Reason);
-                }
             }
             else
-            {
                 next.FullscreenShortcut = shortcut.Normalized;
-            }
 
             // The active installation is owned by the catalog. Legacy GameFolderPath is an output
             // mirror only, so a stale renderer draft can never re-activate or re-add an entry.
@@ -420,14 +412,12 @@ namespace Asher.Services.Application
 
         public void MarkInstalled(string gameFolderPath, string gameVersion)
         {
-            InstallFlowTrace.Log("MarkInstalled", $"path={gameFolderPath} version={gameVersion}");
             _services.Installations.MarkInstalled(gameFolderPath, gameVersion);
         }
 
         public void MarkUninstalled(string? gameFolderPath = null)
         {
             var path = gameFolderPath ?? GetActiveInstallationPath() ?? string.Empty;
-            InstallFlowTrace.Log("MarkUninstalled", $"path={path}");
             _services.Installations.MarkUninstalled(path);
         }
 

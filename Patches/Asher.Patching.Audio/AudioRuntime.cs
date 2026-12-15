@@ -1,9 +1,9 @@
-using Asher.SDK;
 using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using Asher.SDK;
 
 namespace Asher.Patching.Audio
 {
@@ -279,13 +279,11 @@ namespace Asher.Patching.Audio
             _lastLoggedVolume = -1;
             _state = AudioState.Idle;
             if (instance != null)
-            {
                 AudioLog.Write("instance", cue, "stopped",
                     "producer=" + (instance.ProducerAlive ? "alive" : "stopped") +
                     " monitor=" + (instance.MonitorAlive ? "alive" : "stopped") +
                     " voiceDestroyed=" + instance.VoiceDestroyed +
                     " underruns=" + instance.Underruns);
-            }
             AudioLog.Write("stop", cue, "custom_stopped", reason);
         }
 

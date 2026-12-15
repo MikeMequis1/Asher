@@ -95,9 +95,7 @@ namespace Asher.Runtime.Staging
                 _mutex = new Mutex(false, _name);
                 _held = _mutex.WaitOne(0);
                 if (!_held)
-                {
                     detail = "another Asher staging session holds " + _name;
-                }
                 return _held;
             }
             catch (Exception ex)

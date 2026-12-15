@@ -134,7 +134,7 @@ namespace Asher.Services.Tests
     public class SessionMemberBinderTests
     {
         [Fact]
-        public void Resolves_all_members_by_name_and_signature()
+        public void ResolvesAllMembersByNameAndSignature()
         {
             var binder = SessionMemberBinder.Bind(typeof(Dust.Game1));
 
@@ -147,7 +147,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Missing_required_members_are_reported()
+        public void MissingRequiredMembersAreReported()
         {
             var binder = SessionMemberBinder.Bind(typeof(BrokenGame1));
 
@@ -157,7 +157,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Wrong_optional_field_type_is_reported_not_thrown()
+        public void WrongOptionalFieldTypeIsReportedNotThrown()
         {
             var binder = SessionMemberBinder.Bind(typeof(WrongMapGame1));
 
@@ -167,7 +167,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Reader_reads_fake_game_members()
+        public void ReaderReadsFakeGameMembers()
         {
             Dust.Game1.gameMode = Dust.Game1.GameModes.Game;
             Dust.Game1.map = new Dust.MapClasses.Map { path = "forest01", regionName = "forest" };

@@ -1,8 +1,5 @@
-using Asher.Core;
 using Asher.Services.Implementations;
 using Asher.Services.Interfaces;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 
 namespace Asher.Services.Tests;
 
@@ -29,7 +26,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task State_NoConfig_ReportsNoConfigButModuleInstalled()
+    public async Task StateNoConfigReportsNoConfigButModuleInstalled()
     {
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
@@ -46,7 +43,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Import_CopiesAssetAndPersistsConfig()
+    public async Task ImportCopiesAssetAndPersistsConfig()
     {
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
@@ -71,7 +68,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Remove_RemovesAssociationButKeepsAsset()
+    public async Task RemoveRemovesAssociationButKeepsAsset()
     {
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
@@ -91,7 +88,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Import_InvalidConfig_IsRefusedAndFileIsPreserved()
+    public async Task ImportInvalidConfigIsRefusedAndFileIsPreserved()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -110,7 +107,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Import_RejectsUnsupportedWav()
+    public async Task ImportRejectsUnsupportedWav()
     {
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
@@ -126,7 +123,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Import_SameAssetForTwoCues_ReusesFileAndReportsShared()
+    public async Task ImportSameAssetForTwoCuesReusesFileAndReportsShared()
     {
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
@@ -144,7 +141,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Import_MissingSource_IsRefused()
+    public async Task ImportMissingSourceIsRefused()
     {
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
@@ -156,7 +153,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task State_EscapesAndMissingAssetsAreReported()
+    public async Task StateEscapesAndMissingAssetsAreReported()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -177,7 +174,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_AbsentFieldReadsAsZeroDb()
+    public async Task GainAbsentFieldReadsAsZeroDb()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -192,7 +189,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_SetPersistsAndOnlyAffectsThatCue()
+    public async Task GainSetPersistsAndOnlyAffectsThatCue()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -215,7 +212,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_ZeroAndNonZeroResetRoundTrip()
+    public async Task GainZeroAndNonZeroResetRoundTrip()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -234,7 +231,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_RoundsToHalfDecibelSteps()
+    public async Task GainRoundsToHalfDecibelSteps()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -257,7 +254,7 @@ public sealed class AudioReplacementServiceTests
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.NegativeInfinity)]
-    public async Task Gain_RejectsValuesOutsideTheSupportedRange(double gainDb)
+    public async Task GainRejectsValuesOutsideTheSupportedRange(double gainDb)
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -276,7 +273,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_AcceptsExactLimits()
+    public async Task GainAcceptsExactLimits()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -293,7 +290,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_UnknownCueOrUnconfiguredCueFails()
+    public async Task GainUnknownCueOrUnconfiguredCueFails()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -309,7 +306,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_PreservesUnknownFieldsAndEntries()
+    public async Task GainPreservesUnknownFieldsAndEntries()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -334,7 +331,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_InvalidStoredValueMarksConfigInvalid()
+    public async Task GainInvalidStoredValueMarksConfigInvalid()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)
@@ -353,7 +350,7 @@ public sealed class AudioReplacementServiceTests
     }
 
     [Fact]
-    public async Task Gain_WriteFailureLeavesConfigIntact()
+    public async Task GainWriteFailureLeavesConfigIntact()
     {
         var (temp, launch, _, module) = CreateInstall();
         using (temp)

@@ -39,7 +39,7 @@ public class PatchManagerManagedModsTests
         Path.Combine(game, "Asher", "Mods", "disabled", fileName);
 
     [Fact]
-    public async Task Fullscreen_patch_is_listed_and_can_be_toggled()
+    public async Task FullscreenPatchIsListedAndCanBeToggled()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -58,7 +58,7 @@ public class PatchManagerManagedModsTests
     }
 
     [Fact]
-    public async Task Switch_language_patch_is_listed_and_can_be_toggled()
+    public async Task SwitchLanguagePatchIsListedAndCanBeToggled()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -77,7 +77,7 @@ public class PatchManagerManagedModsTests
     }
 
     [Fact]
-    public async Task Rich_presence_keeps_session_state_enabled_and_hidden_as_dependency()
+    public async Task RichPresenceKeepsSessionStateEnabledAndHiddenAsDependency()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");

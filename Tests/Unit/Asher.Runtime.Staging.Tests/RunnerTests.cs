@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Asher.Runtime.Staging;
 using Xunit;
 
 namespace Asher.Runtime.Staging.Tests
@@ -52,7 +50,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Disabled_mode_touches_nothing()
+        public void DisabledModeTouchesNothing()
         {
             using (var root = new TempRoot())
             {
@@ -72,7 +70,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Enabled_mode_prepares_session_and_never_starts_the_game()
+        public void EnabledModePreparesSessionAndNeverStartsTheGame()
         {
             using (var root = new TempRoot())
             {
@@ -122,7 +120,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Duplicate_session_id_is_rejected()
+        public void DuplicateSessionIdIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -138,7 +136,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Relative_staging_root_is_rejected()
+        public void RelativeStagingRootIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -151,7 +149,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Present_mutex_aborts_without_creating_a_session()
+        public void PresentMutexAbortsWithoutCreatingASession()
         {
             using (var root = new TempRoot())
             {
@@ -165,7 +163,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Unknown_mutex_aborts()
+        public void UnknownMutexAborts()
         {
             using (var root = new TempRoot())
             {
@@ -176,7 +174,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Hook_install_failure_never_arms_the_session()
+        public void HookInstallFailureNeverArmsTheSession()
         {
             using (var root = new TempRoot())
             {
@@ -193,7 +191,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Probe_result_outside_staging_is_rejected()
+        public void ProbeResultOutsideStagingIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -210,7 +208,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Probe_failure_uninstalls_the_hook()
+        public void ProbeFailureUninstallsTheHook()
         {
             using (var root = new TempRoot())
             {
@@ -224,7 +222,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Probe_exception_is_contained()
+        public void ProbeExceptionIsContained()
         {
             using (var root = new TempRoot())
             {
@@ -237,7 +235,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Guard_failure_uninstalls_the_hook()
+        public void GuardFailureUninstallsTheHook()
         {
             using (var root = new TempRoot())
             {
@@ -251,7 +249,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Reparse_point_root_is_rejected_before_any_session()
+        public void ReparsePointRootIsRejectedBeforeAnySession()
         {
             using (var root = new TempRoot())
             {
@@ -269,7 +267,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Armed_session_from_a_previous_run_is_marked_orphaned()
+        public void ArmedSessionFromAPreviousRunIsMarkedOrphaned()
         {
             using (var root = new TempRoot())
             {
@@ -292,7 +290,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Preparing_session_from_a_previous_crash_is_marked_orphaned()
+        public void PreparingSessionFromAPreviousCrashIsMarkedOrphaned()
         {
             using (var root = new TempRoot())
             {
@@ -316,7 +314,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Close_removes_hooks_and_marks_closed()
+        public void CloseRemovesHooksAndMarksClosed()
         {
             using (var root = new TempRoot())
             {

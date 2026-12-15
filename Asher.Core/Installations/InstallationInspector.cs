@@ -1,6 +1,6 @@
+using System.Diagnostics;
 using Asher.Core.Models;
 using Asher.Core.Platform;
-using System.Diagnostics;
 
 namespace Asher.Core.Installations
 {

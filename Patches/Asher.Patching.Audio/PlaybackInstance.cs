@@ -212,9 +212,7 @@ namespace Asher.Patching.Audio
                 {
                     var state = _backend.GetState(_voice);
                     if (state.SamplesPlayed > 0 && _firstAudioMs < 0 && _startTimestamp != 0)
-                    {
                         _firstAudioMs = (Stopwatch.GetTimestamp() - _startTimestamp) * 1000.0 / Stopwatch.Frequency;
-                    }
                     if (state.BuffersQueued == 0 && _ended == 0)
                         Interlocked.Increment(ref _underruns);
                 }
@@ -240,12 +238,10 @@ namespace Asher.Patching.Audio
             var monitorStopped = _monitor == null || _monitor.Join(1000);
             _cleanupSafe = producerStopped && monitorStopped;
             if (!_cleanupSafe)
-            {
                 // shortcut: keep voice/buffers/source allocated when a thread fails to join within
                 // the timeout rather than freeing memory it may still use; revisit if ReadFrames
                 // becomes cancellable or cleanup can be retried after thread exit.
                 return;
-            }
 
             if (_voice != IntPtr.Zero)
             {

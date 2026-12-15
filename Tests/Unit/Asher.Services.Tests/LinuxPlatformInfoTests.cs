@@ -5,7 +5,7 @@ namespace Asher.Services.Tests
     public class LinuxPlatformInfoTests
     {
         [Fact]
-        public void Describes_bootstrap_layout()
+        public void DescribesBootstrapLayout()
         {
             var info = new LinuxPlatformInfo();
 
@@ -20,7 +20,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Settings_directory_uses_xdg_config_home()
+        public void SettingsDirectoryUsesXdgConfigHome()
         {
             var original = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
 
@@ -39,7 +39,7 @@ namespace Asher.Services.Tests
         }
 
         [Fact]
-        public void Settings_directory_falls_back_to_home_config()
+        public void SettingsDirectoryFallsBackToHomeConfig()
         {
             var originalXdg = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
             var originalHome = Environment.GetEnvironmentVariable("HOME");

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Asher.Services.ContentPatcher
 {
     public sealed class ContentPatchConfig

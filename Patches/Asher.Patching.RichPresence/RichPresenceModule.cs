@@ -1,10 +1,10 @@
+using System;
+using System.Linq;
+using System.Reflection;
 using Asher.SDK.Logging;
 using Asher.SDK.Patching.Core;
 using Asher.SDK.Session;
 using HarmonyLib;
-using System;
-using System.Linq;
-using System.Reflection;
 
 namespace Asher.Patching.RichPresence
 {

@@ -6,7 +6,7 @@ namespace Asher.Services.Tests;
 public sealed class GameplaySettingsDiffTests
 {
     [Fact]
-    public void Ui_language_and_theme_do_not_count_as_gameplay_changes()
+    public void UiLanguageAndThemeDoNotCountAsGameplayChanges()
     {
         var before = new AsherSettings { Language = "pt-BR", Theme = "Light" };
         var after = new AsherSettings { Language = "en-US", Theme = "Dark" };
@@ -15,7 +15,7 @@ public sealed class GameplaySettingsDiffTests
     }
 
     [Fact]
-    public void Game_language_shortcut_and_rich_presence_do_count()
+    public void GameLanguageShortcutAndRichPresenceDoCount()
     {
         var baseline = new AsherSettings();
 

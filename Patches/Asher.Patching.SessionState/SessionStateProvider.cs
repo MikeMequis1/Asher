@@ -1,6 +1,6 @@
-using Asher.SDK.Session;
 using System;
 using System.Threading;
+using Asher.SDK.Session;
 
 namespace Asher.Patching.SessionState
 {
@@ -182,10 +182,8 @@ namespace Asher.Patching.SessionState
             };
 
             if (raw.CurrentHealth.HasValue && raw.MaximumHealth.HasValue && raw.MaximumHealth.Value > 0)
-            {
                 builder.HealthPercentage =
                     100.0 * raw.CurrentHealth.Value / raw.MaximumHealth.Value;
-            }
             else if (raw.LifeBarPercent.HasValue && !float.IsNaN(raw.LifeBarPercent.Value)
                      && !float.IsInfinity(raw.LifeBarPercent.Value))
             {

@@ -1,12 +1,11 @@
 using Asher.Patching.ContentPatcher;
-using Xunit;
 
 namespace Asher.Services.Tests;
 
 public sealed class ReplacementOwnershipTests
 {
     [Fact]
-    public void Track_SameReferenceTwice_CountsOnce()
+    public void TrackSameReferenceTwiceCountsOnce()
     {
         var ownership = new ReplacementOwnership();
         var item = new FakeDisposable();
@@ -18,7 +17,7 @@ public sealed class ReplacementOwnershipTests
     }
 
     [Fact]
-    public void DisposeAll_DisposesEachOnce_AndClearsRegistry()
+    public void DisposeAllDisposesEachOnceAndClearsRegistry()
     {
         var ownership = new ReplacementOwnership();
         var first = new FakeDisposable();
@@ -38,7 +37,7 @@ public sealed class ReplacementOwnershipTests
     }
 
     [Fact]
-    public void DisposeAll_ContinuesAfterFailure_AndReportsEveryFailure()
+    public void DisposeAllContinuesAfterFailureAndReportsEveryFailure()
     {
         var ownership = new ReplacementOwnership();
         var failing = new FakeDisposable { ThrowOnDispose = true };
@@ -56,7 +55,7 @@ public sealed class ReplacementOwnershipTests
     }
 
     [Fact]
-    public void DisposeAll_AllowsReloadAfterUnload()
+    public void DisposeAllAllowsReloadAfterUnload()
     {
         var ownership = new ReplacementOwnership();
         var first = new FakeDisposable();
@@ -72,7 +71,7 @@ public sealed class ReplacementOwnershipTests
     }
 
     [Fact]
-    public void Track_ObjectsWithEqualOverrides_AreTreatedAsDistinctReferences()
+    public void TrackObjectsWithEqualOverridesAreTreatedAsDistinctReferences()
     {
         var ownership = new ReplacementOwnership();
         var first = new AlwaysEqualDisposable();
@@ -89,7 +88,7 @@ public sealed class ReplacementOwnershipTests
     }
 
     [Fact]
-    public void DisposeAll_DoesNotDisposeUnregisteredObjects()
+    public void DisposeAllDoesNotDisposeUnregisteredObjects()
     {
         var ownership = new ReplacementOwnership();
         var tracked = new FakeDisposable();
@@ -103,7 +102,7 @@ public sealed class ReplacementOwnershipTests
     }
 
     [Fact]
-    public void DisposeAll_ThrowingCallback_DoesNotInterruptRemainingDisposals()
+    public void DisposeAllThrowingCallbackDoesNotInterruptRemainingDisposals()
     {
         var ownership = new ReplacementOwnership();
         var first = new FakeDisposable { ThrowOnDispose = true };

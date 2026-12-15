@@ -5,7 +5,7 @@ namespace Asher.SDK.Session
 {
     /// <summary>
     /// Process-wide access point for the normalized session snapshot.
-    /// Consumers (e.g. a future Rich Presence module) use this instead of game types.
+    /// Consumers such as the Rich Presence module use this instead of game types.
     /// </summary>
     public static class SessionStateHub
     {

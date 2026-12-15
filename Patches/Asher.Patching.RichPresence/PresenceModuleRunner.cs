@@ -121,9 +121,7 @@ namespace Asher.Patching.RichPresence
                                 loaded.Config.ToOptions());
                         }
                         else
-                        {
                             LogConfigError(loaded.Error);
-                        }
                     }
 
                     _service?.Poll();

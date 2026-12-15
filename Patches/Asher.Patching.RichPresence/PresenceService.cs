@@ -1,5 +1,5 @@
-using Asher.SDK.Session;
 using System;
+using Asher.SDK.Session;
 
 namespace Asher.Patching.RichPresence
 {
@@ -101,9 +101,7 @@ namespace Asher.Patching.RichPresence
             if (!result.Success)
             {
                 if (result.Status == PresenceSendStatus.Rejected)
-                {
                     LogSendError("send rejected: " + result.Error, now);
-                }
                 else
                 {
                     LogSendError("send failed: " + result.Error, now);

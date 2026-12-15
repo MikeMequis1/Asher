@@ -120,13 +120,11 @@ namespace Asher.Services.Implementations
                 }
 
                 if ((corFlags & CorFlags.Requires32Bit) == 0)
-                {
                     return Invalid(
                         "invalid",
                         "architecture_unsupported",
                         "Module is not marked x86/32-bit required for the game runtime.",
                         sha256: ComputeSha256(filePath));
-                }
 
                 var metadata = pe.GetMetadataReader();
                 var definition = metadata.GetAssemblyDefinition();

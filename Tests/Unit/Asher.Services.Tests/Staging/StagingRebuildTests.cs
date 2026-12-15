@@ -47,7 +47,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_creates_a_new_active_profile_and_preserves_the_old_one()
+    public void RebuildCreatesANewActiveProfileAndPreservesTheOldOne()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -81,7 +81,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_failure_keeps_the_previous_profile_and_cleans_the_new_copy()
+    public void RebuildFailureKeepsThePreviousProfileAndCleansTheNewCopy()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -100,7 +100,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_is_blocked_while_a_session_is_active()
+    public void RebuildIsBlockedWhileASessionIsActive()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -116,7 +116,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_blocks_a_concurrent_rebuild()
+    public void RebuildBlocksAConcurrentRebuild()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -141,7 +141,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_reference_swap_failure_keeps_the_old_profile()
+    public void RebuildReferenceSwapFailureKeepsTheOldProfile()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -160,7 +160,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_rejects_unknown_profiles()
+    public void RebuildRejectsUnknownProfiles()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -171,7 +171,7 @@ public sealed class StagingRebuildTests
     }
 
     [Fact]
-    public void Rebuild_integrity_failure_keeps_the_previous_profile()
+    public void RebuildIntegrityFailureKeepsThePreviousProfile()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -189,7 +189,7 @@ public sealed class StagingRebuildTests
         Assert.True(Directory.Exists(first.WorkingCopyPath));
     }
     [Fact]
-    public void Rebuild_hash_manifest_failure_keeps_the_previous_profile()
+    public void RebuildHashManifestFailureKeepsThePreviousProfile()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -271,10 +271,8 @@ public sealed class StagingRebuildTests
             _calls++;
             var result = _inner.Build(request);
             if (_calls >= 2 && result.Success)
-            {
                 // Occupy the manifest path with a directory so the hash manifest write fails.
                 Directory.CreateDirectory(Path.Combine(request.SessionRoot, "hashes.txt"));
-            }
             return result;
         }
     }
@@ -291,9 +289,7 @@ public sealed class StagingRebuildTests
             _calls++;
             var result = _inner.Build(request);
             if (_calls >= 2 && result.Success)
-            {
                 File.WriteAllText(Path.Combine(request.DestinationRoot, "DustAET.real.exe"), "corrupted");
-            }
             return result;
         }
     }

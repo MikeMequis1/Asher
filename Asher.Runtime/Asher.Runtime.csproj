@@ -64,6 +64,9 @@
     <Compile Include="RuntimeEntry.cs" />
     <Compile Include="RuntimeBootstrap.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="..\SharedAssemblyInfo.cs">
+      <Link>Properties\SharedAssemblyInfo.cs</Link>
+    </Compile>
     <Compile Include="RuntimeLogger.cs" />
     <Compile Include="RuntimeLoggerAdapter.cs" />
   </ItemGroup>

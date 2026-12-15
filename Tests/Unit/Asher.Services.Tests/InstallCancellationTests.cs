@@ -43,7 +43,7 @@ public class InstallCancellationTests
     }
 
     [Fact]
-    public async Task Cancelling_during_install_stops_before_the_executable_swap()
+    public async Task CancellingDuringInstallStopsBeforeTheExecutableSwap()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -62,7 +62,7 @@ public class InstallCancellationTests
     }
 
     [Fact]
-    public async Task Pre_cancelled_install_does_not_touch_the_game_folder()
+    public async Task PreCancelledInstallDoesNotTouchTheGameFolder()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -79,7 +79,7 @@ public class InstallCancellationTests
     }
 
     [Fact]
-    public async Task Pre_cancelled_uninstall_keeps_the_installation()
+    public async Task PreCancelledUninstallKeepsTheInstallation()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");

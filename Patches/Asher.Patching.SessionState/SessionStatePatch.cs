@@ -1,11 +1,11 @@
-using Asher.SDK.Logging;
-using Asher.SDK.Patching.Core;
-using Asher.SDK.Session;
-using HarmonyLib;
 using System;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using Asher.SDK.Logging;
+using Asher.SDK.Patching.Core;
+using Asher.SDK.Session;
+using HarmonyLib;
 
 namespace Asher.Patching.SessionState
 {
@@ -40,11 +40,9 @@ namespace Asher.Patching.SessionState
             }
 
             if (binder.MissingOptional.Count > 0)
-            {
                 AsherLog.Warning(
                     "[SessionState] Optional members unavailable (null in snapshots): " +
                     string.Join(", ", binder.MissingOptional));
-            }
 
             try
             {

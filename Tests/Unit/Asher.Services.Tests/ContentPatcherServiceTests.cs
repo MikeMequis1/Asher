@@ -21,7 +21,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Adding_the_same_target_twice_keeps_the_new_asset()
+    public async Task AddingTheSameTargetTwiceKeepsTheNewAsset()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -39,7 +39,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Switching_installations_targets_the_new_game_folder_only()
+    public async Task SwitchingInstallationsTargetsTheNewGameFolderOnly()
     {
         using var temp = new TempDirectory();
         var firstGame = temp.CreateDirectory("first");
@@ -66,7 +66,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Add_from_a_file_already_inside_assets_references_it_without_copying()
+    public async Task AddFromAFileAlreadyInsideAssetsReferencesItWithoutCopying()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -85,7 +85,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Update_replacement_changes_fields_without_duplicating_the_entry()
+    public async Task UpdateReplacementChangesFieldsWithoutDuplicatingTheEntry()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -111,7 +111,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Update_rejects_a_target_used_by_another_entry()
+    public async Task UpdateRejectsATargetUsedByAnotherEntry()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -132,7 +132,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Update_enabled_only_keeps_the_asset()
+    public async Task UpdateEnabledOnlyKeepsTheAsset()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -154,7 +154,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Update_accepts_a_source_already_inside_assets()
+    public async Task UpdateAcceptsASourceAlreadyInsideAssets()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -179,7 +179,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Update_with_missing_source_leaves_the_manifest_unchanged()
+    public async Task UpdateWithMissingSourceLeavesTheManifestUnchanged()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -198,7 +198,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task Removing_one_entry_keeps_an_asset_shared_by_another()
+    public async Task RemovingOneEntryKeepsAnAssetSharedByAnother()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -224,7 +224,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public async Task V2_manifest_blocks_v1_edits_and_is_preserved()
+    public async Task V2ManifestBlocksV1EditsAndIsPreserved()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -255,7 +255,7 @@ public class ContentPatcherServiceTests
     }
 
     [Fact]
-    public void V1_manifest_state_is_reported_without_v2()
+    public void V1ManifestStateIsReportedWithoutV2()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");

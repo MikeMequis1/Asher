@@ -83,7 +83,6 @@ namespace Asher.Patching.RichPresence
         public sealed class GameplayConfig
         {
             public bool? RichPresenceEnabled { get; set; }
-            public string? RichPresencePreset { get; set; }
             public bool? RichPresenceShowRegion { get; set; }
             public bool? RichPresenceShowLevel { get; set; }
             public bool? RichPresenceShowProgress { get; set; }

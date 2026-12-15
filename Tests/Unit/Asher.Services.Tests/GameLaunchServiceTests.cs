@@ -73,7 +73,7 @@ public class GameLaunchServiceTests
     };
 
     [Fact]
-    public void Resolve_uses_the_active_installation()
+    public void ResolveUsesTheActiveInstallation()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
@@ -88,7 +88,7 @@ public class GameLaunchServiceTests
     }
 
     [Fact]
-    public void Resolve_does_not_fall_back_when_the_active_is_not_installed()
+    public void ResolveDoesNotFallBackWhenTheActiveIsNotInstalled()
     {
         using var temp = new TempDirectory();
         var active = temp.CreateDirectory("active");

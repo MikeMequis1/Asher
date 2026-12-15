@@ -28,13 +28,9 @@ namespace Asher.Host
                 failures += RunInstallUninstallPaths(app);
 
                 if (live)
-                {
                     failures += RunLiveOperations(app, args);
-                }
                 else
-                {
                     PrintSkippedMutatingOperations();
-                }
 
                 Console.WriteLine();
                 Console.WriteLine(failures == 0
@@ -137,25 +133,17 @@ namespace Asher.Host
                     failures++;
                 }
                 else
-                {
                     Console.WriteLine("[OK] IAsherApplication.LaunchGame()");
-                }
             }
 
             if (args.Any(a => a.Equals("--toggle-mod", StringComparison.OrdinalIgnoreCase)))
-            {
                 failures += RunModToggle(app, args);
-            }
 
             if (args.Any(a => a.Equals("--install", StringComparison.OrdinalIgnoreCase)))
-            {
                 Console.WriteLine("[SKIP] --install not run automatically (destructive). Validate InstallAsync via contract manually.");
-            }
 
             if (args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase)))
-            {
                 Console.WriteLine("[SKIP] --uninstall not run automatically (destructive). Validate UninstallAsync via contract manually.");
-            }
 
             Console.WriteLine();
             return failures;

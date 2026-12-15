@@ -1,5 +1,4 @@
 using Asher.Core.Platform;
-using System.IO;
 
 namespace Asher.Core
 {

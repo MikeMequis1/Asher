@@ -1,7 +1,7 @@
-﻿using Asher.SDK.Patching;
-using HarmonyLib;
-using System;
+﻿using System;
 using System.Linq;
+using Asher.SDK.Patching;
+using HarmonyLib;
 
 namespace Asher.Runtime.Bootstrap
 {
@@ -68,9 +68,7 @@ namespace Asher.Runtime.Bootstrap
                 HarmonyLifecycleBootstrap.InitializeIfNeeded();
             }
             else
-            {
                 RuntimeLogger.Info("[PatchModuleLoader] Nenhum módulo de lifecycle detectado, hooks não serão aplicados.");
-            }
 
             _loaded = true;
         }

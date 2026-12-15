@@ -1,8 +1,8 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
 using Asher.Services.Application;
 using Asher.Services.Application.Contracts;
 using Asher.Services.Hosting;
-using System.Collections.Concurrent;
-using System.Text.Json;
 
 namespace Asher.Host.Jsonl
 {
@@ -483,15 +483,11 @@ namespace Asher.Host.Jsonl
 
                     string? stagingRoot = null;
                     if (request.Params.TryGetProperty("stagingRoot", out var rootElement))
-                    {
                         stagingRoot = rootElement.GetString();
-                    }
 
                     string? displayName = null;
                     if (request.Params.TryGetProperty("name", out var nameElement))
-                    {
                         displayName = nameElement.GetString();
-                    }
 
                     var profile = _application.CreateStaging(createId.GetString()!, stagingRoot, displayName);
                     await WriteResponseAsync(request.RequestId, true, profile, null);

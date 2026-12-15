@@ -61,7 +61,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Creates_gog_staging_and_persists_profile()
+    public void CreatesGogStagingAndPersistsProfile()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -90,7 +90,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Steam_and_unknown_installations_are_rejected()
+    public void SteamAndUnknownInstallationsAreRejected()
     {
         using var temp = new TempDirectory();
         var steam = CreateSteamInstall(temp.Root);
@@ -117,7 +117,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Creates_multiple_named_profiles_and_uses_configured_default_root()
+    public void CreatesMultipleNamedProfilesAndUsesConfiguredDefaultRoot()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -143,7 +143,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Source_changes_mark_the_staging_outdated()
+    public void SourceChangesMarkTheStagingOutdated()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -161,7 +161,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Modified_working_copy_is_corrupted()
+    public void ModifiedWorkingCopyIsCorrupted()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -176,7 +176,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Missing_working_copy_file_is_incomplete()
+    public void MissingWorkingCopyFileIsIncomplete()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -190,7 +190,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Copy_failure_marks_the_profile_failed_and_never_ready()
+    public void CopyFailureMarksTheProfileFailedAndNeverReady()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -204,7 +204,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Source_installation_is_never_modified()
+    public void SourceInstallationIsNeverModified()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -218,7 +218,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Working_copy_is_physically_independent_from_the_source()
+    public void WorkingCopyIsPhysicallyIndependentFromTheSource()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -232,7 +232,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Removal_requires_confirmation_and_save_policy()
+    public void RemovalRequiresConfirmationAndSavePolicy()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -245,7 +245,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Removing_active_profile_promotes_the_remaining_copy()
+    public void RemovingActiveProfilePromotesTheRemainingCopy()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -262,7 +262,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Removal_is_blocked_while_a_session_is_active()
+    public void RemovalIsBlockedWhileASessionIsActive()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -283,7 +283,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Unknown_profile_validate_returns_missing()
+    public void UnknownProfileValidateReturnsMissing()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -293,7 +293,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Staging_operations_never_request_gameplay_config_writes()
+    public void StagingOperationsNeverRequestGameplayConfigWrites()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -314,7 +314,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Full_validation_detects_non_critical_content_change_with_preserved_metadata()
+    public void FullValidationDetectsNonCriticalContentChangeWithPreservedMetadata()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -343,7 +343,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Full_validation_creates_a_baseline_for_legacy_profiles()
+    public void FullValidationCreatesABaselineForLegacyProfiles()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -360,7 +360,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Resolve_folder_returns_the_profile_root_and_rejects_unknown_or_missing()
+    public void ResolveFolderReturnsTheProfileRootAndRejectsUnknownOrMissing()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);
@@ -379,7 +379,7 @@ public sealed class StagingServiceTests
     }
 
     [Fact]
-    public void Creating_on_a_steam_installation_fails_even_when_called_directly()
+    public void CreatingOnASteamInstallationFailsEvenWhenCalledDirectly()
     {
         using var temp = new TempDirectory();
         var steam = CreateSteamInstall(temp.Root);
@@ -392,7 +392,7 @@ public sealed class StagingServiceTests
         Assert.Contains("steam", profile.LastError, StringComparison.OrdinalIgnoreCase);
     }
     [Fact]
-    public void Full_validation_detects_unexpected_extra_files()
+    public void FullValidationDetectsUnexpectedExtraFiles()
     {
         using var temp = new TempDirectory();
         var install = CreateGogInstall(temp.Root);

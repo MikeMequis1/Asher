@@ -8,7 +8,7 @@ namespace Asher.Services.Tests;
 public class AsherSettingsTests
 {
     [Fact]
-    public void Windows_always_writes_portable_settings()
+    public void WindowsAlwaysWritesPortableSettings()
     {
         var missingBase = Path.Combine(Path.GetTempPath(), "asher-portable-none");
 
@@ -17,7 +17,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Linux_skips_portable_settings_without_marker()
+    public void LinuxSkipsPortableSettingsWithoutMarker()
     {
         using var temp = new TempDirectory();
 
@@ -26,7 +26,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Linux_writes_portable_settings_with_marker()
+    public void LinuxWritesPortableSettingsWithMarker()
     {
         using var temp = new TempDirectory();
         temp.WriteFile(AsherPaths.PortableMarkerFileName, string.Empty);
@@ -36,7 +36,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Installations_and_active_id_round_trip_through_json()
+    public void InstallationsAndActiveIdRoundTripThroughJson()
     {
         var settings = new AsherSettings
         {
@@ -70,7 +70,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Save_propagates_write_failure_instead_of_swallowing_it()
+    public void SavePropagatesWriteFailureInsteadOfSwallowingIt()
     {
         using var temp = new TempDirectory();
         AsherPaths.SetConfigDirectoryOverride(temp.Root);
@@ -90,7 +90,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Corrupt_settings_are_preserved_instead_of_being_overwritten_silently()
+    public void CorruptSettingsArePreservedInsteadOfBeingOverwrittenSilently()
     {
         using var temp = new TempDirectory();
         AsherPaths.SetConfigDirectoryOverride(temp.Root);
@@ -110,7 +110,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Config_override_ignores_portable_mirror_and_writes_only_override_path()
+    public void ConfigOverrideIgnoresPortableMirrorAndWritesOnlyOverridePath()
     {
         using var temp = new TempDirectory();
         AsherPaths.SetConfigDirectoryOverride(temp.Root);
@@ -134,7 +134,7 @@ public class AsherSettingsTests
     }
 
     [Fact]
-    public void Save_writes_settings_atomically_without_leftover_temp_files()
+    public void SaveWritesSettingsAtomicallyWithoutLeftoverTempFiles()
     {
         using var temp = new TempDirectory();
         AsherPaths.SetConfigDirectoryOverride(temp.Root);

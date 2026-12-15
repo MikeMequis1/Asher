@@ -1,12 +1,11 @@
 using Asher.Patching.ContentPatcher;
-using Xunit;
 
 namespace Asher.Services.Tests;
 
 public sealed class ReplacementSessionTests
 {
     [Fact]
-    public void Probe_FirstServeThenCacheHitThenUnloadThenRebuild()
+    public void ProbeFirstServeThenCacheHitThenUnloadThenRebuild()
     {
         var session = new ReplacementSession();
         var logs = new List<string>();
@@ -61,7 +60,7 @@ public sealed class ReplacementSessionTests
     }
 
     [Fact]
-    public void EventsAfterUnload_AreObservableAgain()
+    public void EventsAfterUnloadAreObservableAgain()
     {
         var session = new ReplacementSession();
         var logs = new List<string>();
@@ -79,7 +78,7 @@ public sealed class ReplacementSessionTests
     }
 
     [Fact]
-    public void DifferentSessions_DoNotShareCacheOrLogState()
+    public void DifferentSessionsDoNotShareCacheOrLogState()
     {
         var logsA = new List<string>();
         var logsB = new List<string>();
@@ -109,7 +108,7 @@ public sealed class ReplacementSessionTests
     }
 
     [Fact]
-    public void TypeConflict_DoesNotRebuildAndKeepsCachedEntry()
+    public void TypeConflictDoesNotRebuildAndKeepsCachedEntry()
     {
         var session = new ReplacementSession();
         var logs = new List<string>();
@@ -132,7 +131,7 @@ public sealed class ReplacementSessionTests
     }
 
     [Fact]
-    public void NotUsable_DoesNotCacheOrTrack()
+    public void NotUsableDoesNotCacheOrTrack()
     {
         var session = new ReplacementSession();
         var logs = new List<string>();
@@ -147,7 +146,7 @@ public sealed class ReplacementSessionTests
     }
 
     [Fact]
-    public void DisposalFailure_IsReportedAndDoesNotAbortUnload()
+    public void DisposalFailureIsReportedAndDoesNotAbortUnload()
     {
         var session = new ReplacementSession();
         var logs = new List<string>();
@@ -169,7 +168,7 @@ public sealed class ReplacementSessionTests
     }
 
     [Fact]
-    public void ConcurrentServe_UnderManagerLock_PreservesCacheIntegrity()
+    public void ConcurrentServeUnderManagerLockPreservesCacheIntegrity()
     {
         const int workers = 6;
         const int perWorker = 100;

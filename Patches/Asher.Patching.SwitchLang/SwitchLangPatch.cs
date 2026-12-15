@@ -1,13 +1,12 @@
-using Asher.SDK.Logging;
-using Asher.SDK.Patching;
-using Asher.SDK.Patching.Core;
-using HarmonyLib;
 using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Web.Script.Serialization;
+using Asher.SDK.Logging;
+using Asher.SDK.Patching.Core;
+using HarmonyLib;
 
 namespace Asher.Patching.SwitchLang
 {
@@ -51,6 +50,8 @@ namespace Asher.Patching.SwitchLang
                     return;
                 }
 
+                // DefaultThread covers threads created after PreInit; Current covers the game's
+                // main thread, where the game's resources and strings are initialized.
                 CultureInfo.DefaultThreadCurrentCulture = culture;
                 CultureInfo.DefaultThreadCurrentUICulture = culture;
                 CultureInfo.CurrentCulture = culture;

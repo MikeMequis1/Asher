@@ -45,10 +45,13 @@ Rules that follow from the table:
 
 Recorded facts live in the repository, not in this skill. Canonical references:
 
-- `docs/content-patcher/CONTENTPATCHER-V1.md` — ContentPatcher v1: architecture, initialization,
-  wrappers, cache, ownership, configuration, compatibility, tests, runtime evidence, diagnostics and
-  limitations. Read this before any ContentPatcher work.
-- `docs/Cross-Platform-Architecture.md` — platform contracts and Linux layout/build/packaging.
+- `docs/content-patcher/CONTENTPATCHER-V2.md` - Content Patcher v2 contract: opt-in activation,
+  loader registry, Texture2D/Song/Effect loaders, runtime evidence and compatibility matrix. Read
+  this before v2 ContentPatcher work.
+- `docs/content-patcher/CONTENTPATCHER-V1.md` - ContentPatcher v1 baseline: architecture,
+  initialization, wrappers, cache, ownership, configuration, compatibility, tests, runtime evidence,
+  diagnostics and limitations.
+- `docs/Cross-Platform-Architecture.md` - platform contracts and Linux layout/build/packaging.
 - `AGENTS.md` — project contract and component map.
 - `Asher.Linux/README.md` — native bootstrap.
 
@@ -67,10 +70,12 @@ What the lab expects, and why it matters:
 - The SDK contracts are `Asher.SDK/Patching/IAsherPatchModule.cs`,
   `IAsherLifecycleModule.cs`, `IAsherPreInitModule.cs`. A patch that cannot be expressed through them
   is an architecture question, not a quick fix.
-- ContentPatcher lives at `Patches/Asher.Patching.ContentPatcher/`. Its current state, verified
-  root causes (static fields, generic-method limitation) and validated scope are in
-  `docs/content-patcher/CONTENTPATCHER-V1.md`. Read it before re-deriving. v1 is runtime-validated
-  for `Texture2D` (`gfx/ui/main_menu`); other asset types are not supported.
+- ContentPatcher lives at `Patches/Asher.Patching.ContentPatcher/`. V1 state, verified root causes
+  (static fields, generic-method limitation) and validated scope are in
+  `docs/content-patcher/CONTENTPATCHER-V1.md`; v2 loaders (Texture2D/Song/Effect), tests, runtime
+  evidence and compatibility matrix are in `docs/content-patcher/CONTENTPATCHER-V2.md`. Both v1 and
+  v2 are runtime-validated for `Texture2D`; v2 Effect/Song have documented partial coverage. Read
+  before re-deriving.
 - Intercepting a `ContentManager` is instance substitution, not a method detour: the instance owns a
   loaded-asset cache and is `IDisposable`. Timing, double loads, and disposal are part of the design,
   not an afterthought.
@@ -164,7 +169,8 @@ note the rest as unknowns.
 Do not add numbered investigation reports or a historical investigation trail to the repository. Keep
 working notes in a scratch directory outside the repo (for example `%TEMP%\asher-re-work\`). When a
 finding changes the project's current understanding, update the canonical document that owns it
-(usually `docs/content-patcher/CONTENTPATCHER-V1.md`) with the durable, verified facts only.
+(`docs/content-patcher/CONTENTPATCHER-V1.md` or `CONTENTPATCHER-V2.md` depending on the v1/v2 scope)
+with the durable, verified facts only.
 
 A scratch note should still be checkable:
 
@@ -233,8 +239,8 @@ automatically. Do not create repository investigation reports just to record the
 - Preserve the installation layout, JSONL contracts, and launcher chain. A finding that suggests
   changing them is an architecture decision for the user, not an implementation detail.
 - Before proposing a patch, check it against the SDK lifecycle actually available
-  (`PreInit` / `Lifecycle` / `Patch`), and against the canonical
-  `docs/content-patcher/CONTENTPATCHER-V1.md` limitations.
+  (`PreInit` / `Lifecycle` / `Patch`), and against the canonical ContentPatcher
+  `CONTENTPATCHER-V1.md` / `CONTENTPATCHER-V2.md` limitations.
 - Validation order: build the touched project (`-p:Platform=x86` for the .NET Framework side), run
   unit/smoke tests, then real-game validation only with approval. Logs:
   `<game>/Asher/AsherLogs/runtime_*.log`.

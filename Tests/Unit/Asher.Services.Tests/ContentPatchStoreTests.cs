@@ -1,7 +1,6 @@
 using Asher.Services.ContentPatcher;
 using Asher.Services.Implementations;
 using Asher.Services.Interfaces;
-using Xunit;
 
 namespace Asher.Services.Tests;
 
@@ -15,26 +14,26 @@ public sealed class ContentPatchStoreTests
     [InlineData("Content\\gfx\\ui\\logo.xnb", "gfx/ui/logo")]
     [InlineData("content/GFX/UI/Logo.XNB", "GFX/UI/Logo")]
     [InlineData("  Content/gfx/ui/logo.xnb  ", "gfx/ui/logo")]
-    public void NormalizeTarget_StripsPrefixAndExtension(string input, string expected)
+    public void NormalizeTargetStripsPrefixAndExtension(string input, string expected)
     {
         Assert.Equal(expected, ContentPatchStore.NormalizeTarget(input));
     }
 
     [Fact]
-    public void NormalizeTarget_EmptyInputReturnsEmpty()
+    public void NormalizeTargetEmptyInputReturnsEmpty()
     {
         Assert.Equal(string.Empty, ContentPatchStore.NormalizeTarget("   "));
     }
 
     [Fact]
-    public void BuildAssetFileName_DefaultsToPngWhenSourceHasNoExtension()
+    public void BuildAssetFileNameDefaultsToPngWhenSourceHasNoExtension()
     {
         var name = ContentPatchStore.BuildAssetFileName("Content/gfx/ui/logo.xnb", string.Empty);
         Assert.Equal("gfx_ui_logo.png", name);
     }
 
     [Fact]
-    public void ResolveAssetPath_AcceptsNestedPathInsideAssets()
+    public void ResolveAssetPathAcceptsNestedPathInsideAssets()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -47,7 +46,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void ResolveAssetPath_RejectsParentTraversal()
+    public void ResolveAssetPathRejectsParentTraversal()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -57,7 +56,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void ResolveAssetPath_RejectsEmptyPath()
+    public void ResolveAssetPathRejectsEmptyPath()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -67,7 +66,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void ResolveAssetPath_RejectsAbsolutePath()
+    public void ResolveAssetPathRejectsAbsolutePath()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -77,14 +76,14 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void BuildAssetFileName_FlattensSlashesAndKeepsExtension()
+    public void BuildAssetFileNameFlattensSlashesAndKeepsExtension()
     {
         var name = ContentPatchStore.BuildAssetFileName("gfx/ui/logo", ".png");
         Assert.Equal("gfx_ui_logo.png", name);
     }
 
     [Fact]
-    public void SaveAndLoad_RoundTripsEntries()
+    public void SaveAndLoadRoundTripsEntries()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -106,7 +105,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void Load_ThrowsOnMalformedConfigInsteadOfReturningEmptyConfig()
+    public void LoadThrowsOnMalformedConfigInsteadOfReturningEmptyConfig()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -117,7 +116,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void Save_leavesNoTemporaryFileBehind()
+    public void SaveLeavesNoTemporaryFileBehind()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -128,7 +127,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public void ResolveAssetPath_RejectsTraversal()
+    public void ResolveAssetPathRejectsTraversal()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();
@@ -138,7 +137,7 @@ public sealed class ContentPatchStoreTests
     }
 
     [Fact]
-    public async Task AddReplacement_CopiesAssetAndUpsertsEntry()
+    public async Task AddReplacementCopiesAssetAndUpsertsEntry()
     {
         using var temp = new TempDirectory();
         var game = temp.CreateGameFolder();

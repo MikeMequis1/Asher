@@ -15,7 +15,7 @@ public class GameFolderServiceTests
     }
 
     [Fact]
-    public void DetectGameFolders_returns_distinct_existing_paths()
+    public void DetectGameFoldersReturnsDistinctExistingPaths()
     {
         using var temp = new TempDirectory();
         var valid = temp.CreateDirectory("valid");
@@ -38,7 +38,7 @@ public class GameFolderServiceTests
     }
 
     [Fact]
-    public void DetectGameFolders_marks_invalid_folder_but_keeps_it()
+    public void DetectGameFoldersMarksInvalidFolderButKeepsIt()
     {
         using var temp = new TempDirectory();
         var invalid = temp.CreateDirectory("invalid");
@@ -57,7 +57,7 @@ public class GameFolderServiceTests
     }
 
     [Fact]
-    public void DetectGameFolders_preserves_discovery_order()
+    public void DetectGameFoldersPreservesDiscoveryOrder()
     {
         using var temp = new TempDirectory();
         var first = temp.CreateDirectory("first");

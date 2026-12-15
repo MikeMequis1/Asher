@@ -4,9 +4,9 @@ using System.IO;
 namespace Asher.Patching.ContentPatcher.V2
 {
     /// <summary>
-    /// Cheap content guard for Song files, adapted from the validated Song PoC. Song's internal
-    /// constructor accepts random bytes and only fails later in MediaPlayer, so WMA/ASF and MP3
-    /// headers are checked here. This is a header check, not a full decode.
+    /// Cheap content guard for Song files validated for Dust. Song's internal constructor accepts
+    /// random bytes and only fails later in MediaPlayer, so WMA/ASF and MP3 headers are checked here.
+    /// This is a header check, not a full decode.
     /// </summary>
     public static class SongAudioSignature
     {

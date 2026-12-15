@@ -46,9 +46,7 @@ namespace Asher.Runtime.Staging
         public static StagingOptions Load(string path, string defaultRoot)
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-            {
                 return Disabled();
-            }
 
             try
             {
@@ -121,13 +119,9 @@ namespace Asher.Runtime.Staging
             {
                 int slot;
                 if (int.TryParse(part.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out slot) && slot >= 0)
-                {
                     slots.Add(slot);
-                }
                 else
-                {
                     return NoSlots;
-                }
             }
             return slots.ToArray();
         }

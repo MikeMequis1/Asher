@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using Asher.Runtime.Staging;
 using Xunit;
 
 namespace Asher.Runtime.Staging.Tests
@@ -67,7 +65,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Copies_everything_needed_and_records_hashes()
+        public void CopiesEverythingNeededAndRecordsHashes()
         {
             using (var root = new TempRoot())
             {
@@ -110,7 +108,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Missing_critical_file_aborts_before_copying()
+        public void MissingCriticalFileAbortsBeforeCopying()
         {
             using (var root = new TempRoot())
             {
@@ -125,7 +123,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Non_empty_destination_without_manifest_is_rejected()
+        public void NonEmptyDestinationWithoutManifestIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -141,7 +139,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Second_build_is_idempotent()
+        public void SecondBuildIsIdempotent()
         {
             using (var root = new TempRoot())
             {
@@ -159,7 +157,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Corrupted_destination_fails_verification()
+        public void CorruptedDestinationFailsVerification()
         {
             using (var root = new TempRoot())
             {
@@ -177,7 +175,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Copy_failure_reports_failure_and_leaves_partial_copy()
+        public void CopyFailureReportsFailureAndLeavesPartialCopy()
         {
             using (var root = new TempRoot())
             {
@@ -203,7 +201,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Reparse_point_in_source_is_rejected()
+        public void ReparsePointInSourceIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -222,7 +220,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Reparse_directory_is_rejected_before_copying_its_files()
+        public void ReparseDirectoryIsRejectedBeforeCopyingItsFiles()
         {
             using (var root = new TempRoot())
             {
@@ -243,7 +241,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Destination_outside_session_is_rejected()
+        public void DestinationOutsideSessionIsRejected()
         {
             using (var root = new TempRoot())
             {
@@ -265,7 +263,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Long_paths_abort_the_copy()
+        public void LongPathsAbortTheCopy()
         {
             using (var root = new TempRoot())
             {
@@ -278,7 +276,7 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
-        public void Distribution_detection_separates_gog_steam_and_unknown()
+        public void DistributionDetectionSeparatesGogSteamAndUnknown()
         {
             using (var root = new TempRoot())
             {

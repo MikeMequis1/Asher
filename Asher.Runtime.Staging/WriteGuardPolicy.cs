@@ -56,9 +56,7 @@ namespace Asher.Runtime.Staging
             foreach (var root in _allowRoots)
             {
                 if (StagingPaths.IsUnder(root, canonical))
-                {
                     return GuardDecision.Allowed;
-                }
             }
 
             return GuardDecision.Blocked;

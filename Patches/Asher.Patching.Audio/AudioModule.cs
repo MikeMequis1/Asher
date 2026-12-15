@@ -1,9 +1,9 @@
-using Asher.SDK;
-using Asher.SDK.Patching;
-using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Asher.SDK;
+using Asher.SDK.Patching;
+using HarmonyLib;
 
 namespace Asher.Patching.Audio
 {

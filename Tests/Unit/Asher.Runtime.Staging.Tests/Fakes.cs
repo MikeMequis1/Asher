@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Asher.Runtime.Staging;
 
 namespace Asher.Runtime.Staging.Tests
 {
@@ -61,9 +60,7 @@ namespace Asher.Runtime.Staging.Tests
             {
                 if (string.Equals(candidate, full, StringComparison.OrdinalIgnoreCase)) return candidate;
                 if (full.StartsWith(candidate + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                {
                     return candidate;
-                }
             }
             return null;
         }

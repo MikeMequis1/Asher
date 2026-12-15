@@ -1,12 +1,11 @@
-using Asher.SDK.Logging;
-using Asher.SDK.Patching.Core;
-using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Web.Script.Serialization;
+using Asher.SDK.Logging;
+using Asher.SDK.Patching.Core;
+using HarmonyLib;
 
 namespace Asher.Patching.FullscreenSwitch
 {

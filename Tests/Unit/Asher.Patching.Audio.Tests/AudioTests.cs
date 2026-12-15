@@ -1,20 +1,19 @@
-using Asher.Patching.Audio;
-using Asher.SDK.Audio;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
+using Asher.SDK.Audio;
 using Xunit;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace Asher.Patching.Audio.Tests
 {
-    public sealed class MusicApiTests
+    public sealed class MusicApiTests : IDisposable
     {
+        public void Dispose() => Music.Clear();
+
         [Fact]
-        public void Replace_DirectCall_ResolvesRelativeToCallingAssembly()
+        public void ReplaceDirectCallResolvesRelativeToCallingAssembly()
         {
             Music.Clear();
             string asset = WriteTestAsset("api-direct.wav");
@@ -25,7 +24,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Replace_ViaHelper_StillUsesCallingAssembly()
+        public void ReplaceViaHelperStillUsesCallingAssembly()
         {
             Music.Clear();
             WriteTestAsset("api-helper.wav");
@@ -34,7 +33,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Replace_ViaLambda_StillUsesCallingAssembly()
+        public void ReplaceViaLambdaStillUsesCallingAssembly()
         {
             Music.Clear();
             WriteTestAsset("api-lambda.wav");
@@ -44,7 +43,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Replace_RejectsTraversalAndAbsolutePaths()
+        public void ReplaceRejectsTraversalAndAbsolutePaths()
         {
             Music.Clear();
             Assert.Throws<ArgumentException>(() => Music.Replace("forest", "../api.wav"));
@@ -52,7 +51,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Replace_RejectsMissingAsset()
+        public void ReplaceRejectsMissingAsset()
         {
             Music.Clear();
             Assert.Throws<FileNotFoundException>(() => Music.Replace("forest", "TestData/missing.wav"));
@@ -76,7 +75,7 @@ namespace Asher.Patching.Audio.Tests
     public sealed class AudioConfigTests
     {
         [Fact]
-        public void Load_ValidEntry_ResolvesAndValidates()
+        public void LoadValidEntryResolvesAndValidates()
         {
             using (var dir = new TempDir())
             {
@@ -90,14 +89,14 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Load_MissingFile_IsEmptyAndSafe()
+        public void LoadMissingFileIsEmptyAndSafe()
         {
             using (var dir = new TempDir())
                 Assert.Empty(AudioConfig.Load(dir.Path).Cues);
         }
 
         [Fact]
-        public void Load_InvalidJson_IsEmptyAndSafe()
+        public void LoadInvalidJsonIsEmptyAndSafe()
         {
             using (var dir = new TempDir())
             {
@@ -107,7 +106,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Load_DuplicateDisabledMissingAndTraversalEntriesAreRejectedIndividually()
+        public void LoadDuplicateDisabledMissingAndTraversalEntriesAreRejectedIndividually()
         {
             using (var dir = new TempDir())
             {
@@ -126,7 +125,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void TryResolve_RejectsTraversalAndAbsolutePaths()
+        public void TryResolveRejectsTraversalAndAbsolutePaths()
         {
             using (var dir = new TempDir())
             {
@@ -189,7 +188,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Dispose_IsIdempotent()
+        public void DisposeIsIdempotent()
         {
             using (var dir = new TempDir())
             {
@@ -205,7 +204,7 @@ namespace Asher.Patching.Audio.Tests
     public sealed class CueVolumeMapTests
     {
         [Fact]
-        public void Forest_MatchesOriginalCueAttenuation()
+        public void ForestMatchesOriginalCueAttenuation()
         {
             Assert.InRange(CueVolumeMap.GainFor("forest"), 0.1668f, 0.1670f);
             Assert.Equal(1f, CueVolumeMap.GainFor("unknown-cue"));
@@ -217,7 +216,7 @@ namespace Asher.Patching.Audio.Tests
     public sealed class AudioModulePathTests
     {
         [Fact]
-        public void ResolveModuleDirectory_PrefersAssemblySibling()
+        public void ResolveModuleDirectoryPrefersAssemblySibling()
         {
             string result = AudioModule.ResolveModuleDirectory(
                 Path.Combine("C:", "custom-mods"), Path.Combine("C:", "game"));
@@ -225,7 +224,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void ResolveModuleDirectory_FallsBackToDefaultLayout()
+        public void ResolveModuleDirectoryFallsBackToDefaultLayout()
         {
             string result = AudioModule.ResolveModuleDirectory(null, Path.Combine("C:", "game"));
             Assert.Equal(Path.Combine("C:", "game", "Asher", "Mods", "Asher.Patching.Audio"), result);
@@ -235,7 +234,7 @@ namespace Asher.Patching.Audio.Tests
     public sealed class AudioRuntimeTests
     {
         [Fact]
-        public void RuntimeWithoutDust_FailsOpen()
+        public void RuntimeWithoutDustFailsOpen()
         {
             using (var dir = new TempDir())
             {
@@ -251,7 +250,7 @@ namespace Asher.Patching.Audio.Tests
     public sealed class PlaybackOwnershipTests
     {
         [Fact]
-        public void ConstructorFailure_DisposesSourceOnce()
+        public void ConstructorFailureDisposesSourceOnce()
         {
             var source = new TrackingSource();
             var options = new AudioStreamOptions { BufferMilliseconds = 250, BufferCount = 4, Loop = true };

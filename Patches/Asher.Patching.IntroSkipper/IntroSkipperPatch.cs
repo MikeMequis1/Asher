@@ -1,9 +1,9 @@
-﻿using Asher.SDK.Logging;
-using Asher.SDK.Patching.Core;
-using HarmonyLib;
-using System;
+﻿using System;
 using System.Linq;
 using System.Reflection;
+using Asher.SDK.Logging;
+using Asher.SDK.Patching.Core;
+using HarmonyLib;
 
 namespace Asher.Patching.IntroSkipper
 {
@@ -51,11 +51,9 @@ namespace Asher.Patching.IntroSkipper
                     prefix: new HarmonyMethod(typeof(IntroSkipperPatch), nameof(DrawStartupPrefix)));
 
                 if (updateMethod != null)
-                {
                     harmony.Patch(
                         updateMethod,
                         postfix: new HarmonyMethod(typeof(IntroSkipperPatch), nameof(UpdatePostfix)));
-                }
             }
             catch (Exception ex)
             {

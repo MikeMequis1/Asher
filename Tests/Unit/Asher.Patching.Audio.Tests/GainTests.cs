@@ -1,5 +1,3 @@
-using Asher.Patching.Audio;
-using System;
 using System.IO;
 using Xunit;
 
@@ -13,19 +11,19 @@ namespace Asher.Patching.Audio.Tests
         [InlineData(0, 1.0)]
         [InlineData(6, 1.99526231496888)]
         [InlineData(12, 3.98107170553497)]
-        public void FromDb_MatchesTheDecibelTable(double gainDb, double expected)
+        public void FromDbMatchesTheDecibelTable(double gainDb, double expected)
         {
             Assert.Equal(expected, GainMath.FromDb(gainDb), 6);
         }
 
         [Fact]
-        public void FromDb_ZeroIsExactlyUnity()
+        public void FromDbZeroIsExactlyUnity()
         {
             Assert.Equal(1.0, GainMath.FromDb(0));
         }
 
         [Fact]
-        public void IsValid_AcceptsLimitsAndRejectsOutside()
+        public void IsValidAcceptsLimitsAndRejectsOutside()
         {
             Assert.True(GainMath.IsValid(-24));
             Assert.True(GainMath.IsValid(12));
@@ -38,7 +36,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void UserGain_MultipliesTheShippedCueGainOnce()
+        public void UserGainMultipliesTheShippedCueGainOnce()
         {
             double cueGain = CueVolumeMap.GainFor("forest");
             Assert.Equal(cueGain * GainMath.FromDb(0), cueGain, 6);
@@ -50,7 +48,7 @@ namespace Asher.Patching.Audio.Tests
     public sealed class GainConfigTests
     {
         [Fact]
-        public void Load_WithGainDb_ResolvesValue()
+        public void LoadWithGainDbResolvesValue()
         {
             using (var dir = new TempDir())
             {
@@ -64,7 +62,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Load_WithoutGainDb_IsZeroDb()
+        public void LoadWithoutGainDbIsZeroDb()
         {
             using (var dir = new TempDir())
             {
@@ -77,7 +75,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Load_OutOfRangeGainDbSkipsTheEntry()
+        public void LoadOutOfRangeGainDbSkipsTheEntry()
         {
             using (var dir = new TempDir())
             {
@@ -90,7 +88,7 @@ namespace Asher.Patching.Audio.Tests
         }
 
         [Fact]
-        public void Resolver_ReportsTheConfiguredGain()
+        public void ResolverReportsTheConfiguredGain()
         {
             using (var dir = new TempDir())
             {
