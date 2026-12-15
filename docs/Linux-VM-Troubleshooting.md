@@ -109,7 +109,8 @@ configured correctly. ... make sure that .../chrome-sandbox is owned by root and
 This affects the released `2.1.0` tarball too: plain `./Asher` fails, and users must pass
 `--no-sandbox` explicitly. It cannot be handled from `main.js` (the abort is pre-JS).
 
-Fixed at packaging time: `scripts/after-pack-linux.cjs` (registered as the electron-builder
+Fixed at packaging time: `scripts/after-pack-linux.cjs` (invoked through `scripts/after-pack.cjs`,
+the electron-builder
 `afterPack` hook) replaces the packaged ELF launcher with a small `Asher` shell wrapper and
 renames the real binary to `Asher.bin`. The wrapper:
 

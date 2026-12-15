@@ -6,7 +6,7 @@ import { resolveEmergencyTarget } from '../src/main/emergency-uninstall.js';
 import { buildReplaceAndRelaunchScript } from '../src/main/post-quit-helper.js';
 import { __testOnly } from '../src/main/environment-preflight.js';
 
-const APPROVED = 'https://github.com/MikeMequis/Asher/releases/download/v2.1.0/Asher-2.1.0-win32.zip';
+const APPROVED = 'https://github.com/MikeMequis/Asher/releases/download/v2.2.0/Asher-2.2.0-win-x64.zip';
 
 test('update policy accepts only the approved GitHub release asset URL', () => {
   assert.equal(isTrustedUpdateUrl(APPROVED), true);

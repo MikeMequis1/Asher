@@ -24,6 +24,7 @@ export function moduleState(mods, fileName) {
     (mod) => String(mod?.fileName ?? '').toLowerCase() === fileName.toLowerCase()
   );
   if (!match) return 'missing';
+  if (match.state === 'invalid' || match.state === 'unavailable') return match.state;
   return match.isEnabled ? 'enabled' : 'disabled';
 }
 
@@ -50,13 +51,16 @@ export function activePatchFeatures(mods) {
 
 /**
  * @param {{moduleInstalled?: boolean, nativePresent?: boolean, gameFolderPath?: string | null} | null | undefined} state
- * @returns {'available' | 'module_missing' | 'native_missing' | 'no_installation' | 'unknown'}
+ * @returns {'available' | 'module_missing' | 'module_disabled' | 'module_invalid' | 'module_unavailable' | 'native_missing' | 'no_installation' | 'unknown'}
  */
 export function audioAvailability(state, moduleModState = null) {
   if (!state) return 'unknown';
   if (!state.gameFolderPath) return 'no_installation';
   if (!state.moduleInstalled) {
-    return moduleModState === 'disabled' ? 'module_disabled' : 'module_missing';
+    if (moduleModState === 'disabled') return 'module_disabled';
+    if (moduleModState === 'invalid') return 'module_invalid';
+    if (moduleModState === 'unavailable') return 'module_unavailable';
+    return 'module_missing';
   }
   if (!state.nativePresent) return 'native_missing';
   return 'available';
@@ -77,6 +81,6 @@ export function canImportAudio({ availability, hasFile, busy, hostReady }) {
  */
 export function presencePreviewVisual({ enabled, moduleState }) {
   if (!enabled) return { demo: true, note: 'off' };
-  if (moduleState === 'missing' || moduleState === 'disabled') return { demo: true, note: 'module' };
+  if (moduleState !== 'enabled' && moduleState !== 'unknown') return { demo: true, note: 'module' };
   return { demo: false, note: null };
 }

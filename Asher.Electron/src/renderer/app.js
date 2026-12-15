@@ -253,6 +253,7 @@ const replacementError = document.getElementById('replacement-error');
 const replacementActionError = document.getElementById('replacement-action-error');
 const replacementList = document.getElementById('replacement-list');
 const replacementStats = document.getElementById('replacement-stats');
+const contentPatcherModeWarning = document.getElementById('content-patcher-mode-warning');
 const replacementActiveCountEl = document.getElementById('replacement-active-count');
 const replacementTotalCountEl = document.getElementById('replacement-total-count');
 
@@ -461,6 +462,7 @@ function renderSidebar() {
   const showNav = shell.isApplicationReady;
   sidebarNav.hidden = !showNav;
   appShell.classList.toggle('sidebar-collapsed', shell.sidebarCollapsed);
+  sidebarToggle.setAttribute('aria-expanded', String(!shell.sidebarCollapsed));
 
   if (!showNav) {
     sidebarNav.innerHTML = '';
@@ -1390,6 +1392,13 @@ function renderContentPatcher(forceFull = false) {
 }
 
 function renderContentPatcherChrome() {
+  const v2Blocked = contentPatcher.v2Blocked;
+  contentPatcherModeWarning.hidden = !v2Blocked;
+  contentPatcherModeWarning.textContent = v2Blocked ? t('contentPatcher.v2Blocked') : '';
+  contentTargetInput.disabled = v2Blocked;
+  contentSourceInput.disabled = v2Blocked;
+  contentBrowseButton.disabled = v2Blocked || !shell.isHostReady;
+
   replacementLoading.hidden = contentPatcher.loadState !== 'loading';
   replacementEmpty.hidden = contentPatcher.loadState !== 'empty';
   replacementError.hidden = contentPatcher.loadState !== 'error';
@@ -1412,7 +1421,8 @@ function renderContentPatcherChrome() {
 function updateContentAddButtonState() {
   const hasInputs =
     Boolean(contentTargetInput.value.trim()) && Boolean(contentSourceInput.value.trim());
-  contentAddButton.disabled = !hasInputs || contentPatcher.adding || !shell.isHostReady;
+  contentAddButton.disabled =
+    !hasInputs || contentPatcher.adding || !shell.isHostReady || contentPatcher.v2Blocked;
 }
 
 /**
@@ -1599,12 +1609,23 @@ function createModItem(mod) {
 
   info.append(title, description);
 
+  if (mod.state === 'invalid') {
+    const warning = document.createElement('div');
+    warning.className = 'error';
+    warning.textContent = t('manager.invalidHint', {
+      reason: mod.reason || mod.reasonCode || t('manager.invalid')
+    });
+    info.append(warning);
+  }
+
   const toggleLabel = document.createElement('label');
   toggleLabel.className = 'toggle-switch';
 
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.checked = mod.isEnabled;
+  checkbox.disabled =
+    mod.state === 'invalid' || mod.state === 'unavailable' || mod.state === 'missing';
   checkbox.setAttribute('role', 'switch');
   checkbox.setAttribute('aria-label', modStatusLabel(mod));
 
@@ -1629,6 +1650,12 @@ function modStatusLabel(mod) {
   const isUpdating = manager.togglingFileName === mod.fileName;
   if (isUpdating) {
     return t('manager.updating');
+  }
+  if (mod.state === 'invalid') {
+    return t('manager.invalid');
+  }
+  if (mod.state === 'unavailable') {
+    return t('manager.unavailable');
   }
 
   return mod.isEnabled ? t('manager.enabled') : t('manager.disabled');
@@ -1675,7 +1702,8 @@ function updateModRow(fileName, item = null) {
     suppressModToggleChange = false;
   }
 
-  checkbox.disabled = isUpdating;
+  checkbox.disabled =
+    isUpdating || mod.state === 'invalid' || mod.state === 'unavailable' || mod.state === 'missing';
   checkbox.setAttribute('aria-label', modStatusLabel(mod));
   toggleLabel.classList.toggle('toggle-switch-loading', isUpdating);
 }
@@ -1747,7 +1775,7 @@ function updatePresencePreview() {
     : t('settings.richPresenceCounter', { used: preview.stateLength, limit: preview.limit });
 
   const visual = presencePreviewVisual({
-    enabled: activeFeatures().richPresence,
+    enabled: draft.richPresenceEnabled !== false,
     moduleState: currentModuleState(MODULE_FILES.richPresence)
   });
   presencePreviewPanel.classList.toggle('is-demo', visual.demo);
@@ -1979,7 +2007,9 @@ function createStagingSection(installation) {
   }
 
   const profiles = Array.isArray(installation.stagings) ? installation.stagings : [];
-  const canCreate = installation.availability === 'valid';
+  const eligibility = installation.stagingEligibility ?? null;
+  const canCreate =
+    installation.availability === 'valid' && eligibility?.canCreate !== false;
   const section = document.createElement('div');
   section.className = 'installation-staging';
 
@@ -1987,6 +2017,11 @@ function createStagingSection(installation) {
   heading.className = 'installation-staging-title';
   heading.textContent = t('settings.staging.title');
   section.appendChild(heading);
+
+  const notice = document.createElement('div');
+  notice.className = 'field-hint';
+  notice.textContent = t('settings.staging.experimentalNotice');
+  section.appendChild(notice);
 
   if (!profiles.length) {
     const status = document.createElement('div');
@@ -2020,7 +2055,10 @@ function createStagingSection(installation) {
   } else {
     const hint = document.createElement('span');
     hint.className = 'field-hint';
-    hint.textContent = t('settings.staging.gogOnly');
+    hint.textContent =
+      eligibility?.reasonCode === 'steam_unsupported'
+        ? t('settings.staging.gogOnly')
+        : t('settings.staging.eligibilityUnavailable');
     section.appendChild(hint);
   }
 
@@ -2325,8 +2363,9 @@ installContinueButton.addEventListener('click', async () => {
     await launchGame.launchGame(shell.canLaunchGame);
     if (launchGame.errorMessage) {
       showActionBanner('error', launchGame.errorMessage);
+    } else {
+      await client.minimizeWindow();
     }
-    await client.minimizeWindow();
   }
 });
 retryInstallButton.addEventListener('click', async () => {
@@ -2493,6 +2532,22 @@ patchTabs.forEach((button) => {
     if (!button.dataset.patchTab) return;
     patchConfigTab = button.dataset.patchTab;
     renderPatchConfig();
+  });
+  button.addEventListener('keydown', (event) => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+    const visibleTabs = patchTabs.filter((tab) => !tab.hidden);
+    if (visibleTabs.length === 0) return;
+    const currentIndex = visibleTabs.indexOf(button);
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % visibleTabs.length;
+    if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + visibleTabs.length) % visibleTabs.length;
+    if (event.key === 'Home') nextIndex = 0;
+    if (event.key === 'End') nextIndex = visibleTabs.length - 1;
+    event.preventDefault();
+    const next = visibleTabs[nextIndex];
+    patchConfigTab = next.dataset.patchTab;
+    renderPatchConfig();
+    next.focus();
   });
 });
 

@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   line-height: 1.45;
   font-size: 16px;
@@ -14,7 +14,7 @@
   --border-strong: rgba(15, 32, 55, 0.22);
   --text: #102033;
   --text-secondary: #465b73;
-  --text-muted: #687b90;
+  --text-muted: #566b82;
   --accent: #1d5f99;
   --accent-hover: #164b7a;
   --accent-soft: #e1edf8;
@@ -104,6 +104,7 @@ textarea:focus-visible,
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #08111f;
   --surface: #0e1a2b;
   --surface-muted: #142236;

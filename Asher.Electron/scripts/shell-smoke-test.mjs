@@ -2,7 +2,7 @@
  * Headless smoke test for application shell startup flow.
  * Run: node scripts/shell-smoke-test.mjs
  */
-import { HostManager } from '../src/main/host-manager.js';
+import { createIsolatedHostManager } from './smoke-host.js';
 import { fetchApplicationState } from '../src/renderer/application-state.js';
 
 let failures = 0;
@@ -28,7 +28,7 @@ const client = {
 };
 
 async function main() {
-  const host = new HostManager();
+  const host = createIsolatedHostManager();
   globalThis.__shellHost = host;
 
   try {

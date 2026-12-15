@@ -32,6 +32,8 @@ export class ContentPatcherController {
   #adding = false;
   /** @type {PatcherNotifyOptions} */
   #lastNotify = { scope: 'full' };
+  /** @type {{ v1ManifestPresent?: boolean, v2ManifestPresent?: boolean, v2Active?: boolean, message?: string } | null} */
+  #serverState = null;
 
   /** @param {ApplicationClient} client */
   constructor(client) {
@@ -75,6 +77,14 @@ export class ContentPatcherController {
     return this.#replacements.length;
   }
 
+  get serverState() {
+    return this.#serverState;
+  }
+
+  get v2Blocked() {
+    return Boolean(this.#serverState?.v2Active);
+  }
+
   /**
    * @param {PatcherNotifyOptions} [options]
    */
@@ -100,6 +110,13 @@ export class ContentPatcherController {
     this.#setLoadState('loading');
 
     try {
+      const { result: state } = await this.client.invoke('getContentPatcherState');
+      this.#serverState = state ?? null;
+      if (this.v2Blocked) {
+        this.#replacements = [];
+        this.#setLoadState('empty');
+        return;
+      }
       const { result } = await this.client.invoke('getContentReplacements');
       const replacements = Array.isArray(result) ? result : [];
 
@@ -113,6 +130,7 @@ export class ContentPatcherController {
     } catch (err) {
       this.#errorMessage = classifyError(err).message;
       this.#replacements = [];
+      this.#serverState = null;
       this.#setLoadState('error');
     }
   }
@@ -123,6 +141,9 @@ export class ContentPatcherController {
    * @returns {Promise<boolean>}
    */
   async addReplacement(target, sourceFilePath) {
+    if (this.v2Blocked) {
+      return false;
+    }
     this.#actionError = null;
     this.#adding = true;
     this.#notify({ scope: 'chrome' });
@@ -154,6 +175,9 @@ export class ContentPatcherController {
    * @returns {Promise<boolean>}
    */
   async removeReplacement(target) {
+    if (this.v2Blocked) {
+      return false;
+    }
     this.#actionError = null;
     this.#busyTarget = target;
     this.#notify({ scope: 'chrome', target });
@@ -185,6 +209,9 @@ export class ContentPatcherController {
    * @returns {Promise<boolean>}
    */
   async updateReplacement(originalTarget, target, sourceFilePath, enabled) {
+    if (this.v2Blocked) {
+      return false;
+    }
     this.#actionError = null;
     this.#busyTarget = originalTarget;
     this.#notify({ scope: 'chrome', target: originalTarget });
@@ -219,6 +246,9 @@ export class ContentPatcherController {
    * @returns {Promise<boolean>}
    */
   async setReplacementEnabled(target, enabled) {
+    if (this.v2Blocked) {
+      return false;
+    }
     const replacement = this.#replacements.find((item) => item.target === target);
     if (!replacement || this.#busyTarget) {
       return false;

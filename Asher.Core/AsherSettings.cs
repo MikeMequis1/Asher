@@ -79,8 +79,19 @@ namespace Asher.Core
         public void Save()
         {
             InstallationCatalog.Normalize(this);
+
+            // Explicit isolation: --data-dir replaces both the user-profile settings path and the
+            // app-local mirror. Nothing is written to %APPDATA% in this mode.
+            if (AsherPaths.ConfigDirectoryOverride != null)
+            {
+                SaveToPath(Path.Combine(AsherPaths.GetConfigDirectory(), AsherPaths.SettingsFileName));
+                return;
+            }
+
             SaveToPath(AppDataSettingsPath);
 
+            // Portable/mirror mode is not a data-isolation mechanism: it writes an additional copy
+            // next to the host executable while the user-profile copy above remains authoritative.
             var localPath = AsherPaths.GetLocalSettingsPath();
             if (string.Equals(localPath, AppDataSettingsPath, StringComparison.OrdinalIgnoreCase))
                 return;

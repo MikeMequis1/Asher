@@ -22,9 +22,9 @@ namespace Asher.Host
         }
 
         /// <summary>
-        /// Applies an explicit, isolated data directory. Test tooling passes this so the host can
-        /// never read or write the real user settings. An unusable directory is a hard failure:
-        /// silently falling back to real settings would defeat the isolation.
+        /// Applies an explicit, isolated data directory. The directory must already exist and be
+        /// writable: missing, file, invalid or inaccessible paths are a hard failure before any
+        /// service is created. There is intentionally no fallback to the real user profile.
         /// </summary>
         private static bool TryApplyDataDirectory(string[] args, out string error)
         {
@@ -49,8 +49,32 @@ namespace Asher.Host
                     error = $"{DataDirectoryArgument} points to a file, not a directory: {fullPath}";
                     return false;
                 }
+                if (!Directory.Exists(fullPath))
+                {
+                    error = $"{DataDirectoryArgument} directory does not exist: {fullPath}";
+                    return false;
+                }
 
-                Directory.CreateDirectory(fullPath);
+                var probePath = Path.Combine(
+                    fullPath,
+                    ".asher-write-probe-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    File.WriteAllText(probePath, string.Empty);
+                    File.Delete(probePath);
+                }
+                finally
+                {
+                    try
+                    {
+                        if (File.Exists(probePath))
+                            File.Delete(probePath);
+                    }
+                    catch
+                    {
+                    }
+                }
+
                 AsherPaths.SetConfigDirectoryOverride(fullPath);
                 return true;
             }

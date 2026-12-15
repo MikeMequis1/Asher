@@ -23,6 +23,16 @@ test('moduleState distinguishes missing, disabled and enabled', () => {
   assert.equal(moduleState(undefined, MODULE_FILES.contentPatcher), 'unknown');
 });
 
+test('moduleState reports invalid and unavailable modules distinctly', () => {
+  const list = [
+    { fileName: MODULE_FILES.contentPatcher, isEnabled: false, state: 'invalid' },
+    { fileName: MODULE_FILES.audio, isEnabled: false, state: 'unavailable' }
+  ];
+  assert.equal(moduleState(list, MODULE_FILES.contentPatcher), 'invalid');
+  assert.equal(moduleState(list, MODULE_FILES.audio), 'unavailable');
+  assert.equal(activePatchFeatures(list).any, false);
+});
+
 test('moduleState matches case-insensitively and ignores other mods', () => {
   const list = mods([['asher.patching.audIO.dll', true], ['other.dll', false]]);
   assert.equal(moduleState(list, MODULE_FILES.audio), 'enabled');
@@ -83,6 +93,20 @@ test('audioAvailability reports module, native and installation states separatel
     ),
     'module_missing'
   );
+  assert.equal(
+    audioAvailability(
+      { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
+      'invalid'
+    ),
+    'module_invalid'
+  );
+  assert.equal(
+    audioAvailability(
+      { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
+      'unavailable'
+    ),
+    'module_unavailable'
+  );
 });
 
 test('canImportAudio requires module availability in addition to file and host state', () => {
@@ -107,6 +131,10 @@ test('presence preview is marked as demo when off or when the module cannot run'
     note: 'module'
   });
   assert.deepEqual(presencePreviewVisual({ enabled: true, moduleState: 'disabled' }), {
+    demo: true,
+    note: 'module'
+  });
+  assert.deepEqual(presencePreviewVisual({ enabled: true, moduleState: 'invalid' }), {
     demo: true,
     note: 'module'
   });

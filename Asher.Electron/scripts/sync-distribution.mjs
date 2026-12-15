@@ -8,7 +8,7 @@ import { writeLeiaMe } from './write-leia-me.mjs';
 
 const electronRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(electronRoot, '..');
-const unpackedDir = path.join(electronRoot, 'dist', 'win-ia32-unpacked');
+const unpackedDir = path.join(electronRoot, 'dist', 'win-unpacked');
 const distributionDir = path.join(repoRoot, 'Distribution');
 
 if (!fs.existsSync(unpackedDir)) {

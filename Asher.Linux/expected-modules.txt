@@ -1,0 +1,14 @@
+# Intended Linux managed payload modules (single source for build/staging/verification).
+# Windows-only Asher.Patching.Audio and RichPresence are intentionally not listed.
+Asher.Patching.ContentPatcher
+Asher.Patching.DebugEnabler
+Asher.Patching.DisableAirSeek
+Asher.Patching.DisableDropDespawn
+Asher.Patching.FullscreenSwitch
+Asher.Patching.GraphicsDeprofiler
+Asher.Patching.IntroSkipper
+Asher.Patching.MuteVoiceActing
+Asher.Patching.OverheatDisabler
+Asher.Patching.PrevStateFix
+Asher.Patching.SessionState
+Asher.Patching.SwitchLang

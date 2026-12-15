@@ -37,7 +37,7 @@ docs/api/site/
 
 `docs/api/site/manifest.json` records:
 
-- product and product version (`Asher.Electron/package.json`, currently `2.1.0`);
+- product and product version (`Asher.Electron/package.json`, currently `2.2.0`);
 - source commit (the base commit) and branch;
 - `sourceTreeDirty`, indicating whether the worktree has uncommitted changes;
 - `sourceDiffHash`, present only when dirty: SHA-256 over `git diff --binary HEAD` plus every

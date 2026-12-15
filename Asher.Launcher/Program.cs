@@ -6,6 +6,7 @@ using Asher.SDK.Logging;
 using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
+using System.Diagnostics;
 
 namespace Asher.Launcher
 {
@@ -19,17 +20,17 @@ namespace Asher.Launcher
         private const string ModsFolderName = "Mods";
         private const string LogsFolderName = "AsherLogs";
         private const string OriginalGameExe = "DustAET.real.exe";
+        private const string LaunchIdVariable = "ASHER_LAUNCH_ID";
 
         static void Main(string[] args)
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
             var asherDir = Path.Combine(baseDir, AsherFolderName);
-
-            AppDomain.CurrentDomain.AssemblyResolve += (sender, resolveArgs) =>
-                ResolveAsherAssembly(asherDir, resolveArgs);
+            var currentStage = "bootstrap";
 
             try
             {
+                WriteLaunchStatus(baseDir, "launcher-started", currentStage, null);
                 ValidateInstallation(baseDir);
 
                 // Staging is an explicit opt-in (Asher/staging.cfg). When disabled this call
@@ -38,8 +39,15 @@ namespace Asher.Launcher
                 if (Asher.Runtime.Staging.StagingLauncher.TryRun(baseDir, args, new StagingGameEntryPoint(), out stagingResult))
                 {
                     ReportStagingResult(stagingResult, args);
+                    if (stagingResult.Status == StagingLaunchStatus.Failed || stagingResult.Status == StagingLaunchStatus.Blocked)
+                        Environment.ExitCode = 1;
                     return;
                 }
+
+                // Register the normal-install resolver only after the staging path has declined, so
+                // a staged run cannot resolve runtime/mod assemblies from the original install first.
+                AppDomain.CurrentDomain.AssemblyResolve += (sender, resolveArgs) =>
+                    ResolveAsherAssembly(asherDir, resolveArgs);
 
                 // Caminhos da estrutura Asher/
                 var modsPath = Path.Combine(asherDir, ModsFolderName);
@@ -48,6 +56,8 @@ namespace Asher.Launcher
 
                 // 1 - Inicializar Runtime
                 AsherLog.Info($"Launcher started | game={baseDir}");
+                currentStage = "runtime";
+                WriteLaunchStatus(baseDir, "runtime-initializing", currentStage, null);
 
                 var context = new RuntimeContext(
                     gamePath: baseDir,
@@ -57,42 +67,119 @@ namespace Asher.Launcher
                 );
 
                 RuntimeEntry.Init(context);
+                WriteLaunchStatus(baseDir, "runtime-initialized", currentStage, null);
 
-                // 2 - Carregar assembly do jogo original
-                var gameAssembly = Assembly.LoadFrom(gameExe);
+                try
+                {
+                    // 2 - Carregar assembly do jogo original
+                    var gameAssembly = Assembly.LoadFrom(gameExe);
 
-                // 3 - Carregar Mods
-                AssemblyLoader.LoadAssembliesFrom(modsPath);
+                    // 3 - Carregar Mods
+                    currentStage = "modules";
+                    AssemblyLoader.LoadAssembliesFrom(modsPath);
 
-                // 4 - Executar PreInit de todos os módulos
-                PreInitBootstrap.ExecutePreInitModules();
+                    // 4 - Executar PreInit de todos os módulos
+                    PreInitBootstrap.ExecutePreInitModules();
 
-                // 5 - Aplicar patches (Harmony)
-                GameTitleBootstrap.Apply(gameAssembly);
-                PatchModuleLoader.Load();
+                    // 5 - Aplicar patches (Harmony)
+                    GameTitleBootstrap.Apply(gameAssembly);
+                    PatchModuleLoader.Load();
 
-                // 6 - Executar Dust.Program.Main
-                var programType = gameAssembly.GetType("Dust.Program");
-                if (programType == null)
-                    throw new InvalidOperationException("Tipo 'Dust.Program' não encontrado no assembly do jogo.");
+                    // 6 - Executar Dust.Program.Main
+                    var programType = gameAssembly.GetType("Dust.Program");
+                    if (programType == null)
+                        throw new InvalidOperationException("Tipo 'Dust.Program' não encontrado no assembly do jogo.");
 
-                var mainMethod = programType.GetMethod("Main",
-                    BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic
-                );
-                if (mainMethod == null)
-                    throw new InvalidOperationException("Método 'Dust.Program.Main' não encontrado.");
+                    var mainMethod = programType.GetMethod("Main",
+                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic
+                    );
+                    if (mainMethod == null)
+                        throw new InvalidOperationException("Método 'Dust.Program.Main' não encontrado.");
 
-                // Identity for the Taskbar: the game runs in this process, so Windows would use the
-                // launcher's icon and AppUserModelID. Apply the real game's identity before the
-                // first game window exists.
-                TaskbarIcon.Apply(gameExe);
+                    // Identity for the Taskbar: the game runs in this process, so Windows would use the
+                    // launcher's icon and AppUserModelID. Apply the real game's identity before the
+                    // first game window exists.
+                    TaskbarIcon.Apply(gameExe);
 
-                AsherLog.Info("Starting game");
-                mainMethod.Invoke(null, new object[] { args });
+                    currentStage = "game";
+                    WriteLaunchStatus(baseDir, "game-starting", currentStage, null);
+                    AsherLog.Info("Starting game");
+                    mainMethod.Invoke(null, new object[] { args });
+                    WriteLaunchStatus(baseDir, "game-exited", currentStage, null);
+                }
+                finally
+                {
+                    try
+                    {
+                        RuntimeEntry.Shutdown();
+                    }
+                    catch (Exception shutdownEx)
+                    {
+                        AsherLog.Warning("Runtime shutdown failed: " + shutdownEx.Message);
+                    }
+                }
             }
             catch (Exception ex)
             {
-                HandleFatalError(ex);
+                var actual = ex is TargetInvocationException tie && tie.InnerException != null
+                    ? tie.InnerException
+                    : ex;
+                var errorCode = actual is FileNotFoundException || actual is DirectoryNotFoundException
+                    ? "launcher_missing_file"
+                    : "launcher_fatal";
+                WriteLaunchStatus(baseDir, "fatal", currentStage, actual.Message, errorCode);
+                HandleFatalError(actual);
+            }
+        }
+
+        private static void WriteLaunchStatus(
+            string baseDir,
+            string stage,
+            string failureStage,
+            string message,
+            string errorCode = "")
+        {
+            try
+            {
+                var logsDir = Path.Combine(baseDir, AsherFolderName, LogsFolderName);
+                Directory.CreateDirectory(logsDir);
+                var statusPath = Path.Combine(logsDir, "launch-status.txt");
+                var temporaryPath = statusPath + "." + Process.GetCurrentProcess().Id + ".tmp";
+                var launchId = Environment.GetEnvironmentVariable(LaunchIdVariable) ?? string.Empty;
+                var encodedMessage = Convert.ToBase64String(Encoding.UTF8.GetBytes(message ?? string.Empty));
+                var content = new StringBuilder();
+                content.AppendLine("launchId=" + launchId);
+                content.AppendLine("stage=" + stage);
+                content.AppendLine("failureStage=" + failureStage);
+                content.AppendLine("errorCode=" + errorCode);
+                content.AppendLine("messageB64=" + encodedMessage);
+                content.AppendLine("processId=" + Process.GetCurrentProcess().Id);
+                content.AppendLine("timestampUtc=" + DateTime.UtcNow.ToString("o"));
+                var text = content.ToString();
+                for (var attempt = 0; attempt < 5; attempt++)
+                {
+                    try
+                    {
+                        File.WriteAllText(temporaryPath, text, new UTF8Encoding(false));
+                        if (File.Exists(statusPath))
+                            File.Replace(temporaryPath, statusPath, null);
+                        else
+                            File.Move(temporaryPath, statusPath);
+                        return;
+                    }
+                    catch (IOException) when (attempt < 4)
+                    {
+                        Thread.Sleep(50);
+                    }
+                    catch (UnauthorizedAccessException) when (attempt < 4)
+                    {
+                        Thread.Sleep(50);
+                    }
+                }
+            }
+            catch
+            {
+                // Launch status reporting must never prevent the game from starting.
             }
         }
 

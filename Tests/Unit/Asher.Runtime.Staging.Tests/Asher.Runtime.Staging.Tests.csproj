@@ -28,6 +28,7 @@
     <Compile Include="..\..\..\Asher.Runtime.Staging\CurrentDirectoryScope.cs" Link="Linked\CurrentDirectoryScope.cs" />
     <Compile Include="..\..\..\Asher.Runtime.Staging\SessionManager.cs" Link="Linked\SessionManager.cs" />
     <Compile Include="..\..\..\Asher.Runtime.Staging\StagingRunner.cs" Link="Linked\StagingRunner.cs" />
+    <Compile Include="..\..\..\Asher.Runtime.Staging\StagingFileLog.cs" Link="Linked\StagingFileLog.cs" />
     <Compile Include="..\..\..\Asher.Runtime.Staging\WorkingCopyTypes.cs" Link="Linked\WorkingCopyTypes.cs" />
     <Compile Include="..\..\..\Asher.Runtime.Staging\WorkingCopyBuilder.cs" Link="Linked\WorkingCopyBuilder.cs" />
     <Compile Include="..\..\..\Asher.Runtime.Staging\StagingGameHost.cs" Link="Linked\StagingGameHost.cs" />

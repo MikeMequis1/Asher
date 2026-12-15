@@ -17,20 +17,20 @@ const platform = 'x86';
 
 const steps = [
   { project: 'Asher.SDK/Asher.SDK.csproj', required: true },
-  { project: 'Patches/Asher.Patching.DebugEnabler/Asher.Patching.DebugEnabler.csproj', required: false },
-  { project: 'Patches/Asher.Patching.IntroSkipper/Asher.Patching.IntroSkipper.csproj', required: false },
+  { project: 'Patches/Asher.Patching.DebugEnabler/Asher.Patching.DebugEnabler.csproj', required: true },
+  { project: 'Patches/Asher.Patching.IntroSkipper/Asher.Patching.IntroSkipper.csproj', required: true },
   { project: 'Patches/Asher.Patching.GraphicsDeprofiler/Asher.Patching.GraphicsDeprofiler.csproj', required: false },
-  { project: 'Patches/Asher.Patching.MuteVoiceActing/Asher.Patching.MuteVoiceActing.csproj', required: false },
-  { project: 'Patches/Asher.Patching.OverheatDisabler/Asher.Patching.OverheatDisabler.csproj', required: false },
-  { project: 'Patches/Asher.Patching.ContentPatcher/Asher.Patching.ContentPatcher.csproj', required: false },
-  { project: 'Patches/Asher.Patching.RichPresence/Asher.Patching.RichPresence.csproj', required: false },
-  { project: 'Patches/Asher.Patching.SessionState/Asher.Patching.SessionState.csproj', required: false },
-  { project: 'Patches/Asher.Patching.PrevStateFix/Asher.Patching.PrevStateFix.csproj', required: false },
-  { project: 'Patches/Asher.Patching.SwitchLang/Asher.Patching.SwitchLang.csproj', required: false },
-  { project: 'Patches/Asher.Patching.FullscreenSwitch/Asher.Patching.FullscreenSwitch.csproj', required: false },
-  { project: 'Patches/Asher.Patching.DisableAirSeek/Asher.Patching.DisableAirSeek.csproj', required: false },
-  { project: 'Patches/Asher.Patching.DisableDropDespawn/Asher.Patching.DisableDropDespawn.csproj', required: false },
-  { project: 'Patches/Asher.Patching.Audio/Asher.Patching.Audio.csproj', required: false },
+  { project: 'Patches/Asher.Patching.MuteVoiceActing/Asher.Patching.MuteVoiceActing.csproj', required: true },
+  { project: 'Patches/Asher.Patching.OverheatDisabler/Asher.Patching.OverheatDisabler.csproj', required: true },
+  { project: 'Patches/Asher.Patching.ContentPatcher/Asher.Patching.ContentPatcher.csproj', required: true },
+  { project: 'Patches/Asher.Patching.RichPresence/Asher.Patching.RichPresence.csproj', required: true },
+  { project: 'Patches/Asher.Patching.SessionState/Asher.Patching.SessionState.csproj', required: true },
+  { project: 'Patches/Asher.Patching.PrevStateFix/Asher.Patching.PrevStateFix.csproj', required: true },
+  { project: 'Patches/Asher.Patching.SwitchLang/Asher.Patching.SwitchLang.csproj', required: true },
+  { project: 'Patches/Asher.Patching.FullscreenSwitch/Asher.Patching.FullscreenSwitch.csproj', required: true },
+  { project: 'Patches/Asher.Patching.DisableAirSeek/Asher.Patching.DisableAirSeek.csproj', required: true },
+  { project: 'Patches/Asher.Patching.DisableDropDespawn/Asher.Patching.DisableDropDespawn.csproj', required: true },
+  { project: 'Patches/Asher.Patching.Audio/Asher.Patching.Audio.csproj', required: true },
   { project: 'Asher.Runtime/Asher.Runtime.csproj', required: true },
   { project: 'Asher.Launcher/Asher.Launcher.csproj', required: true },
   { project: 'Asher.Host/Asher.Host.csproj', required: true }
@@ -65,6 +65,17 @@ if (skipped.length > 0) {
 if (failed) {
   console.error('[build-host] build failed: one or more required projects did not build.');
   process.exit(1);
+}
+
+if (process.platform === 'win32') {
+  const { validatePayload } = await import('./payload-smoke-test.mjs');
+  const payloadDir = path.join(repoRoot, 'Asher.Host', 'bin', 'x86', configuration, 'net8.0', 'install-payload');
+  const payloadFailures = validatePayload(payloadDir);
+  if (payloadFailures.length > 0) {
+    for (const message of payloadFailures) console.error(`[build-host] payload: ${message}`);
+    console.error('[build-host] build failed: install-payload is incomplete.');
+    process.exit(1);
+  }
 }
 
 if (configuration === 'Release' && process.platform === 'win32') {

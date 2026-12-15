@@ -5,8 +5,6 @@
 *Validation scope*). Earlier runtime work also ran on Windows 7 SP1 x86; the per-cue and in-game
 evidence for the other 19 cues is static/automated only.
 
-> How this was built, including the abandoned XACT-bank (.xsb2/.xwb2) approach, is recorded in [Technical history and decisions](Technical-History.md#audio-replacement).
-
 The audio module replaces configured Dust music cues with PCM16 WAV assets while the game keeps
 running. Unconfigured cues, `silent`, unknown cues and every failure path stay on the original XACT
 implementation.
@@ -52,6 +50,10 @@ copies only the explicitly listed support files; it never overwrites a user `aud
 **Not a dependency:** `FSound` / `FMOD` is not referenced anywhere in the source, build, payload or
 audio configuration. Earlier notes that mention FSound are historical investigation context only;
 the audio backend is FAudio.
+
+Canonical license texts and the product-wide inventory are in `licenses/third-party/`,
+`THIRD-PARTY-NOTICES.md` and `docs/Licensing.md`; the paths below remain the module-local copies
+that travel with the audio support folder.
 
 Open gap closed in Stage 38: the distribution now copies `THIRD-PARTY-NOTICES.md` next to `0Harmony.dll`
 (payload root and the installed `<game>/Asher/` folder). That file covers Lib.Harmony 2.4.2, the

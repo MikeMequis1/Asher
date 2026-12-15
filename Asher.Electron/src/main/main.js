@@ -8,7 +8,7 @@ import {
   relocateDiagnosticLogger,
   writeDiagnosticLog
 } from './diagnostic-logger.js';
-import { HostManager } from './host-manager.js';
+import { HostManager, resolveHostDataDir } from './host-manager.js';
 import {
   checkForUpdates,
   downloadAndApplyUpdate,
@@ -24,7 +24,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
-const hostManager = new HostManager();
+const hostDataDir = resolveHostDataDir(process.argv.slice(1));
+const hostManager = new HostManager({ dataDir: hostDataDir });
 
 function broadcast(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -350,9 +351,9 @@ ipcMain.handle('dialog:pick-audio-file', async () => {
 ipcMain.handle('asher:invoke', async (_event, { method, params, trackProgress, allowFailure }) => {
   const client = hostManager.client;
   if (!client || hostManager.status !== 'ready') {
-    const error = new Error('Host is not available. Wait for connection or restart the application.');
+    const message = 'Host is not available. Wait for connection or restart the application.';
     writeDiagnosticLog('error', 'ipc', `${method} blocked`, { hostStatus: hostManager.status });
-    throw error;
+    return { ok: false, error: { code: 'host_unavailable', message, params: null, details: null } };
   }
 
   /** @type {string | null} */
@@ -376,13 +377,16 @@ ipcMain.handle('asher:invoke', async (_event, { method, params, trackProgress, a
       await relocateLogsFromHost();
     }
 
-    return { requestId, result };
+    return { ok: true, requestId, result };
   } catch (err) {
-    writeDiagnosticLog('error', 'ipc', `${method} failed`, {
-      requestId,
-      error: err instanceof Error ? err.message : String(err)
-    });
-    throw err;
+    const message = err instanceof Error ? err.message : String(err);
+    const code = err instanceof Error && err.code ? err.code : 'application_error';
+    const params = err && typeof err === 'object' && err.params ? err.params : null;
+    const details = err && typeof err === 'object' && err.details ? err.details : null;
+    writeDiagnosticLog('error', 'ipc', `${method} failed`, { requestId, code, error: message });
+    // Electron's IPC serialization drops custom Error fields; return a tagged payload so the
+    // preload can recreate the error with its code and the renderer can show the real message.
+    return { ok: false, error: { code, message, params, details } };
   }
 });
 

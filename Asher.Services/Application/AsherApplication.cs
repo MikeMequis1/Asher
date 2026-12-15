@@ -213,6 +213,9 @@ namespace Asher.Services.Application
             return OperationResult.Failed($"Failed to set mod '{modFileName}' enabled={enabled}.");
         }
 
+        public ContentPatcherStateDto GetContentPatcherState() =>
+            _services.ContentPatcher.GetState();
+
         public async Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
             CancellationToken cancellationToken = default)
         {
@@ -318,7 +321,8 @@ namespace Asher.Services.Application
                 return new InstallationResultDto
                 {
                     Success = false,
-                    Message = "Another installation operation is already running."
+                    Message = "Another installation operation is already running.",
+                    ErrorCode = "operation_in_progress"
                 };
             }
 
@@ -328,8 +332,10 @@ namespace Asher.Services.Application
                     ApplicationContractMapper.ToCore(gameInfo),
                     CreateProgress(progress),
                     cancellationToken);
-
-                return ApplicationContractMapper.ToDto(result);
+                var dto = ApplicationContractMapper.ToDto(result);
+                return result.Success
+                    ? dto
+                    : WithError(dto, "install_failed");
             }
             finally
             {
@@ -350,7 +356,8 @@ namespace Asher.Services.Application
                 return new InstallationResultDto
                 {
                     Success = false,
-                    Message = "No game folder path is configured."
+                    Message = "No game folder path is configured.",
+                    ErrorCode = "game_not_configured"
                 };
             }
 
@@ -359,7 +366,8 @@ namespace Asher.Services.Application
                 return new InstallationResultDto
                 {
                     Success = false,
-                    Message = "Another installation operation is already running."
+                    Message = "Another installation operation is already running.",
+                    ErrorCode = "operation_in_progress"
                 };
             }
 
@@ -372,7 +380,10 @@ namespace Asher.Services.Application
                 if (result.Success)
                     _services.Installations.MarkUninstalled(path);
 
-                return ApplicationContractMapper.ToDto(result);
+                var dto = ApplicationContractMapper.ToDto(result);
+                return result.Success
+                    ? dto
+                    : WithError(dto, "restore_failed");
             }
             finally
             {
@@ -382,11 +393,30 @@ namespace Asher.Services.Application
 
         public OperationResult LaunchGame()
         {
-            if (_services.Launch.TryLaunchGame(out var errorMessage))
-                return OperationResult.Succeeded();
+            if (!_services.OperationGate.TryEnter())
+                return OperationResult.Failed("Another installation operation is already running.", "operation_in_progress");
 
-            return OperationResult.Failed(errorMessage);
+            try
+            {
+                return _services.Launch.LaunchGame();
+            }
+            finally
+            {
+                _services.OperationGate.Exit();
+            }
         }
+
+        private static InstallationResultDto WithError(InstallationResultDto dto, string errorCode) =>
+            new()
+            {
+                Success = false,
+                Message = dto.Message,
+                Details = dto.Details,
+                GameFolderPath = dto.GameFolderPath,
+                ErrorMessage = dto.ErrorMessage,
+                ErrorCode = errorCode,
+                ErrorParams = dto.ErrorParams
+            };
 
         public void MarkInstalled(string gameFolderPath, string gameVersion)
         {

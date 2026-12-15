@@ -86,6 +86,8 @@ public class InstallationCatalogTests
         using var temp = new TempDirectory();
         var game = temp.CreateDirectory("game");
         temp.WriteFile(Path.Combine("game", "DustAET.exe"), string.Empty);
+        temp.WriteFile(Path.Combine("game", "DustAET.real.exe"), string.Empty);
+        temp.WriteFile(Path.Combine("game", "Asher", "Asher.Runtime.dll"), string.Empty);
 
         var settings = new AsherSettings();
         InstallationCatalog.MarkInstalled(settings, game, "1.0.0.0", Windows);

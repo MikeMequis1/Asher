@@ -1,24 +1,32 @@
 /**
  * Verify the Linux package artifacts (tar.gz + AppImage) contain the expected
- * manager Host and Asher install-payload.
+ * manager Host, Asher install-payload and licensing notices.
  *
  * Run after `npm run dist:linux`:
  *   node scripts/verify-linux-package.mjs
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import {
+  loadInventory,
+  validateManagerPackageDir,
+  validatePackageListing
+} from './licensing-lib.mjs';
 
 const electronRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(electronRoot, 'dist');
+const inventory = loadInventory();
 
 const EXPECTED_ENTRIES = [
   'resources/asher-host/Asher.Host',
   'resources/asher-host/install-payload/libasher_bootstrap.so',
   'resources/asher-host/install-payload/Asher.Runtime.dll',
   'resources/asher-host/install-payload/Asher.SDK.dll',
-  'resources/asher-host/install-payload/0Harmony.dll'
+  'resources/asher-host/install-payload/0Harmony.dll',
+  inventory.package.linuxRuntimeNotice
 ];
 
 let failures = 0;
@@ -50,12 +58,47 @@ if (!tarName) {
 if (!appImageName) {
   fail('no Linux x64 AppImage artifact found in dist/');
 } else {
-  const size = fs.statSync(path.join(distDir, appImageName)).size;
+  const appImagePath = path.join(distDir, appImageName);
+  const size = fs.statSync(appImagePath).size;
   if (size > 1024 * 1024) {
     pass(`AppImage artifact: ${appImageName} (${size} bytes)`);
   } else {
     fail(`AppImage artifact looks too small: ${appImageName} (${size} bytes)`);
   }
+  if (process.platform === 'linux') {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'asher-appimage-verify-'));
+    try {
+      fs.chmodSync(appImagePath, 0o755);
+      const extract = spawnSync(appImagePath, ['--appimage-extract'], {
+        cwd: tempRoot,
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024
+      });
+      if (extract.error || extract.status !== 0) {
+        fail(
+          `could not extract ${appImageName}: ` +
+            `${extract.error?.message ?? extract.stderr ?? 'appimage extract failed'}`
+        );
+      } else {
+        const squashfsRoot = path.join(tempRoot, 'squashfs-root');
+        const appImageFailures = validateManagerPackageDir(squashfsRoot, 'linux', inventory);
+        if (appImageFailures.length === 0) {
+          pass(`AppImage contents legal files (${appImageName})`);
+        } else {
+          for (const message of appImageFailures) fail(`AppImage: ${message}`);
+        }
+      }
+    } finally {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
+  }
+}
+
+const unpackedDir = path.join(distDir, 'linux-unpacked');
+if (fs.existsSync(unpackedDir)) {
+  const unpackedFailures = validateManagerPackageDir(unpackedDir, 'linux', inventory);
+  if (unpackedFailures.length === 0) pass(`linux-unpacked legal files (${unpackedDir})`);
+  else for (const message of unpackedFailures) fail(`linux-unpacked: ${message}`);
 }
 
 if (tarName) {
@@ -75,10 +118,14 @@ if (tarName) {
       }
     }
 
-    const hasMod = listing.some((entry) =>
+    for (const message of validatePackageListing(listing, 'linux', inventory)) {
+      fail(`tar licensing: ${message}`);
+    }
+
+    const hasMods = listing.some((entry) =>
       /resources\/asher-host\/install-payload\/DefaultMods\/Asher\.Patching\..+\.dll$/.test(entry));
-    if (hasMod) {
-      pass('tar contains DefaultMods/Asher.Patching.*.dll');
+    if (hasMods) {
+      pass('tar contains DefaultMods/Asher.Patching.*.dll (validated against expected-modules.txt)');
     } else {
       fail('tar is missing DefaultMods/Asher.Patching.*.dll');
     }

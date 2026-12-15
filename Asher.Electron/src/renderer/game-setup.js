@@ -146,11 +146,17 @@ export class GameSetupController {
         : null;
 
       if (entry && !entry.isActive) {
-        await this.client.invoke(
+        const { result: activation } = await this.client.invoke(
           'setActiveInstallation',
           { installationId: entry.id },
           { allowFailure: true }
         );
+        if (activation?.error) {
+          this.#errorMessage = activation.error.message ?? null;
+          this.#errorCode = 'registerFailed';
+          this.#setState('error');
+          return false;
+        }
       }
 
       this.#setState('idle');

@@ -117,6 +117,11 @@ namespace Asher.Runtime.Staging
                 }
 
                 layout.CreateDirectories();
+                var fileLog = _log as StagingFileLog;
+                if (fileLog != null)
+                {
+                    fileLog.Attach(Path.Combine(layout.LogsPath, "staging.log"));
+                }
                 var errors = layout.Validate(_inspector);
                 if (errors.Count > 0)
                 {

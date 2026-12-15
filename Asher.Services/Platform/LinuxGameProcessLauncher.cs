@@ -50,32 +50,49 @@ namespace Asher.Services.Platform
 
         public bool TryStart(string executablePath, string workingDirectory, out string? errorMessage)
         {
+            var started = TryStartDetailed(executablePath, workingDirectory, out var error);
+            errorMessage = error?.Message;
+            return started;
+        }
+
+        public bool TryStartDetailed(
+            string executablePath,
+            string workingDirectory,
+            out ProcessLaunchError? error)
+        {
             var asherHome = AsherPaths.GetRuntimeFolderPath(workingDirectory);
             var bootstrapPath = AsherPaths.GetBootstrapLibraryPath(workingDirectory, _platform);
 
             if (!File.Exists(bootstrapPath))
             {
-                errorMessage =
-                    $"Bootstrap do Asher não encontrado: {bootstrapPath}. Reinstale o Asher para este jogo.";
+                error = new ProcessLaunchError(
+                    "bootstrap_missing",
+                    $"Bootstrap do Asher não encontrado: {bootstrapPath}. Reinstale o Asher para este jogo.",
+                    new Dictionary<string, string> { ["path"] = bootstrapPath });
                 return false;
             }
 
             if (!_deployment.IsRuntimeInstalled(workingDirectory))
             {
-                errorMessage =
-                    $"Instalação do Asher incompleta em {workingDirectory}. Reinstale o Asher antes de iniciar o jogo.";
+                error = new ProcessLaunchError(
+                    "runtime_incomplete",
+                    $"Instalação do Asher incompleta em {workingDirectory}. Reinstale o Asher antes de iniciar o jogo.",
+                    new Dictionary<string, string> { ["path"] = workingDirectory });
                 return false;
             }
 
             try
             {
                 _starter.Start(BuildStartInfo(executablePath, workingDirectory, asherHome));
-                errorMessage = null;
+                error = null;
                 return true;
             }
             catch (Exception ex)
             {
-                errorMessage = $"Falha ao iniciar o jogo: {ex.Message}";
+                error = new ProcessLaunchError(
+                    "launch_failed",
+                    $"Falha ao iniciar o jogo: {ex.Message}",
+                    new Dictionary<string, string> { ["detail"] = ex.Message });
                 return false;
             }
         }

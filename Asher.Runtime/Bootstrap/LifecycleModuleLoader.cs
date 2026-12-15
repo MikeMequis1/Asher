@@ -12,6 +12,12 @@ namespace Asher.Runtime.Bootstrap
         private static bool _loaded = false;
         public static bool HasModules => _modules.Count > 0;
 
+        public static void ResetForShutdown()
+        {
+            _modules.Clear();
+            _loaded = false;
+        }
+
         public static void Load()
         {
             if (_loaded)
@@ -26,7 +32,11 @@ namespace Asher.Runtime.Bootstrap
                 .SelectMany(a =>
                 {
                     try { return a.GetTypes(); }
-                    catch { return Array.Empty<Type>(); }
+                    catch (Exception ex)
+                    {
+                        RuntimeLogger.Warning($"[LifecycleModuleLoader] Não foi possível ler tipos de {a.GetName().Name}: {ex.Message}");
+                        return Array.Empty<Type>();
+                    }
                 })
                 .Where(t =>
                     typeof(IAsherLifecycleModule).IsAssignableFrom(t) &&

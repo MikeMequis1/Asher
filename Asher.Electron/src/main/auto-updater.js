@@ -142,7 +142,7 @@ async function extractZip(zipPath, destDir) {
 }
 
 /**
- * electron-builder zip often contains a single top-level folder (e.g. win-ia32-unpacked).
+ * electron-builder zip often contains a single top-level folder (e.g. win-unpacked).
  * @param {string} extractRoot
  */
 function resolveUnpackedAppDir(extractRoot) {

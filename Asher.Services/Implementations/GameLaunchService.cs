@@ -54,25 +54,41 @@ namespace Asher.Services.Implementations
 
         public bool TryLaunchGame(out string? errorMessage)
         {
+            var result = LaunchGame();
+            errorMessage = result.ErrorMessage;
+            return result.Success;
+        }
+
+        public Asher.Services.Application.OperationResult LaunchGame()
+        {
             var gameFolder = ResolveGameFolderPath();
             if (string.IsNullOrWhiteSpace(gameFolder))
             {
-                errorMessage = "Não foi possível localizar a pasta do jogo com o Asher instalado.";
-                return false;
+                return Asher.Services.Application.OperationResult.Failed(
+                    "Não foi possível localizar a pasta do jogo com o Asher instalado.",
+                    "game_not_configured");
             }
 
             var executablePath = Path.Combine(gameFolder, AsherPaths.GameExecutableName);
             if (!File.Exists(executablePath))
             {
-                errorMessage = $"Executável do jogo não encontrado: {executablePath}";
-                return false;
+                return Asher.Services.Application.OperationResult.Failed(
+                    $"Executável do jogo não encontrado: {executablePath}",
+                    "game_executable_missing",
+                    new Dictionary<string, string> { ["path"] = executablePath });
             }
 
             // Refresh the mod configuration so direct launches (Steam/desktop) use the current
             // manager settings even if they were changed without pressing Save.
             GameplayConfigWriter.Write(gameFolder, AsherSettings.Load());
 
-            return _processLauncher.TryStart(executablePath, gameFolder, out errorMessage);
+            if (_processLauncher.TryStartDetailed(executablePath, gameFolder, out var error))
+                return Asher.Services.Application.OperationResult.Succeeded();
+
+            return Asher.Services.Application.OperationResult.Failed(
+                error?.Message,
+                string.IsNullOrWhiteSpace(error?.Code) ? "launch_failed" : error!.Code,
+                error?.Params);
         }
     }
 }

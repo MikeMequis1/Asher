@@ -9,6 +9,11 @@ namespace Asher.Runtime.Bootstrap
     {
         private static bool _loaded = false;
 
+        public static void ResetForShutdown()
+        {
+            _loaded = false;
+        }
+
         public static void Load()
         {
             if (_loaded)
@@ -25,7 +30,11 @@ namespace Asher.Runtime.Bootstrap
                 .SelectMany(a =>
                 {
                     try { return a.GetTypes(); }
-                    catch { return Array.Empty<Type>(); }
+                    catch (Exception ex)
+                    {
+                        RuntimeLogger.Warning($"[PatchModuleLoader] Não foi possível ler tipos de {a.GetName().Name}: {ex.Message}");
+                        return Array.Empty<Type>();
+                    }
                 })
                 .Where(t =>
                     typeof(IAsherPatchModule).IsAssignableFrom(t) &&

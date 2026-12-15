@@ -39,6 +39,7 @@ public class GameProcessLauncherTests
         temp.WriteFile(Path.Combine("game", "Asher", "Asher.Runtime.dll"), "runtime");
         temp.WriteFile(Path.Combine("game", "Asher", "Asher.SDK.dll"), "sdk");
         temp.WriteFile(Path.Combine("game", "Asher", "0Harmony.dll"), "harmony");
+        temp.WriteFile(Path.Combine("game", "Asher", "THIRD-PARTY-NOTICES.md"), "notices");
         temp.WriteFile(
             Path.Combine("game", "Asher", LinuxRuntimeDeployment.ManifestFileName),
             "{\"schemaVersion\":1}");
@@ -172,6 +173,7 @@ public class GameProcessLauncherTests
         File.WriteAllText(Path.Combine(asher, "Asher.Runtime.dll"), "runtime");
         File.WriteAllText(Path.Combine(asher, "Asher.SDK.dll"), "sdk");
         File.WriteAllText(Path.Combine(asher, "0Harmony.dll"), "harmony");
+        File.WriteAllText(Path.Combine(asher, "THIRD-PARTY-NOTICES.md"), "notices");
         File.WriteAllText(Path.Combine(asher, LinuxRuntimeDeployment.ManifestFileName), "{\"schemaVersion\":1}");
     }
 
@@ -285,11 +287,11 @@ public class GameProcessLauncherTests
     }
 
     [Fact]
-    public void Windows_launches_via_shell_unchanged()
+    public void Windows_launches_supervised_with_launch_id()
     {
         using var temp = new TempDirectory();
         var starter = new FakeProcessStarter();
-        var launcher = new WindowsGameProcessLauncher(starter);
+        var launcher = new WindowsGameProcessLauncher(starter, 0);
         var game = temp.CreateDirectory("game");
         var executable = Path.Combine(game, "DustAET.exe");
 
@@ -298,9 +300,86 @@ public class GameProcessLauncherTests
         Assert.NotNull(starter.LastStartInfo);
         Assert.Equal(executable, starter.LastStartInfo!.FileName);
         Assert.Equal(game, starter.LastStartInfo.WorkingDirectory);
-        Assert.True(starter.LastStartInfo.UseShellExecute);
+        Assert.False(starter.LastStartInfo.UseShellExecute);
         Assert.False(starter.LastStartInfo.RedirectStandardOutput);
         Assert.False(starter.LastStartInfo.RedirectStandardError);
+        Assert.False(string.IsNullOrWhiteSpace(starter.LastStartInfo.Environment["ASHER_LAUNCH_ID"]));
+    }
+
+    [Fact]
+    public void Windows_reports_fatal_status_for_the_same_launch()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        var executable = Path.Combine(game, "DustAET.exe");
+        File.WriteAllBytes(executable, new byte[] { (byte)'M', (byte)'Z' });
+        var starter = new StatusWritingStarter();
+        var launcher = new WindowsGameProcessLauncher(starter, 2000);
+
+        Assert.False(launcher.TryStart(executable, game, out var error));
+        Assert.NotNull(error);
+        Assert.Contains("runtime", error);
+        Assert.Contains("boom", error);
+    }
+
+    private sealed class StatusWritingStarter : IProcessStarter
+    {
+        public void Start(ProcessStartInfo startInfo)
+        {
+            var launchId = startInfo.Environment["ASHER_LAUNCH_ID"] ?? string.Empty;
+            var logs = Path.Combine(startInfo.WorkingDirectory, "Asher", "AsherLogs");
+            Directory.CreateDirectory(logs);
+            var message = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("boom"));
+            File.WriteAllText(
+                Path.Combine(logs, "launch-status.txt"),
+                $"launchId={launchId}\nstage=fatal\nfailureStage=runtime\nerrorCode=launcher_missing_file\nmessageB64={message}\n");
+        }
+    }
+
+    [Fact]
+    public void Windows_preserves_launcher_error_code_params_and_details()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        var executable = Path.Combine(game, "DustAET.exe");
+        File.WriteAllBytes(executable, new byte[] { (byte)'M', (byte)'Z' });
+        var starter = new StatusWritingStarter();
+        var launcher = new WindowsGameProcessLauncher(starter, 2000);
+
+        Assert.False(launcher.TryStartDetailed(executable, game, out var error));
+        Assert.NotNull(error);
+        Assert.Equal("launcher_missing_file", error!.Code);
+        Assert.Equal("runtime", error.Params!["stage"]);
+        Assert.Equal("boom", error.Params["detail"]);
+    }
+
+    [Fact]
+    public void Linux_reports_structured_bootstrap_error()
+    {
+        using var temp = new TempDirectory();
+        var (launcher, starter, game) = CreateLinuxLauncher(temp);
+        File.Delete(BootstrapPath(game));
+
+        Assert.False(launcher.TryStartDetailed(ExecutablePath(game), game, out var error));
+        Assert.NotNull(error);
+        Assert.Equal("bootstrap_missing", error!.Code);
+        Assert.Equal(BootstrapPath(game), error.Params!["path"]);
+        Assert.Null(starter.LastStartInfo);
+    }
+
+    [Fact]
+    public void Windows_accepts_legacy_launcher_without_status_protocol()
+    {
+        using var temp = new TempDirectory();
+        var starter = new FakeProcessStarter();
+        var launcher = new WindowsGameProcessLauncher(starter, 100);
+        var game = temp.CreateDirectory("game");
+        var executable = Path.Combine(game, "DustAET.exe");
+        File.WriteAllBytes(executable, new byte[] { (byte)'M', (byte)'Z' });
+
+        Assert.True(launcher.TryStartDetailed(executable, game, out var error));
+        Assert.Null(error);
+        Assert.NotNull(starter.LastStartInfo);
     }
 
     [Fact]

@@ -222,4 +222,51 @@ public class ContentPatcherServiceTests
         var remaining = Assert.Single(await service.GetReplacementsAsync());
         Assert.Equal("gfx/ui/b", remaining.Target);
     }
+
+    [Fact]
+    public async Task V2_manifest_blocks_v1_edits_and_is_preserved()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        var source = temp.WriteFile("source.png", "bytes");
+        var patches = ContentPatchStore.GetPatchesFolder(game);
+        Directory.CreateDirectory(patches);
+        var v2Path = Path.Combine(patches, "content-v2.json");
+        const string v2Content = "{\"schemaVersion\":2,\"assets\":[]}";
+        File.WriteAllText(v2Path, v2Content);
+        var v1Path = ContentPatchStore.GetConfigPath(game);
+        const string v1Content = "{\"changes\":[{\"action\":\"Load\",\"target\":\"gfx/ui/a\",\"fromFile\":\"assets/a.png\",\"enabled\":true}]}";
+        File.WriteAllText(v1Path, v1Content);
+        var service = new ContentPatcherService(new StubLaunchService(game));
+
+        var state = service.GetState();
+
+        Assert.True(state.V1ManifestPresent);
+        Assert.True(state.V2ManifestPresent);
+        Assert.True(state.V2Active);
+        Assert.Contains("content-v2.json", state.Message);
+        Assert.Empty(await service.GetReplacementsAsync());
+        Assert.False(await service.AddReplacementAsync("gfx/ui/new", source));
+        Assert.False(await service.UpdateReplacementAsync("gfx/ui/a", "gfx/ui/b", null, true));
+        Assert.False(await service.RemoveReplacementAsync("gfx/ui/a"));
+        Assert.False(await service.SetReplacementEnabledAsync("gfx/ui/a", false));
+        Assert.Equal(v2Content, File.ReadAllText(v2Path));
+        Assert.Equal(v1Content, File.ReadAllText(v1Path));
+    }
+
+    [Fact]
+    public void V1_manifest_state_is_reported_without_v2()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        Directory.CreateDirectory(ContentPatchStore.GetPatchesFolder(game));
+        File.WriteAllText(ContentPatchStore.GetConfigPath(game), "{\"changes\":[]}");
+        var service = new ContentPatcherService(new StubLaunchService(game));
+
+        var state = service.GetState();
+
+        Assert.True(state.V1ManifestPresent);
+        Assert.False(state.V2ManifestPresent);
+        Assert.False(state.V2Active);
+    }
 }

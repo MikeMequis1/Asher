@@ -3,6 +3,7 @@ using Asher.Core.Models;
 using Asher.Core.Platform;
 using Asher.Services.Installations;
 using Asher.Services.Interfaces;
+using Asher.Services.Platform;
 
 namespace Asher.Services.Implementations
 {
@@ -83,7 +84,6 @@ namespace Asher.Services.Implementations
                 await Task.Run(() => AsherPaths.MigrateLegacyLayout(gamePath));
 
                 await Task.Run(() => _layout.CreateBackup(gamePath, originalExePath));
-
                 cancellationToken.ThrowIfCancellationRequested();
 
                 progress?.Report(new InstallationProgress
@@ -127,8 +127,8 @@ namespace Asher.Services.Implementations
                 });
 
                 var installSourceFolder = await Task.Run(() => ResolveInstallSourceFolder(gamePath));
+                cancellationToken.ThrowIfCancellationRequested();
                 await Task.Run(() => _deployment.DeployRuntimeFiles(gamePath, installSourceFolder));
-
                 cancellationToken.ThrowIfCancellationRequested();
 
                 progress?.Report(new InstallationProgress
@@ -147,6 +147,7 @@ namespace Asher.Services.Implementations
                     Details = "Copiando DebugEnabler, IntroSkipper, GraphicsDeprofiler"
                 });
 
+                cancellationToken.ThrowIfCancellationRequested();
                 var modsCopied = await Task.Run(
                     () => _deployment.DeployDefaultMods(gamePath, GetDefaultModsSourceCandidates(gamePath)));
 
@@ -165,6 +166,7 @@ namespace Asher.Services.Implementations
                         : "Payload sem DefaultMods — patches não carregarão até mods serem adicionados"
                 });
 
+                cancellationToken.ThrowIfCancellationRequested(); // point of no return follows
                 if (_platform.UsesLauncherSwap)
                 {
                     var launcherSource = Path.Combine(installSourceFolder, AsherPaths.LauncherExecutableName);
@@ -301,6 +303,7 @@ namespace Asher.Services.Implementations
                     };
                 }
 
+                cancellationToken.ThrowIfCancellationRequested(); // point of no return follows
                 if (_platform.UsesLauncherSwap)
                 {
                     progress?.Report(new InstallationProgress
@@ -521,7 +524,9 @@ namespace Asher.Services.Implementations
         {
             var asherFolder = AsherPaths.GetRuntimeFolderPath(gamePath);
             var content = _platform.UsesLauncherSwap ? WindowsReadme : LinuxReadme;
-            File.WriteAllText(Path.Combine(asherFolder, "LEIA-ME.txt"), content);
+            var readmePath = Path.Combine(asherFolder, "LEIA-ME.txt");
+            File.WriteAllText(readmePath, content);
+            RuntimeDeploymentBase.RecordInstalledFile(gamePath, readmePath);
         }
 
         private const string WindowsReadme = """
@@ -593,7 +598,6 @@ Asher/AsherLogs/
         private void EnsureInstallMarkersRemoved(string gameFolderPath)
         {
             _layout.RemoveInstalledMarker(gameFolderPath);
-            _deployment.CleanRuntimeFiles(gameFolderPath);
         }
 
         private string ResolveInstallSourceFolder(string gamePath)

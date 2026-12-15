@@ -292,6 +292,30 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
+        public void Preparing_session_from_a_previous_crash_is_marked_orphaned()
+        {
+            using (var root = new TempRoot())
+            {
+                var stagingRoot = Path.Combine(root.Path, "staging");
+                var previous = Path.Combine(stagingRoot, "installation", "20261209-120001-feedface");
+                Directory.CreateDirectory(previous);
+                var manifest = new SessionManifest();
+                manifest.Status = StagingSessionState.Preparing;
+                manifest.Set("session", "20261209-120001-feedface");
+                manifest.Save(Path.Combine(previous, SessionManifest.FileName));
+                File.WriteAllText(Path.Combine(previous, "Settings.sav"), "preserve-me");
+
+                var result = CreateRunner(Enabled(stagingRoot), root, new FakeProbe(), new FakeRedirector(), new FakeGuard(), new FakeInspector(), new FakeLog()).Run();
+
+                Assert.Equal(StagingRunStatus.Prepared, result.Status);
+                var reloaded = SessionManifest.Load(Path.Combine(previous, SessionManifest.FileName));
+                Assert.Equal(StagingSessionState.Orphaned, reloaded.Status);
+                Assert.Equal("preparing", reloaded["previous_status"]);
+                Assert.True(File.Exists(Path.Combine(previous, "Settings.sav")));
+            }
+        }
+
+        [Fact]
         public void Close_removes_hooks_and_marks_closed()
         {
             using (var root = new TempRoot())

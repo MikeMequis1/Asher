@@ -240,8 +240,25 @@ export class ApplicationClient {
    * @param {object} [params]
    * @param {{ trackProgress?: boolean, allowFailure?: boolean }} [options]
    */
-  invoke(method, params, options) {
-    return this.api.invoke(method, params, options);
+  async invoke(method, params, options) {
+    const response = await this.api.invoke(method, params, options);
+    if (response && response.ok === false) {
+      const error = new Error(response.error?.message || 'Request failed');
+      if (response.error?.code) {
+        error.code = response.error.code;
+      }
+      if (response.error?.params) {
+        error.params = response.error.params;
+      }
+      if (response.error?.details) {
+        error.details = response.error.details;
+      }
+      throw error;
+    }
+    if (response && Object.prototype.hasOwnProperty.call(response, 'ok')) {
+      return { requestId: response.requestId ?? null, result: response.result };
+    }
+    return response;
   }
 
   /**

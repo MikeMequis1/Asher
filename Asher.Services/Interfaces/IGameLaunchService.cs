@@ -4,5 +4,13 @@ namespace Asher.Services.Interfaces
     {
         string? ResolveGameFolderPath();
         bool TryLaunchGame(out string? errorMessage);
+
+        Asher.Services.Application.OperationResult LaunchGame()
+        {
+            if (TryLaunchGame(out var errorMessage))
+                return Asher.Services.Application.OperationResult.Succeeded();
+
+            return Asher.Services.Application.OperationResult.Failed(errorMessage, "launch_failed");
+        }
     }
 }

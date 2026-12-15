@@ -24,7 +24,12 @@ public class PatchManagerManagedModsTests
     private static (PatchManagerService Service, StubLaunch Launch, string Game) Create(string gameRoot)
     {
         var launch = new StubLaunch { GameFolder = gameRoot };
-        return (new PatchManagerService(launch), launch, gameRoot);
+        var validator = new Func<string, ModuleValidationResult>(_ => new ModuleValidationResult
+        {
+            IsValid = true,
+            State = "valid"
+        });
+        return (new PatchManagerService(launch, validator), launch, gameRoot);
     }
 
     private static string ModsFile(string game, string fileName) =>

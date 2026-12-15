@@ -168,6 +168,31 @@ const STRINGS = {
     'manager.patchInactive': '{name} is inactive',
     'manager.updating': 'Updating...',
     'manager.removing': 'Removing...',
+    'settings.staging.experimentalNotice': 'Experimental: staging is not an operating-system sandbox. Files outside its allowlist are blocked on a best-effort basis.',
+    'settings.staging.eligibilityUnavailable': 'Staging is not available for this installation.',
+    'error.hostUnavailable': 'Cannot connect to the Asher application. Check the connection and try again.',
+    'error.communication': 'Communication with the application failed. Please try again.',
+    'error.application': 'The application could not complete this operation.',
+    'error.cancelled': 'The operation was cancelled.',
+    'error.code.operation_in_progress': 'Another operation is already running. Wait for it to finish and try again.',
+    'error.code.game_not_configured': 'No game installation with Asher is configured. Select or install a game folder first.',
+    'error.code.game_executable_missing': 'The game executable was not found at {path}.',
+    'error.code.launch_failed': 'The game could not be started.',
+    'error.code.launcher_fatal': 'The Asher launcher failed at stage {stage}.',
+    'error.code.launcher_missing_file': 'A file required by the Asher launcher is missing at stage {stage}.',
+    'error.code.launcher_timeout': 'The Asher launcher did not confirm game startup in time.',
+    'error.code.bootstrap_missing': 'The Asher bootstrap library is missing at {path}. Reinstall Asher for this game.',
+    'error.code.runtime_incomplete': 'The Asher installation is incomplete at {path}. Reinstall Asher before starting the game.',
+    'error.code.install_failed': 'The installation could not be completed.',
+    'error.code.restore_failed': 'The uninstallation could not restore the original game files.',
+    'manager.invalid': 'Invalid module',
+    'manager.unavailable': 'Unavailable',
+    'manager.invalidHint': 'This module failed integrity validation and cannot be enabled: {reason}',
+    'contentPatcher.v2Blocked': 'content-v2.json is active. The v1 editor is disabled to preserve the file.',
+    'moduleStatus.invalid': 'present but invalid',
+    'moduleStatus.unavailable': 'unavailable',
+    'audio.state.moduleInvalid': 'Invalid module',
+    'audio.state.moduleUnavailable': 'Unavailable',
 
     'contentPatcher.title': 'Content Patcher',
     'contentPatcher.help': 'Replace game assets with your own image files.',
@@ -706,6 +731,31 @@ const STRINGS = {
     'manager.patchInactive': '{name} está inativo',
     'manager.updating': 'Atualizando...',
     'manager.removing': 'Removendo...',
+    'settings.staging.experimentalNotice': 'Experimental: o staging não é uma sandbox do sistema operacional. Arquivos fora da lista permitida são bloqueados em caráter de melhor esforço.',
+    'settings.staging.eligibilityUnavailable': 'O staging não está disponível para esta instalação.',
+    'error.hostUnavailable': 'Não foi possível conectar ao aplicativo Asher. Verifique a conexão e tente novamente.',
+    'error.communication': 'Falha na comunicação com o aplicativo. Tente novamente.',
+    'error.application': 'O aplicativo não conseguiu concluir esta operação.',
+    'error.cancelled': 'A operação foi cancelada.',
+    'error.code.operation_in_progress': 'Outra operação já está em andamento. Aguarde-a terminar e tente novamente.',
+    'error.code.game_not_configured': 'Nenhuma instalação do jogo com o Asher está configurada. Selecione ou instale uma pasta do jogo primeiro.',
+    'error.code.game_executable_missing': 'O executável do jogo não foi encontrado em {path}.',
+    'error.code.launch_failed': 'Não foi possível iniciar o jogo.',
+    'error.code.launcher_fatal': 'O Launcher do Asher falhou no estágio {stage}.',
+    'error.code.launcher_missing_file': 'Um arquivo necessário ao Launcher do Asher está faltando no estágio {stage}.',
+    'error.code.launcher_timeout': 'O Launcher do Asher não confirmou a inicialização do jogo a tempo.',
+    'error.code.bootstrap_missing': 'A biblioteca de bootstrap do Asher está faltando em {path}. Reinstale o Asher para este jogo.',
+    'error.code.runtime_incomplete': 'A instalação do Asher está incompleta em {path}. Reinstale o Asher antes de iniciar o jogo.',
+    'error.code.install_failed': 'Não foi possível concluir a instalação.',
+    'error.code.restore_failed': 'A desinstalação não conseguiu restaurar os arquivos originais do jogo.',
+    'manager.invalid': 'Módulo inválido',
+    'manager.unavailable': 'Indisponível',
+    'manager.invalidHint': 'Este módulo falhou na validação de integridade e não pode ser ativado: {reason}',
+    'contentPatcher.v2Blocked': 'content-v2.json está ativo. O editor v1 foi desativado para preservar o arquivo.',
+    'moduleStatus.invalid': 'presente, mas inválido',
+    'moduleStatus.unavailable': 'indisponível',
+    'audio.state.moduleInvalid': 'Módulo inválido',
+    'audio.state.moduleUnavailable': 'Indisponível',
 
     'contentPatcher.title': 'Gerenciador de Conteúdo',
     'contentPatcher.help': 'Substitua recursos do jogo pelos seus próprios arquivos de imagem.',
@@ -1244,6 +1294,31 @@ const STRINGS = {
     'manager.patchInactive': '{name} está inactivo',
     'manager.updating': 'Actualizando...',
     'manager.removing': 'Eliminando...',
+    'settings.staging.experimentalNotice': 'Experimental: el staging no es una sandbox del sistema operativo. Los archivos fuera de la lista permitida se bloquean como mejor esfuerzo.',
+    'settings.staging.eligibilityUnavailable': 'El staging no está disponible para esta instalación.',
+    'error.hostUnavailable': 'No se pudo conectar a la aplicación Asher. Comprueba la conexión e inténtalo de nuevo.',
+    'error.communication': 'La comunicación con la aplicación falló. Inténtalo de nuevo.',
+    'error.application': 'La aplicación no pudo completar esta operación.',
+    'error.cancelled': 'La operación se canceló.',
+    'error.code.operation_in_progress': 'Ya hay otra operación en curso. Espera a que termine e inténtalo de nuevo.',
+    'error.code.game_not_configured': 'No hay ninguna instalación del juego con Asher configurada. Selecciona o instala una carpeta del juego primero.',
+    'error.code.game_executable_missing': 'No se encontró el ejecutable del juego en {path}.',
+    'error.code.launch_failed': 'No se pudo iniciar el juego.',
+    'error.code.launcher_fatal': 'El lanzador de Asher falló en la etapa {stage}.',
+    'error.code.launcher_missing_file': 'Falta un archivo necesario para el lanzador de Asher en la etapa {stage}.',
+    'error.code.launcher_timeout': 'El lanzador de Asher no confirmó el inicio del juego a tiempo.',
+    'error.code.bootstrap_missing': 'Falta la biblioteca de bootstrap de Asher en {path}. Reinstala Asher para este juego.',
+    'error.code.runtime_incomplete': 'La instalación de Asher está incompleta en {path}. Reinstala Asher antes de iniciar el juego.',
+    'error.code.install_failed': 'No se pudo completar la instalación.',
+    'error.code.restore_failed': 'La desinstalación no pudo restaurar los archivos originales del juego.',
+    'manager.invalid': 'Módulo inválido',
+    'manager.unavailable': 'No disponible',
+    'manager.invalidHint': 'Este módulo no superó la validación de integridad y no puede activarse: {reason}',
+    'contentPatcher.v2Blocked': 'content-v2.json está activo. El editor v1 está desactivado para preservar el archivo.',
+    'moduleStatus.invalid': 'presente pero inválido',
+    'moduleStatus.unavailable': 'no disponible',
+    'audio.state.moduleInvalid': 'Módulo inválido',
+    'audio.state.moduleUnavailable': 'No disponible',
 
     'contentPatcher.title': 'Gestor de Contenido',
     'contentPatcher.help': 'Reemplaza recursos del juego con tus propios archivos de imagen.',
@@ -1644,6 +1719,9 @@ export function t(key, params = {}) {
  */
 export function setLanguage(language) {
   const normalized = normalizeLanguage(language);
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = normalized;
+  }
   if (normalized === currentLanguage) {
     return;
   }
@@ -1690,7 +1768,5 @@ export function getLanguageOptions() {
  * @param {object | null | undefined} settings
  */
 export function applyLanguageFromSettings(settings) {
-  if (settings?.language) {
-    setLanguage(settings.language);
-  }
+  setLanguage(settings?.language ?? 'en-US');
 }

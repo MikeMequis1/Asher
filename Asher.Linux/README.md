@@ -36,12 +36,20 @@ locally from the repository sources.
 ## Requirements
 
 - A C compiler (`gcc`).
-- A Roslyn C# 9 compiler for the managed assemblies: `csc` (`mono-devel` provides it) or any command via
-  the `CSC` environment variable (e.g. `CSC="dotnet exec /path/to/csc.dll"`). Mono's legacy
-  `mcs`/`mono-csc` (C# 7.x) will not work.
-- `FNA_DLL=/path/to/game/FNA.dll` to build `GraphicsDeprofiler` (it references
-  `Microsoft.Xna.Framework.Graphics.GraphicsAdapter` at compile time). Without it the other patches still build.
-- A Linux host with Dust installed.
+- .NET SDK 10 (repository `global.json` selects `10.0.100` with `latestFeature`; `dotnet --version`
+  must report a 10.x SDK). `build-managed.sh` uses the Roslyn `csc.dll` from that selected SDK and
+  Mono's 4.7.2-api reference assemblies; it does not use an unqualified `csc` from `PATH`.
+  `mono-devel` supplies the reference assemblies. `CSC` is only an explicit compiler override.
+- `curl` and `python3` for the default official FNA source download/extraction (not needed when
+  `FNA_DLL` is set to an existing compatible assembly).
+- FNA compile reference for XNA-typed modules (`ContentPatcher`, `GraphicsDeprofiler`). By default
+  `build-managed.sh` downloads the pinned official FNA 20.12 source archive (`FNA-2012.zip`,
+  SHA-256 verified) and compiles a compile-only `FNA.dll` with the same Roslyn compiler. Set
+  `FNA_DLL=/path/to/FNA.dll` to use a compatible existing/game-provisioned assembly (for example
+  from a Linux Dust installation) instead. A missing explicit `FNA_DLL`, failed download/checksum or
+  compile error fails the build clearly; no module is silently skipped. FNA.dll is never copied to
+  the payload or package; the game supplies FNA at runtime.
+- A Linux host with Dust installed for runtime testing.
 - Install commands for the toolchain and Electron runtime: `docs/Cross-Platform-Architecture.md` → *Linux dependencies*.
 
 > Match the architecture of `DustAET` for the native library (the shipped build is 64-bit; use
@@ -63,15 +71,17 @@ libasher_bootstrap.so
 Asher.Runtime.dll
 Asher.SDK.dll
 0Harmony.dll
-Mods/Asher.Patching.DebugEnabler.dll
-Mods/Asher.Patching.IntroSkipper.dll
-Mods/Asher.Patching.MuteVoiceActing.dll
-Mods/Asher.Patching.OverheatDisabler.dll
-Mods/Asher.Patching.GraphicsDeprofiler.dll   (only if FNA_DLL is set)
+THIRD-PARTY-NOTICES.md
+Mods/Asher.Patching.*.dll   (complete set from expected-modules.txt, 12 modules)
 ```
 
-The managed assemblies compile from `Asher.SDK/`, `Asher.Runtime/` and `Patches/*`; `0Harmony.dll` is
-taken from the vendored `packages/Lib.Harmony.2.4.2` package.
+The managed assemblies compile from `Asher.SDK/`, `Asher.Runtime/` and the expected
+`Patches/*` projects listed in `expected-modules.txt` (DebugEnabler, IntroSkipper,
+MuteVoiceActing, OverheatDisabler, ContentPatcher, GraphicsDeprofiler, PrevStateFix, SwitchLang,
+FullscreenSwitch, SessionState, DisableAirSeek, DisableDropDespawn). `0Harmony.dll` is taken from
+the vendored `packages/Lib.Harmony.2.4.2` package. Windows-only Audio and RichPresence are not
+included. `ASHER_LINUX_OUT` can override the `out/` directory; reference sources/caches live under
+`out/reference` and are never staged into the payload.
 
 ## Standalone run (development)
 

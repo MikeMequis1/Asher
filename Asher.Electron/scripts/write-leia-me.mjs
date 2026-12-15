@@ -35,8 +35,8 @@ resources/    Electron, Asher.Host (backend) e payload de instalacao
 
 REQUISITOS
 ---------------------------------------------------------
-- Windows 10 ou superior
-- .NET 8.0 Runtime
+- Windows 10 ou superior (x64)
+- XNA Framework 4.0 (normalmente instalado com o Dust)
 - Dust: An Elysian Tail instalado (Steam, GOG ou Humble Bundle)
 
 IMPORTANTE

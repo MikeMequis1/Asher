@@ -62,6 +62,7 @@ namespace Asher.Launcher
                     return GameEntryResult.Fail("Dust.Program.Main not found");
                 }
 
+                TaskbarIcon.Apply(realExe);
                 mainMethod.Invoke(null, new object[] { context.Arguments });
                 return GameEntryResult.Ok("Dust.Program.Main returned");
             }

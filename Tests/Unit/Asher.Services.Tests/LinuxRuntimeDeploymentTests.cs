@@ -26,6 +26,7 @@ public class LinuxRuntimeDeploymentTests
         temp.WriteFile(Path.Combine("payload", "Asher.Runtime.dll"), "runtime");
         temp.WriteFile(Path.Combine("payload", "Asher.SDK.dll"), "sdk");
         temp.WriteFile(Path.Combine("payload", "0Harmony.dll"), "harmony");
+        temp.WriteFile(Path.Combine("payload", "THIRD-PARTY-NOTICES.md"), "notices");
 
         if (includeBootstrap)
             temp.WriteFile(Path.Combine("payload", "libasher_bootstrap.so"), "bootstrap");
@@ -152,6 +153,30 @@ public class LinuxRuntimeDeploymentTests
 
         Assert.False(deployment.IsRuntimeInstalled(game));
         Assert.Equal(InstallationState.Partial, service.GetInstallState(game).State);
+    }
+
+    [Fact]
+    public void Required_runtime_files_include_third_party_notices()
+    {
+        var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
+
+        Assert.Contains("THIRD-PARTY-NOTICES.md", deployment.RequiredRuntimeFiles);
+        Assert.Contains("THIRD-PARTY-NOTICES.md", deployment.ManagedRuntimeFiles);
+    }
+
+    [Fact]
+    public void Missing_notices_in_payload_throws_and_writes_no_manifest()
+    {
+        using var temp = new TempDirectory();
+        var deployment = new LinuxRuntimeDeployment(new LinuxPlatformInfo());
+        var game = temp.CreateGameFolder("game");
+        var payload = CreatePayload(temp);
+        File.Delete(Path.Combine(payload, "THIRD-PARTY-NOTICES.md"));
+
+        var error = Assert.Throws<FileNotFoundException>(() => deployment.DeployRuntimeFiles(game, payload));
+
+        Assert.Contains("THIRD-PARTY-NOTICES.md", error.Message);
+        Assert.False(File.Exists(LinuxRuntimeDeployment.GetManifestPath(game)));
     }
 
     [Fact]

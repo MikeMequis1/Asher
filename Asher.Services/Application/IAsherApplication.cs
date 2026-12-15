@@ -45,6 +45,8 @@ namespace Asher.Services.Application
             bool enabled,
             CancellationToken cancellationToken = default);
 
+        ContentPatcherStateDto GetContentPatcherState();
+
         Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
             CancellationToken cancellationToken = default);
 

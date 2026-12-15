@@ -7,7 +7,7 @@
 #   2. build the native/managed Asher.Linux artifacts (Asher.Linux/out)
 #   3. stage Asher.Linux/out into build/linux-host/install-payload
 #   4. electron-builder -> dist/*.AppImage and dist/*.tar.gz
-#   5. verify the tar.gz payload layout
+#   5. verify tar.gz, unpacked and AppImage payloads
 #
 # Run on a Linux host (AppImage cannot be produced from Windows):
 #   cd Asher.Electron && npm run dist:linux

@@ -110,6 +110,30 @@ public class AsherSettingsTests
     }
 
     [Fact]
+    public void Config_override_ignores_portable_mirror_and_writes_only_override_path()
+    {
+        using var temp = new TempDirectory();
+        AsherPaths.SetConfigDirectoryOverride(temp.Root);
+        try
+        {
+            Assert.Equal(
+                Path.Combine(temp.Root, AsherPaths.SettingsFileName),
+                AsherPaths.GetLocalSettingsPath());
+
+            new AsherSettings { Language = "es-ES" }.Save();
+
+            var files = Directory.GetFiles(temp.Root);
+            Assert.Equal(
+                new[] { Path.Combine(temp.Root, AsherPaths.SettingsFileName) },
+                files);
+        }
+        finally
+        {
+            AsherPaths.SetConfigDirectoryOverride(null);
+        }
+    }
+
+    [Fact]
     public void Save_writes_settings_atomically_without_leftover_temp_files()
     {
         using var temp = new TempDirectory();

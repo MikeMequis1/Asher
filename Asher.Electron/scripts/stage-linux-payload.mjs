@@ -7,6 +7,7 @@
  *     Asher.Runtime.dll
  *     Asher.SDK.dll
  *     0Harmony.dll
+ *     THIRD-PARTY-NOTICES.md
  *     DefaultMods/Asher.Patching.*.dll
  *
  * Deterministic and fail-fast: the destination is recreated and the script exits
@@ -16,16 +17,28 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const expectedModulesPath = path.join(repoRoot, 'Asher.Linux', 'expected-modules.txt');
 
 const REQUIRED_RUNTIME_FILES = [
   'libasher_bootstrap.so',
   'Asher.Runtime.dll',
   'Asher.SDK.dll',
-  '0Harmony.dll'
+  '0Harmony.dll',
+  'THIRD-PARTY-NOTICES.md'
 ];
 
 const MOD_PREFIX = 'Asher.Patching.';
 const MOD_EXTENSION = '.dll';
+
+const expectedModules = fs
+  .readFileSync(expectedModulesPath, 'utf8')
+  .split(/\r?\n/)
+  .map((line) => line.replace(/#.*/, '').trim())
+  .filter(Boolean)
+  .sort();
 
 function fail(message) {
   console.error(`[stage-linux-payload] ${message}`);
@@ -64,6 +77,13 @@ for (const fileName of REQUIRED_RUNTIME_FILES) {
   }
 }
 
+const runtimeNotice = fs.readFileSync(path.join(sourceDir, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+for (const marker of ['Lib.Harmony', '2.4.2', 'MonoMod', 'Mono.Cecil', 'MIT']) {
+  if (!runtimeNotice.includes(marker)) {
+    fail(`runtime notice THIRD-PARTY-NOTICES.md is missing marker: ${marker}`);
+  }
+}
+
 const modsSourceDir = path.join(sourceDir, 'Mods');
 if (!fs.existsSync(modsSourceDir)) {
   fail(`missing mods directory: ${modsSourceDir}`);
@@ -74,8 +94,16 @@ const mods = fs
   .filter((name) => name.startsWith(MOD_PREFIX) && name.endsWith(MOD_EXTENSION))
   .sort();
 
-if (mods.length === 0) {
-  fail(`no ${MOD_PREFIX}*${MOD_EXTENSION} files found in ${modsSourceDir}`);
+const expectedModuleFiles = expectedModules.map((name) => `${name}.dll`).sort();
+for (const expected of expectedModuleFiles) {
+  if (!mods.includes(expected)) {
+    fail(`missing expected Linux module in ${modsSourceDir}: ${expected}`);
+  }
+}
+for (const mod of mods) {
+  if (!expectedModuleFiles.includes(mod)) {
+    fail(`unexpected Linux module in ${modsSourceDir}: ${mod} (not listed in Asher.Linux/expected-modules.txt)`);
+  }
 }
 
 fs.rmSync(destDir, { recursive: true, force: true });
@@ -85,9 +113,9 @@ for (const fileName of REQUIRED_RUNTIME_FILES) {
   fs.copyFileSync(path.join(sourceDir, fileName), path.join(destDir, fileName));
 }
 
-for (const mod of mods) {
+for (const mod of expectedModuleFiles) {
   fs.copyFileSync(path.join(modsSourceDir, mod), path.join(destDir, 'DefaultMods', mod));
 }
 
-console.error(`[stage-linux-payload] staged ${REQUIRED_RUNTIME_FILES.length} runtime file(s) and ${mods.length} mod(s)`);
+console.error(`[stage-linux-payload] staged ${REQUIRED_RUNTIME_FILES.length} runtime file(s) and ${expectedModules.length} expected mod(s)`);
 console.error(`[stage-linux-payload] -> ${destDir}`);

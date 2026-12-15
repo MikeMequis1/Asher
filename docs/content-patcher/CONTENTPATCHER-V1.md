@@ -275,6 +275,3 @@ Code: `Patches/Asher.Patching.ContentPatcher/` (`ContentPatcherPatch`, `PatchedC
 `docs/content-patcher/CONTENTPATCHER-V2.md`; Song/Effect PoCs live under
 `Patches/Asher.Patching.ContentPatcher.{SongPoc,EffectPoc}*` and are not part of the payload.
 
-How the design was reached, the decisions behind the 13-manager wrapping and the module deployment
-gap are recorded in [Technical history and decisions](../Technical-History.md#content-patcher).
-

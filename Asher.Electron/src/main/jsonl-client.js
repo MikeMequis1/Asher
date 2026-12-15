@@ -11,6 +11,14 @@ export class JsonlClient extends EventEmitter {
   #buffer = '';
   #ready = false;
   #closed = false;
+  #defaultTimeoutMs;
+
+  constructor(options = {}) {
+    super();
+    this.#defaultTimeoutMs = Number.isFinite(options.defaultTimeoutMs)
+      ? Math.max(0, options.defaultTimeoutMs)
+      : 120_000;
+  }
 
   attach(writer, reader) {
     this.#writer = writer;
@@ -82,6 +90,11 @@ export class JsonlClient extends EventEmitter {
       }
 
       this.#pending.delete(message.requestId);
+      if (pending.timeout) clearTimeout(pending.timeout);
+      if (typeof message.success !== 'boolean') {
+        pending.reject(new Error('Malformed response from host: success must be a boolean'));
+        return;
+      }
       if (message.success) {
         pending.resolve(message.result);
       } else if (pending.allowFailure) {
@@ -93,6 +106,8 @@ export class JsonlClient extends EventEmitter {
       } else {
         const error = new Error(message.error?.message ?? 'Request failed');
         error.code = message.error?.code;
+        error.params = message.error?.params;
+        error.details = message.error?.details;
         pending.reject(error);
       }
       return;
@@ -117,6 +132,7 @@ export class JsonlClient extends EventEmitter {
 
   #failAll(err) {
     for (const pending of this.#pending.values()) {
+      if (pending.timeout) clearTimeout(pending.timeout);
       pending.reject(err);
     }
     this.#pending.clear();
@@ -147,17 +163,32 @@ export class JsonlClient extends EventEmitter {
     }
 
     return new Promise((resolve, reject) => {
-      this.#pending.set(requestId, {
+      const timeoutMs = Number.isFinite(options.timeoutMs)
+        ? Math.max(0, options.timeoutMs)
+        : this.#defaultTimeoutMs;
+      const entry = {
         resolve,
         reject,
         onProgress: options.onProgress,
-        allowFailure: options.allowFailure ?? false
-      });
+        allowFailure: options.allowFailure ?? false,
+        timeout: null
+      };
+      this.#pending.set(requestId, entry);
+
+      if (timeoutMs > 0) {
+        entry.timeout = setTimeout(() => {
+          if (!this.#pending.delete(requestId)) return;
+          const error = new Error(`Request '${method}' timed out after ${timeoutMs} ms`);
+          error.code = 'timeout';
+          reject(error);
+        }, timeoutMs);
+      }
 
       try {
         this.#writer.write(JSON.stringify(payload) + '\n');
         options.onStarted?.(requestId);
       } catch (err) {
+        if (entry.timeout) clearTimeout(entry.timeout);
         this.#pending.delete(requestId);
         reject(err);
       }

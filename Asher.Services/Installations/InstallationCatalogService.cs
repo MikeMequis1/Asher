@@ -134,7 +134,8 @@ namespace Asher.Services.Installations
             if (settings.ActiveInstallationId == installationId)
             {
                 var next = settings.Installations.FirstOrDefault(i => _installations.IsInstalled(i.Path))
-                           ?? settings.Installations.FirstOrDefault();
+                           ?? settings.Installations.FirstOrDefault(i =>
+                               InstallationInspector.GetAvailability(i.Path, _platform) == GameInstallationAvailability.Valid);
                 if (next != null)
                     Activate(settings, next);
                 else
@@ -170,13 +171,6 @@ namespace Asher.Services.Installations
         {
             var settings = _settings.Load();
             InstallationCatalog.MarkInstalled(settings, folderPath, gameVersion, _platform);
-            var installation = InstallationCatalog.FindByPath(settings, folderPath);
-            if (installation != null)
-            {
-                installation.AsherState = "installed";
-                installation.AsherVersion = InstallationInspector.DetectAsherVersion(installation.Path);
-            }
-
             _settings.Save(settings);
             return OperationResult.Succeeded();
         }

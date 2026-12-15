@@ -122,6 +122,17 @@ export class InstallationsController {
         installation.stagings = profiles.filter(
           (profile) => profile?.sourceInstallationId === installation.id
         );
+        installation.stagingEligibility = null;
+        if (String(installation.distribution ?? '').toLowerCase() === 'gog') {
+          try {
+            const { result } = await this.client.invoke('canCreateStaging', {
+              installationId: installation.id
+            });
+            installation.stagingEligibility = result ?? null;
+          } catch {
+            installation.stagingEligibility = null;
+          }
+        }
       }
       this.#installations = list;
       this.#setState('idle');

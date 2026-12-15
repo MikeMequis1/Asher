@@ -3,6 +3,11 @@
 Asher installs these files into `<game>/Asher/`. Keep them with the binaries when you copy or
 redistribute the folder.
 
+Asher's own code is MIT-licensed (root `LICENSE`); third-party components remain under their own
+licenses and Asher's MIT license does not replace or absorb them. The repository-level index is
+root `THIRD-PARTY-NOTICES.md`; canonical full texts are under `licenses/third-party/`, and the
+policy is in `docs/Licensing.md`.
+
 | File in `Asher/` | Component | Version | License | Origin |
 |---|---|---|---|---|
 | `0Harmony.dll` | Lib.Harmony | 2.4.2 (NuGet, commit `a264a1bf1ce689e4589e8dcc54b1e2818602a90a`) | MIT | github.com/pardeike/Harmony |

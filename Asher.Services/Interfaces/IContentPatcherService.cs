@@ -1,9 +1,11 @@
+using Asher.Services.Application.Contracts;
 using Asher.Services.ContentPatcher;
 
 namespace Asher.Services.Interfaces
 {
     public interface IContentPatcherService
     {
+        ContentPatcherStateDto GetState();
         Task<IReadOnlyList<ContentReplacement>> GetReplacementsAsync();
         Task<bool> AddReplacementAsync(string target, string sourceFilePath);
         Task<bool> UpdateReplacementAsync(

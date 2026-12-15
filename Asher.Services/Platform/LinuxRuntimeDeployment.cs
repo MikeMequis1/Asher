@@ -29,7 +29,9 @@ namespace Asher.Services.Platform
         {
             "Asher.Runtime.dll",
             "Asher.SDK.dll",
-            "0Harmony.dll"
+            "0Harmony.dll",
+            // MIT notice for 0Harmony and the MonoMod/Cecil code merged into it.
+            "THIRD-PARTY-NOTICES.md"
         };
 
         private readonly IPlatformInfo _platform;
@@ -113,9 +115,9 @@ namespace Asher.Services.Platform
                 GameArchitecture = gameArchitecture
             };
 
-            File.WriteAllText(
-                GetManifestPath(gameFolderPath),
-                JsonSerializer.Serialize(manifest, ManifestOptions));
+            var manifestPath = GetManifestPath(gameFolderPath);
+            File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, ManifestOptions));
+            RecordInstalledFile(gameFolderPath, manifestPath);
         }
 
         private static string? TryReadPayloadVersion(string runtimeAssemblyPath)

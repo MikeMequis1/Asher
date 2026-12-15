@@ -137,11 +137,11 @@ namespace Asher.Core.Installations
 
             settings.ActiveInstallationId = installation.Id;
             settings.GameFolderPath = installation.Path;
-            settings.IsInstalled = true;
-            settings.InstallationDate = DateTime.Now;
-            settings.GameVersion = version ?? string.Empty;
             installation.AsherState = InstallationInspector.GetAsherState(installation.Path, platform);
             installation.AsherVersion = InstallationInspector.DetectAsherVersion(installation.Path);
+            settings.IsInstalled = string.Equals(installation.AsherState, "installed", StringComparison.OrdinalIgnoreCase);
+            settings.InstallationDate = settings.IsInstalled ? DateTime.Now : null;
+            settings.GameVersion = version ?? string.Empty;
             Normalize(settings);
             return installation;
         }

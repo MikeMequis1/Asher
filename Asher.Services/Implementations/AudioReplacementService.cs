@@ -41,10 +41,15 @@ namespace Asher.Services.Implementations
         };
 
         private readonly IGameLaunchService _launch;
+        private readonly Func<string, ModuleValidationResult> _validateModule;
 
-        public AudioReplacementService(IGameLaunchService launch)
+        public AudioReplacementService(
+            IGameLaunchService launch,
+            Func<string, ModuleValidationResult>? validateModule = null)
         {
             _launch = launch;
+            _validateModule = validateModule ?? (path =>
+                ModuleIntegrityValidator.Validate(path, ModuleManifestCatalog.Find(Path.GetFileName(path))));
         }
 
         public Task<AudioManagerStateDto> GetStateAsync(CancellationToken cancellationToken = default)
@@ -219,7 +224,11 @@ namespace Asher.Services.Implementations
             state.ModuleDirectory = moduleDirectory;
             state.ConfigPath = Path.Combine(moduleDirectory, ConfigFileName);
             state.AssetsDirectory = Path.Combine(moduleDirectory, AssetsFolderName);
-            state.ModuleInstalled = File.Exists(Path.Combine(AsherPaths.GetModsFolderPath(gameFolder), ModuleDllName));
+            var modulePath = Path.Combine(AsherPaths.GetModsFolderPath(gameFolder), ModuleDllName);
+            var moduleExists = File.Exists(modulePath);
+            var validation = _validateModule(modulePath);
+            state.ModuleInstalled = moduleExists && validation.IsValid;
+            state.ModuleState = !moduleExists ? "missing" : validation.IsValid ? "enabled" : "invalid";
             state.NativePresent = File.Exists(Path.Combine(moduleDirectory, NativeDllName));
             state.ConfigExists = File.Exists(state.ConfigPath);
             state.ConfigValid = true;
@@ -320,9 +329,11 @@ namespace Asher.Services.Implementations
             state.ConfiguredCount = cues.Count(cue => cue.Configured);
             state.ValidCount = cues.Count(cue => cue.Configured && cue.Valid && cue.Enabled);
             state.ProblemCount = cues.Count(cue => cue.Configured && (!cue.Valid || !cue.Enabled)) + state.UnknownCueCount;
-            state.ConfigurationState = !state.ModuleInstalled
+            state.ConfigurationState = !moduleExists
                 ? "module_missing"
-                : !state.NativePresent
+                : !state.ModuleInstalled
+                    ? "module_invalid"
+                    : !state.NativePresent
                     ? "native_missing"
                     : !state.ConfigExists
                         ? "no_config"

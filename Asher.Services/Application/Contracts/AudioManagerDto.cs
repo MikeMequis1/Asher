@@ -27,6 +27,7 @@ namespace Asher.Services.Application.Contracts
         public string ConfigPath { get; set; } = string.Empty;
         public string AssetsDirectory { get; set; } = string.Empty;
         public bool ModuleInstalled { get; set; }
+        public string ModuleState { get; set; } = "missing";
         public bool NativePresent { get; set; }
         public bool ConfigExists { get; set; }
         public bool ConfigValid { get; set; }

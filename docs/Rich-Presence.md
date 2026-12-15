@@ -123,8 +123,9 @@ HP and exact XP are never published.
 - `dotnet test`: 270 passed (D.7), including simulated named-pipe IPC responses, config error
   scenarios and runner lifecycle/dynamic activation.
 - `npm run test:ui`: 14 passed.
-- D.7 re-ran `smoke:shell` and `smoke:payload`: PASS. `smoke`/`smoke:setup` were not re-run because
-  `smoke:setup` writes the real `settings.json` and active `gameplay.json`.
+- D.7 re-ran `smoke:shell` and `smoke:payload`: PASS. `smoke`/`smoke:setup` were not re-run then
+  because `smoke:setup` used to write the real `settings.json` and active `gameplay.json`; since
+  Stage 76 all headless smoke scripts spawn the Host with a disposable `--data-dir`.
 - `dotnet build Asher.sln -c Debug -p:Platform=x86`: 0 errors; the pre-existing `CS8604` warning
   remains.
 

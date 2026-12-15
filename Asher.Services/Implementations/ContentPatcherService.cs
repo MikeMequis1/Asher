@@ -1,3 +1,4 @@
+using Asher.Services.Application.Contracts;
 using Asher.Services.ContentPatcher;
 using Asher.Services.Interfaces;
 using System.Runtime.InteropServices;
@@ -12,6 +13,7 @@ namespace Asher.Services.Implementations
     public sealed class ContentPatcherService : IContentPatcherService
     {
         private const string LoadAction = "Load";
+        private const string V2ManifestFileName = "content-v2.json";
 
         private static readonly StringComparison PathComparison =
             RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
@@ -25,10 +27,37 @@ namespace Asher.Services.Implementations
             _gameLaunchService = gameLaunchService;
         }
 
+        public ContentPatcherStateDto GetState()
+        {
+            var gameFolder = _gameLaunchService.ResolveGameFolderPath();
+            if (string.IsNullOrWhiteSpace(gameFolder))
+                return new ContentPatcherStateDto { Message = "No active Dust installation is available." };
+
+            var patchesFolder = ContentPatchStore.GetPatchesFolder(gameFolder);
+            var v1 = File.Exists(ContentPatchStore.GetConfigPath(gameFolder));
+            var v2 = File.Exists(Path.Combine(patchesFolder, V2ManifestFileName));
+            return new ContentPatcherStateDto
+            {
+                V1ManifestPresent = v1,
+                V2ManifestPresent = v2,
+                V2Active = v2,
+                Message = v2
+                    ? "content-v2.json is active. The manager v1 editor cannot safely edit v2 manifests and has been disabled to preserve the file."
+                    : v1
+                        ? "content.json is active."
+                        : "No Content Patcher manifest is configured."
+            };
+        }
+
+        private static bool HasV2Manifest(string gameFolder) =>
+            File.Exists(Path.Combine(ContentPatchStore.GetPatchesFolder(gameFolder), V2ManifestFileName));
+
         public Task<IReadOnlyList<ContentReplacement>> GetReplacementsAsync()
         {
             var gameFolder = _gameLaunchService.ResolveGameFolderPath();
             if (string.IsNullOrWhiteSpace(gameFolder))
+                return Task.FromResult<IReadOnlyList<ContentReplacement>>(Array.Empty<ContentReplacement>());
+            if (HasV2Manifest(gameFolder))
                 return Task.FromResult<IReadOnlyList<ContentReplacement>>(Array.Empty<ContentReplacement>());
 
             var config = ContentPatchStore.Load(gameFolder);
@@ -48,7 +77,7 @@ namespace Asher.Services.Implementations
         public Task<bool> AddReplacementAsync(string target, string sourceFilePath)
         {
             var gameFolder = _gameLaunchService.ResolveGameFolderPath();
-            if (string.IsNullOrWhiteSpace(gameFolder))
+            if (string.IsNullOrWhiteSpace(gameFolder) || HasV2Manifest(gameFolder))
                 return Task.FromResult(false);
 
             var normalizedTarget = ContentPatchStore.NormalizeTarget(target);
@@ -112,7 +141,7 @@ namespace Asher.Services.Implementations
             bool enabled)
         {
             var gameFolder = _gameLaunchService.ResolveGameFolderPath();
-            if (string.IsNullOrWhiteSpace(gameFolder))
+            if (string.IsNullOrWhiteSpace(gameFolder) || HasV2Manifest(gameFolder))
                 return Task.FromResult(false);
 
             var normalizedOriginal = ContentPatchStore.NormalizeTarget(originalTarget);
@@ -176,7 +205,7 @@ namespace Asher.Services.Implementations
         public Task<bool> RemoveReplacementAsync(string target)
         {
             var gameFolder = _gameLaunchService.ResolveGameFolderPath();
-            if (string.IsNullOrWhiteSpace(gameFolder))
+            if (string.IsNullOrWhiteSpace(gameFolder) || HasV2Manifest(gameFolder))
                 return Task.FromResult(false);
 
             var normalizedTarget = ContentPatchStore.NormalizeTarget(target);
@@ -202,7 +231,7 @@ namespace Asher.Services.Implementations
         public Task<bool> SetReplacementEnabledAsync(string target, bool enabled)
         {
             var gameFolder = _gameLaunchService.ResolveGameFolderPath();
-            if (string.IsNullOrWhiteSpace(gameFolder))
+            if (string.IsNullOrWhiteSpace(gameFolder) || HasV2Manifest(gameFolder))
                 return Task.FromResult(false);
 
             var config = ContentPatchStore.Load(gameFolder);

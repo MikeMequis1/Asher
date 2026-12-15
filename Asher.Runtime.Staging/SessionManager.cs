@@ -213,7 +213,10 @@ namespace Asher.Runtime.Staging
                     try
                     {
                         var manifest = SessionManifest.Load(manifestPath);
-                        if (manifest.Status != StagingSessionState.Armed) continue;
+                        if (manifest.Status != StagingSessionState.Armed
+                            && manifest.Status != StagingSessionState.Preparing)
+                            continue;
+                        manifest.Set("previous_status", StagingSessionStates.Format(manifest.Status));
                         manifest.Status = StagingSessionState.Orphaned;
                         manifest.Set("orphaned_utc", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
                         manifest.Save(manifestPath);

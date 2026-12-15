@@ -161,7 +161,13 @@ namespace Asher.Services.Application
             FileName = mod.FileName,
             Name = mod.Name,
             Description = mod.Description,
-            IsEnabled = mod.IsEnabled
+            IsEnabled = mod.IsEnabled,
+            ModuleId = mod.ModuleId,
+            State = mod.State,
+            ReasonCode = mod.ReasonCode,
+            Reason = mod.Reason,
+            AssemblyName = mod.AssemblyName,
+            Version = mod.Version
         };
 
         public static InstallationResultDto ToDto(InstallationResult result) => new()

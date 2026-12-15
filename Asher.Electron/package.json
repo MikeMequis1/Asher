@@ -1,6 +1,6 @@
 {
   "name": "asher-electron",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Electron frontend for Asher (JSONL transport to Asher.Host)",
   "private": true,
   "main": "src/main/main.js",
@@ -22,9 +22,10 @@
     "dist:linux": "bash scripts/build-linux.sh",
     "dist:linux:publish": "PUBLISH=always bash scripts/build-linux.sh",
     "publish:linux": "node scripts/load-gh-token.mjs npm run dist:linux:publish",
-    "dist": "npm run clean:dist && npm run build:host && electron-builder --win dir zip nsis --ia32 && npm run sync:distribution",
+    "dist": "npm run clean:dist && npm run build:host && npm run smoke:payload && npm run prepare:ffmpeg && electron-builder --win dir zip nsis --x64 && npm run sync:distribution && node scripts/verify-windows-package.mjs",
     "publish": "node scripts/load-gh-token.mjs npm run dist:publish",
-    "dist:publish": "npm run clean:dist && npm run build:host && electron-builder --win dir zip nsis --ia32 --publish always && npm run sync:distribution",
+    "dist:publish": "npm run clean:dist && npm run build:host && npm run smoke:payload && npm run prepare:ffmpeg && electron-builder --win dir zip nsis --x64 --publish always && npm run sync:distribution && node scripts/verify-windows-package.mjs",
+    "prepare:ffmpeg": "node scripts/prepare-ffmpeg.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "test:ui": "node scripts/i18n-audit.mjs && node scripts/dom-audit.mjs && node scripts/renderer-hygiene-check.mjs && node --test scripts/installation-presentation-test.mjs scripts/rich-presence-preview-test.mjs scripts/audio-manager-test.mjs scripts/feature-status-test.mjs scripts/mod-presentation-test.mjs scripts/installation-registration-test.mjs scripts/installation-cancellation-test.mjs scripts/progress-text-test.mjs scripts/environment-preflight-test.mjs scripts/application-client-events-test.mjs scripts/application-shell-refresh-test.mjs scripts/settings-controller-test.mjs scripts/action-banner-test.mjs",
     "smoke:setup": "node scripts/setup-smoke-test.mjs",
@@ -37,12 +38,30 @@
     "smoke:payload": "node scripts/payload-smoke-test.mjs",
     "smoke:platform": "node scripts/platform-smoke-test.mjs",
     "smoke:preflight": "node scripts/preflight-smoke-test.mjs",
-    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs"
+    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs scripts/error-localization-test.mjs",
+    "licenses:verify": "node scripts/licensing-verify.mjs",
+    "licenses:test": "node --test scripts/licensing-test.mjs",
+    "sbom": "node scripts/generate-sbom.mjs",
+    "sbom:verify": "node scripts/validate-sbom.mjs"
   },
   "build": {
     "appId": "com.asher.manager",
     "productName": "Asher",
-    "afterPack": "scripts/after-pack-linux.cjs",
+    "afterPack": "scripts/after-pack.cjs",
+    "extraFiles": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE"
+      },
+      {
+        "from": "../THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      },
+      {
+        "from": "../licenses/third-party",
+        "to": "licenses/third-party"
+      }
+    ],
     "directories": {
       "output": "dist"
     },
@@ -56,7 +75,7 @@
         "zip",
         "nsis"
       ],
-      "artifactName": "Asher-${version}-win32.${ext}",
+      "artifactName": "Asher-${version}-win-x64.${ext}",
       "signAndEditExecutable": false,
       "extraResources": [
         {
@@ -112,8 +131,8 @@
     ]
   },
   "devDependencies": {
-    "electron": "^35.0.0",
-    "electron-builder": "^25.1.8",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "electron-updater": "^6.8.9"
   }
 }

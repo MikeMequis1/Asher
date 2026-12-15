@@ -54,6 +54,34 @@ test('operation-started events reach every registered controller', () => {
   assert.deepEqual(seen, ['a:install', 'b:install']);
 });
 
+test('structured IPC errors keep message and code in the renderer', async () => {
+  const api = {
+    ...createApi(),
+    async invoke() {
+      return { ok: false, error: { code: 'application_error', message: 'Launcher fatal detail' } };
+    }
+  };
+  const client = new ApplicationClient(api);
+  await assert.rejects(
+    client.invoke('launchGame'),
+    (err) => err.message === 'Launcher fatal detail' && err.code === 'application_error'
+  );
+});
+
+test('successful tagged IPC response is unpacked', async () => {
+  const api = {
+    ...createApi(),
+    async invoke() {
+      return { ok: true, requestId: 'r1', result: { value: 42 } };
+    }
+  };
+  const client = new ApplicationClient(api);
+  assert.deepEqual(await client.invoke('getSettings'), {
+    requestId: 'r1',
+    result: { value: 42 }
+  });
+});
+
 test('unsubscribing stops delivery for that handler only', () => {
   const api = createApi();
   const client = new ApplicationClient(api);

@@ -8,6 +8,34 @@ import { resolveHostPath } from './resolve-host-path.js';
 
 const READY_TIMEOUT_MS = 30_000;
 
+/**
+ * Extract an explicit host data directory from application arguments. Returns null when absent,
+ * or an empty string when the switch is present without a usable value (the Host rejects it).
+ * @param {string[]} argv
+ * @returns {string | null}
+ */
+export function resolveHostDataDir(argv = process.argv.slice(1)) {
+  let result = null;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = String(argv[i] ?? '');
+    if (arg === '--data-dir') {
+      const value = argv[i + 1];
+      if (typeof value !== 'string' || value.length === 0 || value.startsWith('--')) {
+        return '';
+      }
+      result = value;
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith('--data-dir=')) {
+      const value = arg.slice('--data-dir='.length);
+      if (!value) return '';
+      result = value;
+    }
+  }
+  return result;
+}
+
 export class HostManager extends EventEmitter {
   /** @type {HostStatus} */
   #status = 'stopped';
@@ -25,6 +53,13 @@ export class HostManager extends EventEmitter {
   #readyTimeoutMs = READY_TIMEOUT_MS;
   #shutdownTimeoutMs = 2000;
   #killTimeoutMs = 5000;
+  #requestTimeoutMs = 120_000;
+  #readyTimedOut = false;
+  #stopping = false;
+  /** @type {string | null} */
+  #dataDir = null;
+  /** @type {string[]} */
+  #lastStartArgs = [];
 
   constructor(options = {}) {
     super();
@@ -33,6 +68,10 @@ export class HostManager extends EventEmitter {
     this.#readyTimeoutMs = options.readyTimeoutMs ?? READY_TIMEOUT_MS;
     this.#shutdownTimeoutMs = options.shutdownTimeoutMs ?? 2000;
     this.#killTimeoutMs = options.killTimeoutMs ?? 5000;
+    this.#requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
+    this.#dataDir = options.dataDir === undefined || options.dataDir === null
+      ? null
+      : String(options.dataDir);
   }
 
   get status() {
@@ -51,7 +90,26 @@ export class HostManager extends EventEmitter {
     return this.#hostPath;
   }
 
+  get dataDir() {
+    return this.#dataDir;
+  }
+
+  get lastStartArgs() {
+    return [...this.#lastStartArgs];
+  }
+
+  #hostArgs() {
+    const args = ['--jsonl'];
+    if (this.#dataDir !== null) {
+      args.push('--data-dir', this.#dataDir);
+    }
+    return args;
+  }
+
   #setStatus(status, message = null) {
+    if (this.#readyTimedOut && (status === 'stopped' || status === 'terminated')) {
+      return;
+    }
     this.#status = status;
     this.#statusMessage = message;
     writeDiagnosticLog('info', 'host', `status ${status}`, message ? { message } : undefined);
@@ -78,6 +136,7 @@ export class HostManager extends EventEmitter {
   }
 
   #startInternal() {
+    this.#readyTimedOut = false;
     this.#setStatus('starting', 'Launching Asher.Host...');
 
     try {
@@ -102,19 +161,41 @@ export class HostManager extends EventEmitter {
         }
       };
 
-      const child = this.#spawn(this.#hostPath, ['--jsonl'], {
+      this.#lastStartArgs = this.#hostArgs();
+      writeDiagnosticLog('info', 'host', 'launching host process', {
+        hostPath: this.#hostPath,
+        args: this.#lastStartArgs,
+        isolated: this.#dataDir !== null
+      });
+      const child = this.#spawn(this.#hostPath, this.#lastStartArgs, {
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true
       });
 
       this.#process = child;
+      let stderrTail = '';
+      let becameReady = false;
 
-      const client = new JsonlClient();
+      const client = new JsonlClient({ defaultTimeoutMs: this.#requestTimeoutMs });
       this.#client = client;
+
+      client.on('protocol-error', (payload) => {
+        writeDiagnosticLog('error', 'host', 'protocol error', {
+          message: payload?.message ?? 'unknown protocol error',
+          line: typeof payload?.line === 'string' ? payload.line.slice(0, 500) : undefined
+        });
+      });
+      client.on('orphan-response', (message) => {
+        writeDiagnosticLog('warn', 'host', 'orphan response ignored', {
+          requestId: message?.requestId ?? null,
+          success: message?.success
+        });
+      });
 
       child.stderr.on('data', (chunk) => {
         const text = chunk.toString('utf8').trim();
         if (text) {
+          stderrTail = `${stderrTail}\n${text}`.trim().slice(-1000);
           writeDiagnosticLog('warn', 'host', text);
         }
       });
@@ -123,19 +204,26 @@ export class HostManager extends EventEmitter {
 
       const readyTimeout = setTimeout(() => {
         this.#startPromise = null;
+        this.#readyTimedOut = true;
         this.#setStatus('error', 'Host did not emit ready event within timeout');
-        this.stop({ force: true });
+        void this.stop({ force: true }).finally(() => {
+          this.#readyTimedOut = false;
+        });
         rejectOnce(new Error('Host ready timeout'));
       }, this.#readyTimeoutMs);
 
       client.once('ready', () => {
         clearTimeout(readyTimeout);
+        if (this.#readyTimedOut) {
+          return;
+        }
+        becameReady = true;
         this.#setStatus('ready', 'Connected to Asher.Host');
         resolveOnce();
       });
 
       client.once('closed', () => {
-        if (this.#status !== 'stopped') {
+        if (!this.#stopping && this.#status !== 'stopped') {
           this.#setStatus('terminated', 'Host process exited unexpectedly');
         }
       });
@@ -151,10 +239,17 @@ export class HostManager extends EventEmitter {
         clearTimeout(readyTimeout);
         this.#startPromise = null;
         const detail = signal ? `signal ${signal}` : `exit code ${code}`;
-        rejectOnce(new Error(`Host exited before ready (${detail})`));
-        if (this.#status !== 'stopped') {
+        const detailWithStderr = stderrTail ? `${detail}: ${stderrTail}` : detail;
+        const failedDuringStart = !becameReady;
+        rejectOnce(new Error(`Host exited before ready (${detailWithStderr})`));
+        if (!this.#stopping && this.#status !== 'stopped') {
           writeDiagnosticLog('warn', 'host', 'process exited', { detail, status: this.#status });
-          this.#setStatus('terminated', `Host process ended (${detail})`);
+          this.#setStatus(
+            failedDuringStart ? 'error' : 'terminated',
+            failedDuringStart
+              ? `Host failed to start (${detailWithStderr})`
+              : `Host process ended (${detailWithStderr})`
+          );
         }
         this.#process = null;
         this.#client = null;
@@ -173,6 +268,7 @@ export class HostManager extends EventEmitter {
       return;
     }
 
+    this.#stopping = true;
     if (!force && this.#client?.isReady) {
       let timeout;
       try {
@@ -213,6 +309,7 @@ export class HostManager extends EventEmitter {
     this.#process = null;
     this.#client = null;
     this.#startPromise = null;
+    this.#stopping = false;
     this.#setStatus('stopped');
   }
 }

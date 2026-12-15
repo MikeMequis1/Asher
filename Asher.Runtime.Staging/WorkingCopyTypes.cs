@@ -39,6 +39,8 @@ namespace Asher.Runtime.Staging
         {
             "Asher/AsherLogs",
             "Asher/Asher.Backup",
+            "Asher/staging.cfg",
+            "Asher/Mods/config/gameplay.json",
             "unins000.dat",
             "unins000.exe",
             "unins000.ini",

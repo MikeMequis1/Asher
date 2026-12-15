@@ -1,4 +1,5 @@
-﻿using Asher.Runtime.Core;
+﻿using Asher.Runtime.Bootstrap;
+using Asher.Runtime.Core;
 using Asher.Runtime.Logging;
 using Asher.SDK;
 using Asher.SDK.Logging;
@@ -57,6 +58,9 @@ namespace Asher.Runtime
                     _controller.Shutdown();
                     _controller = null;
                     _isInitialized = false;
+                    PatchModuleLoader.ResetForShutdown();
+                    LifecycleModuleLoader.ResetForShutdown();
+                    HarmonyLifecycleBootstrap.ResetForShutdown();
                     RuntimeLogger.Shutdown();
                 }
             }

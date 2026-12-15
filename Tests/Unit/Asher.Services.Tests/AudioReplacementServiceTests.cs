@@ -15,6 +15,9 @@ public sealed class AudioReplacementServiceTests
         public bool TryLaunchGame(out string? errorMessage) { errorMessage = null; return true; }
     }
 
+    private static AudioReplacementService CreateService(FakeLaunch launch) =>
+        new(launch, _ => new ModuleValidationResult { IsValid = true, State = "valid" });
+
     private static (TempDirectory Temp, FakeLaunch Launch, string Game, string Module) CreateInstall()
     {
         var temp = new TempDirectory();
@@ -31,7 +34,7 @@ public sealed class AudioReplacementServiceTests
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
         {
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             var state = await service.GetStateAsync();
             Assert.True(state.ModuleInstalled);
             Assert.True(state.NativePresent);
@@ -50,7 +53,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
 
             var result = await service.ImportAsync("forest", source);
 
@@ -75,7 +78,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
             string asset = Path.Combine(temp.Root, "game", "Asher", "Mods", "Asher.Patching.Audio", "Assets", "track.wav");
 
@@ -97,7 +100,7 @@ public sealed class AudioReplacementServiceTests
             File.WriteAllText(config, "{broken");
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
 
             var result = await service.ImportAsync("forest", source);
 
@@ -113,7 +116,7 @@ public sealed class AudioReplacementServiceTests
         using (temp)
         {
             string source = temp.WriteFile("source/bad.wav", "not a wav");
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
 
             var result = await service.ImportAsync("forest", source);
 
@@ -130,7 +133,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/shared.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
             var result = await service.ImportAsync("glade", source);
             Assert.True(result.Success, result.ErrorMessage);
@@ -146,7 +149,7 @@ public sealed class AudioReplacementServiceTests
         var (temp, launch, _, _) = CreateInstall();
         using (temp)
         {
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             var result = await service.ImportAsync("forest", Path.Combine(temp.Root, "missing.wav"));
             Assert.False(result.Success);
         }
@@ -162,7 +165,7 @@ public sealed class AudioReplacementServiceTests
                 "{\"version\":1,\"replacements\":[" +
                 "{\"cue\":\"forest\",\"asset\":\"../escape.wav\",\"enabled\":true}," +
                 "{\"cue\":\"glade\",\"asset\":\"Assets/missing.wav\",\"enabled\":true}]}");
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             var state = await service.GetStateAsync();
             var forest = state.Cues.Single(cue => cue.Cue == "forest");
             var glade = state.Cues.Single(cue => cue.Cue == "glade");
@@ -181,7 +184,7 @@ public sealed class AudioReplacementServiceTests
         {
             File.WriteAllText(Path.Combine(module, "audio.json"),
                 "{\"version\":1,\"replacements\":[{\"cue\":\"forest\",\"asset\":\"Assets/track.wav\",\"enabled\":true}]}");
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             var state = await service.GetStateAsync();
             Assert.True(state.ConfigValid, state.ConfigError);
             Assert.Equal(0, state.Cues.Single(cue => cue.Cue == "forest").GainDb);
@@ -196,7 +199,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
             await service.ImportAsync("glade", source);
 
@@ -219,7 +222,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
 
             Assert.True((await service.SetGainAsync("forest", 6)).Success);
@@ -238,7 +241,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
 
             var result = await service.SetGainAsync("forest", -5.7);
@@ -261,7 +264,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
             string before = File.ReadAllText(Path.Combine(module, "audio.json"));
 
@@ -280,7 +283,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
 
             Assert.True((await service.SetGainAsync("forest", -24)).Success);
@@ -297,7 +300,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
 
             Assert.False((await service.SetGainAsync("nope", -6)).Success);
@@ -317,7 +320,7 @@ public sealed class AudioReplacementServiceTests
                 "{\"version\":1,\"customRoot\":42,\"replacements\":[" +
                 "{\"cue\":\"forest\",\"asset\":\"Assets/track.wav\",\"enabled\":true,\"note\":\"keep me\"}," +
                 "{\"cue\":\"future-cue\",\"asset\":\"Assets/track.wav\",\"enabled\":true,\"gainDb\":3}]}");
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
 
             var result = await service.SetGainAsync("forest", -3);
 
@@ -340,7 +343,7 @@ public sealed class AudioReplacementServiceTests
             WriteWav(Path.Combine(module, "Assets", "track.wav"));
             File.WriteAllText(Path.Combine(module, "audio.json"),
                 "{\"version\":1,\"replacements\":[{\"cue\":\"forest\",\"asset\":\"Assets/track.wav\",\"enabled\":true,\"gainDb\":99}]}");
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
 
             var state = await service.GetStateAsync();
 
@@ -357,7 +360,7 @@ public sealed class AudioReplacementServiceTests
         {
             string source = temp.WriteFile("source/track.wav", string.Empty);
             WriteWav(source);
-            var service = new AudioReplacementService(launch);
+            var service = CreateService(launch);
             await service.ImportAsync("forest", source);
             string configPath = Path.Combine(module, "audio.json");
             string before = File.ReadAllText(configPath);

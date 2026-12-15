@@ -58,6 +58,11 @@ Decisions taken in this phase:
 - **Activation** is the presence of `<game>/Asher/patches/content-v2.json`. When present, v2 is
   exclusive; `content.json` is not read and the two manifests are never merged. When absent, v1 runs
   unchanged. Selecting v2 happens before any Harmony hook is installed.
+- **Manager behavior:** when `content-v2.json` exists, `ContentPatcherService` reports the v2 state
+  (`getContentPatcherState`), returns no v1 replacements and refuses all v1 add/update/remove/toggle
+  operations. The manager UI disables the v1 editor and shows a localized warning instead of editing
+  the v2 file. Both manifests are preserved byte-for-byte; v2 Song/Effect/loaders remain manual-file
+  supported with no manager UI.
 - **Fail-closed**: an unreadable manifest, unsupported `manifestVersion`, fatal parse error, loader
   registration failure, an ambiguity detected by the registry, or a manifest with zero usable entries
   leaves v2 inactive and installs **no hooks**. It never falls back to the v1 manifest. Per-entry

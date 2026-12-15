@@ -73,11 +73,12 @@ cd Asher.Electron && npm start
 
 ```bash
 cd Asher.Electron
-npm run dist       # clean + build:host Release + electron-builder dir/zip/nsis (ia32) + latest.yml + sync Distribution/
+npm run dist       # clean + build:host x86 Release + prepare:ffmpeg + electron-builder dir/zip/nsis x64 + latest.yml + sync Distribution/
 npm run publish    # same as dist, publishes GitHub Release — requires private/GH_TOKEN
 ```
 
-Outputs: `dist/win-ia32-unpacked/`, `dist/Asher-Setup-<version>.exe` (NSIS), `dist/*.zip`,
+Outputs: `dist/win-unpacked/` (Electron x64 manager with x86 Host payload), `dist/Asher-Setup-<version>.exe`
+(NSIS x64), `dist/Asher-<version>-win-x64.zip` (x64 contents), `dist/Asher-<version>-ffmpeg-source.zip`,
 `dist/latest.yml`, and repo-root `Distribution/` (synced unpacked app).
 
 ## Linux packaging (run on Linux)

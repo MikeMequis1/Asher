@@ -4,6 +4,7 @@
 |---|---|
 | Version | 26.12 |
 | Tag commit | `fc207d37223bc93d8e00e0db6f679b289d08e8e3` |
+| Source archive | `FAudio-26.12.tar.gz` SHA-256 `34686965d6bcf0199c96bff25a17b00513bb032d6340aaf9b81d74f12e4f14dc`; built without local source patches |
 | License | zlib (`LICENSE` in the FAudio source archive) |
 | Architecture | PE32 x86 |
 | Build | MSVC `/MT`, Win32/WASAPI, no SDL, no WMA, no SSE3 |

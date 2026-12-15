@@ -42,7 +42,7 @@ namespace Asher.Host.Jsonl
                     continue;
 
                 if (IsConcurrentMethod(TryGetMethod(line)))
-                    TrackInFlight(HandleLineAsync(line));
+                    TrackInFlight(Task.Run(() => HandleLineAsync(line)));
                 else
                     await HandleLineAsync(line);
 
@@ -73,6 +73,7 @@ namespace Asher.Host.Jsonl
         private static bool IsConcurrentMethod(string? method) =>
             method is JsonlProtocol.Methods.GetMods
                 or JsonlProtocol.Methods.SetModEnabled
+                or JsonlProtocol.Methods.GetContentPatcherState
                 or JsonlProtocol.Methods.GetContentReplacements
                 or JsonlProtocol.Methods.GetAudioManagerState
                 or JsonlProtocol.Methods.ImportAudioReplacement
@@ -84,7 +85,18 @@ namespace Asher.Host.Jsonl
                 or JsonlProtocol.Methods.RemoveContentReplacement
                 or JsonlProtocol.Methods.SetContentReplacementEnabled
                 or JsonlProtocol.Methods.Install
-                or JsonlProtocol.Methods.Uninstall;
+                or JsonlProtocol.Methods.Uninstall
+                or JsonlProtocol.Methods.DetectGameFolder
+                or JsonlProtocol.Methods.ScanInstallations
+                or JsonlProtocol.Methods.CreateStaging
+                or JsonlProtocol.Methods.RebuildStaging
+                or JsonlProtocol.Methods.RemoveStaging
+                or JsonlProtocol.Methods.ValidateStaging
+                or JsonlProtocol.Methods.RefreshStaging
+                or JsonlProtocol.Methods.SaveSettings
+                or JsonlProtocol.Methods.MarkInstalled
+                or JsonlProtocol.Methods.MarkUninstalled
+                or JsonlProtocol.Methods.LaunchGame;
 
         private void TrackInFlight(Task task)
         {
@@ -161,10 +173,18 @@ namespace Asher.Host.Jsonl
 
         private async Task DispatchAsync(JsonlRequest request)
         {
+            if (request.Params.ValueKind != JsonValueKind.Object
+                && request.Params.ValueKind != JsonValueKind.Undefined)
+            {
+                await WriteInvalidParamsAsync(request.RequestId, "params must be a JSON object.");
+                return;
+            }
+
             switch (request.Method)
             {
                 case JsonlProtocol.Methods.Shutdown:
                     _shutdownRequested = true;
+                    CancelAllOperations();
                     await WriteResponseAsync(request.RequestId, true, new { shuttingDown = true }, null);
                     return;
 
@@ -602,6 +622,10 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.GetContentPatcherState:
+                    await WriteResponseAsync(request.RequestId, true, _application.GetContentPatcherState(), null);
+                    return;
+
                 case JsonlProtocol.Methods.GetContentReplacements:
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
@@ -867,10 +891,19 @@ namespace Asher.Host.Jsonl
                         return;
                     }
 
+                    var code = string.IsNullOrWhiteSpace(result.ErrorCode)
+                        ? JsonlProtocol.ErrorCodes.ApplicationError
+                        : result.ErrorCode!;
+                    var parameters = result.ErrorParams?.ToDictionary(pair => pair.Key, pair => pair.Value);
+                    LogDiagnostic($"launchGame failed code={code}: {result.ErrorMessage}");
+                    string? detail = null;
+                    parameters?.TryGetValue("detail", out detail);
                     await WriteResponseAsync(request.RequestId, false, result, new JsonlError
                     {
-                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
-                        Message = result.ErrorMessage ?? "Launch failed."
+                        Code = code,
+                        Message = result.ErrorMessage ?? "Launch failed.",
+                        Params = parameters,
+                        Details = detail
                     });
                     return;
                 }
@@ -937,8 +970,15 @@ namespace Asher.Host.Jsonl
 
             if (_operations.TryGetValue(targetRequestId, out var cts))
             {
-                cts.Cancel();
-                await WriteResponseAsync(request.RequestId, true, new { cancelled = true, targetRequestId }, null);
+                try
+                {
+                    cts.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Operation finished between lookup and cancel.
+                }
+                await WriteResponseAsync(request.RequestId, true, new { cancelRequested = true, targetRequestId }, null);
                 return;
             }
 
@@ -1013,8 +1053,12 @@ namespace Asher.Host.Jsonl
                     ? null
                     : new JsonlError
                     {
-                        Code = JsonlProtocol.ErrorCodes.ApplicationError,
-                        Message = result.ErrorMessage ?? result.Message
+                        Code = string.IsNullOrWhiteSpace(result.ErrorCode)
+                            ? JsonlProtocol.ErrorCodes.ApplicationError
+                            : result.ErrorCode!,
+                        Message = result.ErrorMessage ?? result.Message,
+                        Params = result.ErrorParams,
+                        Details = result.Details
                     });
             }
             catch (OperationCanceledException)
@@ -1086,10 +1130,32 @@ namespace Asher.Host.Jsonl
             }
         }
 
+        private void CancelAllOperations()
+        {
+            foreach (var entry in _operations)
+            {
+                try
+                {
+                    entry.Value.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+        }
+
         private async Task WaitForOperationsAsync()
         {
+            var deadline = Environment.TickCount64 + 5000;
             while (!_operations.IsEmpty || !_inFlightTasks.IsEmpty)
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    LogDiagnostic("Shutdown grace period elapsed with operations still in flight; exiting.");
+                    return;
+                }
                 await Task.Delay(50);
+            }
         }
 
         private static void LogDiagnostic(string message) =>

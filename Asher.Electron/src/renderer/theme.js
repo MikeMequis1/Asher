@@ -12,7 +12,9 @@ export function normalizeTheme(theme) {
  * @param {AppTheme} theme
  */
 export function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme.toLowerCase();
+  const normalized = theme.toLowerCase();
+  document.documentElement.dataset.theme = normalized;
+  document.documentElement.style.colorScheme = normalized;
 }
 
 /**

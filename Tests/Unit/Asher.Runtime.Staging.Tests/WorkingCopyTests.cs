@@ -27,6 +27,9 @@ namespace Asher.Runtime.Staging.Tests
             Directory.CreateDirectory(Path.Combine(asher, "Asher.Backup"));
             File.WriteAllText(Path.Combine(asher, "Asher.Backup", "DustAET.exe"), "backup");
             File.WriteAllText(Path.Combine(install, "unins000.exe"), "uninstaller");
+            File.WriteAllText(Path.Combine(asher, "staging.cfg"), "enabled=true");
+            Directory.CreateDirectory(Path.Combine(asher, "Mods", "config"));
+            File.WriteAllText(Path.Combine(asher, "Mods", "config", "gameplay.json"), "{}");
 
             var data = Path.Combine(install, "data", "dialogue");
             Directory.CreateDirectory(data);
@@ -88,6 +91,8 @@ namespace Asher.Runtime.Staging.Tests
                 Assert.False(Directory.Exists(Path.Combine(request.DestinationRoot, "Asher", "AsherLogs")));
                 Assert.False(Directory.Exists(Path.Combine(request.DestinationRoot, "Asher", "Asher.Backup")));
                 Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "unins000.exe")));
+                Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "Asher", "staging.cfg")));
+                Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "Asher", "Mods", "config", "gameplay.json")));
                 Assert.Contains(result.Ignored, i => i.EndsWith("unins000.exe", StringComparison.OrdinalIgnoreCase));
 
                 // Source untouched and destination hashes equal.
