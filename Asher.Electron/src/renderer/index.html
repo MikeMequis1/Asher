@@ -76,6 +76,11 @@
               </p>
             </div>
 
+            <div class="welcome-language">
+              <label class="field-label" for="welcome-language" data-i18n="welcome.language">Language</label>
+              <select id="welcome-language" class="field-select"></select>
+            </div>
+
             <div class="info-note-list">
               <div class="info-note">
                 <span class="info-note-icon" data-icon="backup" aria-hidden="true"></span>
@@ -284,7 +289,7 @@
 
             <div id="patch-tabs" class="patch-tabs" role="tablist" aria-label="Patch configuration sections" data-i18n-aria="patchConfig.tabsAria">
               <button id="patch-tab-content" class="patch-tab" type="button" role="tab" data-patch-tab="content" aria-controls="patch-panel-content" aria-selected="false" data-i18n="patchConfig.tab.content">Content</button>
-              <button id="patch-tab-audio" class="patch-tab" type="button" role="tab" data-patch-tab="audio" aria-controls="patch-panel-audio" aria-selected="false" data-i18n="patchConfig.tab.audio">Audio</button>
+              <button id="patch-tab-audio" class="patch-tab" type="button" role="tab" data-patch-tab="audio" aria-controls="patch-panel-audio" aria-selected="false" data-i18n="patchConfig.tab.musicReplacer">Music Replacer</button>
               <button id="patch-tab-presence" class="patch-tab" type="button" role="tab" data-patch-tab="presence" aria-controls="patch-panel-presence" aria-selected="false" data-i18n="patchConfig.tab.presence">Rich Presence</button>
               <button id="patch-tab-language" class="patch-tab" type="button" role="tab" data-patch-tab="language" aria-controls="patch-panel-language" aria-selected="false" data-i18n="patchConfig.tab.language">Language</button>
               <button id="patch-tab-fullscreen" class="patch-tab" type="button" role="tab" data-patch-tab="fullscreen" aria-controls="patch-panel-fullscreen" aria-selected="false" data-i18n="patchConfig.tab.fullscreen">Fullscreen</button>
@@ -369,44 +374,44 @@
 
             <div id="patch-panel-audio" class="patch-panel" role="tabpanel" aria-labelledby="patch-tab-audio" data-patch-panel="audio" hidden>
               <div class="patch-section-head">
-                <h3 class="settings-card-title" data-i18n="audio.listTitle">Music replacements</h3>
+                <h3 class="settings-card-title" data-i18n="musicReplacer.listTitle">Music replacements</h3>
                 <div class="patch-stats">
-                  <span><span data-i18n="audio.configuredShort">Replaced</span> <strong id="audio-configured-count">0</strong></span>
-                  <span><span data-i18n="audio.problems">Problems</span> <strong id="audio-problem-count">0</strong></span>
+                  <span><span data-i18n="musicReplacer.configuredShort">Replaced</span> <strong id="audio-configured-count">0</strong></span>
+                  <span><span data-i18n="musicReplacer.problems">Problems</span> <strong id="audio-problem-count">0</strong></span>
                 </div>
               </div>
 
               <div class="settings-card audio-card">
-                <label class="field-label" for="audio-cue-select" data-i18n="audio.cueLabel">Track</label>
+                <label class="field-label" for="audio-cue-select" data-i18n="musicReplacer.cueLabel">Track</label>
                 <select id="audio-cue-select" class="field-select audio-cue-select"></select>
                 <p id="audio-selected-cue" class="audio-selected-cue"></p>
 
-                <div id="audio-loading" class="loading" hidden data-i18n="audio.loading">Loading audio configuration...</div>
+                <div id="audio-loading" class="loading" hidden data-i18n="musicReplacer.loading">Loading audio configuration...</div>
                 <div id="audio-error" class="error" hidden></div>
                 <p id="audio-config-error" class="error" hidden></p>
 
                 <div class="audio-editor-controls">
-                  <label class="field-label" for="audio-file-input" data-i18n="audio.fileLabel">New file</label>
+                  <label class="field-label" for="audio-file-input" data-i18n="musicReplacer.fileLabel">New file</label>
                   <div class="path-row">
-                    <input id="audio-file-input" type="text" readonly data-i18n-placeholder="audio.filePlaceholder" placeholder="Select a PCM16 WAV file" />
-                    <button id="audio-browse" class="secondary" type="button" data-i18n="audio.browse">Browse</button>
+                    <input id="audio-file-input" type="text" readonly data-i18n-placeholder="musicReplacer.filePlaceholder" placeholder="Select a WAV, MP3, M4A or AAC file" />
+                    <button id="audio-browse" class="secondary" type="button" data-i18n="musicReplacer.browse">Browse</button>
                   </div>
                   <p id="audio-file-info" class="field-hint" hidden></p>
-                  <p class="field-hint" data-i18n="audio.formatHelp">PCM16 WAV only</p>
+                  <p class="field-hint" data-i18n="musicReplacer.formatHelp">WAV (PCM16 or Media Foundation variants), MP3, M4A, AAC</p>
 
                   <div id="audio-gain-row" class="audio-gain-row" hidden>
-                    <label class="audio-gain-label" for="audio-gain-slider" data-i18n="audio.gainLabel">Volume</label>
+                    <label class="audio-gain-label" for="audio-gain-slider" data-i18n="musicReplacer.gainLabel">Volume</label>
                     <input id="audio-gain-slider" class="audio-gain-slider" type="range" />
                     <span id="audio-gain-value" class="audio-gain-value">0.0 dB</span>
-                    <button id="audio-gain-reset" class="secondary audio-gain-reset" type="button" data-i18n="audio.gainReset">Reset</button>
+                    <button id="audio-gain-reset" class="secondary audio-gain-reset" type="button" data-i18n="musicReplacer.gainReset">Reset</button>
                   </div>
 
                   <div id="audio-action-error" class="error" hidden></div>
                   <div class="patch-form-footer">
-                    <p class="field-hint" data-i18n="audio.appliedOnLaunch">Applied when the game starts</p>
+                    <p class="field-hint" data-i18n="musicReplacer.appliedOnLaunch">Applied when the game starts</p>
                     <div class="patch-form-actions">
-                      <button id="audio-import" class="primary" type="button" disabled data-i18n="audio.import">Import</button>
-                      <button id="audio-remove" class="secondary" type="button" disabled data-i18n="audio.remove">Remove</button>
+                      <button id="audio-import" class="primary" type="button" disabled data-i18n="musicReplacer.import">Import</button>
+                      <button id="audio-remove" class="secondary" type="button" disabled data-i18n="musicReplacer.remove">Remove</button>
                     </div>
                   </div>
                 </div>

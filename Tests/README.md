@@ -6,14 +6,16 @@ Test code and test-only tooling live here, separate from production projects.
 |------|----------|
 | `Unit/Asher.Services.Tests` | xUnit, net8.0. Services, ContentPatcher v1/v2 (Texture2D/Song/Effect loaders, manifests, containers), Staging, audio service, settings, session/rich presence. Links production sources directly for `internal` access. |
 | `Unit/Asher.Runtime.Staging.Tests` | xUnit, net8.0. Staging runtime (`Asher.Runtime.Staging` sources linked in, no assembly reference). |
-| `Unit/Asher.Patching.Audio.Tests` | xUnit, net472 x86. Audio module: SDK API, config parsing, `CueVolumeMap`/`GainMath`, WAV reader. |
+| `Unit/Asher.Patching.MusicReplacer.Tests` | xUnit, net472 x86. MusicReplacer module: SDK API, config/legacy parsing, Media Foundation formats, `CueVolumeMap`/`GainMath`, WAV reader. |
+| `Unit/Asher.Patching.IntroSkipper.Tests` | xUnit, net472 x86. Intro Skipper module: safe state transition, reflection diagnostics, XNA `Color`/`GraphicsDevice.Clear(Color)` resolution. |
 | `Tools/Asher.Host.TestClient` | Manual JSONL protocol client used to drive a real `Asher.Host` process. Not a test framework project. |
 
 Run everything from the repository root:
 
 ```powershell
 dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug
-dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Patching.MusicReplacer.Tests/Asher.Patching.MusicReplacer.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Patching.IntroSkipper.Tests/Asher.Patching.IntroSkipper.Tests.csproj -c Debug
 dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Debug
 dotnet run --project Tests/Tools/Asher.Host.TestClient -p:Platform=x86
 ```

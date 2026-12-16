@@ -32,7 +32,7 @@ public class LinuxRuntimeDeploymentTests
             temp.WriteFile(Path.Combine("payload", "libasher_bootstrap.so"), "bootstrap");
 
         temp.WriteFile(
-            Path.Combine("payload", modsFolder, "Asher.Patching.DebugEnabler.dll"),
+            Path.Combine("payload", modsFolder, "Asher.Patching.SwitchLang.dll"),
             "mod");
 
         return Path.Combine(temp.Root, "payload");
@@ -255,7 +255,7 @@ public class LinuxRuntimeDeploymentTests
 
         Assert.Equal(1, copied);
         Assert.True(File.Exists(
-            Path.Combine(AsherPaths.GetModsFolderPath(game), "Asher.Patching.DebugEnabler.dll")));
+            Path.Combine(AsherPaths.GetModsFolderPath(game), "Asher.Patching.SwitchLang.dll")));
         Assert.Contains(AsherPaths.DefaultModsFolderName, deployment.DefaultModsSourceFolderNames);
         Assert.Contains(AsherPaths.ModsFolderName, deployment.DefaultModsSourceFolderNames);
     }

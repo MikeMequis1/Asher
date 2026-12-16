@@ -11,10 +11,7 @@ namespace Asher.Core
     /// </summary>
     public class AsherSettings
     {
-        private static string AppDataSettingsPath => Path.Combine(
-            AsherPaths.GetConfigDirectory(),
-            AsherPaths.SettingsFileName
-        );
+        private static string AppDataSettingsPath => AsherPaths.GetUserSettingsPath();
 
         public string GameFolderPath { get; set; } = string.Empty;
         public List<GameInstallation> Installations { get; set; } = new();
@@ -24,6 +21,9 @@ namespace Asher.Core
 
         /// <summary>Default folder for new staging copies (empty = Asher app data Staging).</summary>
         public string StagingRootPath { get; set; } = string.Empty;
+
+        /// <summary>Complete-uninstall operations awaiting completion or retry.</summary>
+        public List<PendingCompleteUninstall> PendingUninstalls { get; set; } = new();
         public string ActiveInstallationId { get; set; } = string.Empty;
         public bool IsInstalled { get; set; }
         public DateTime? InstallationDate { get; set; }
@@ -136,22 +136,33 @@ namespace Asher.Core
             Save();
         }
 
-        private static IEnumerable<string> GetSettingsLoadOrder()
+        private static IEnumerable<string> GetSettingsLoadOrder() =>
+            BuildSettingsLoadOrder(
+                AppDataSettingsPath,
+                AsherPaths.GetLocalSettingsPath(),
+                TryGetLegacyManagerSettingsPath(),
+                AsherPaths.ConfigDirectoryOverride != null);
+
+        /// <summary>
+        /// The user-profile settings are authoritative; the executable-adjacent mirror is only a
+        /// fallback (and omitted in explicit --data-dir isolation).
+        /// </summary>
+        internal static IReadOnlyList<string> BuildSettingsLoadOrder(
+            string appDataSettingsPath,
+            string? localSettingsPath,
+            string? legacyPath,
+            bool isolated)
         {
-            if (AsherPaths.ConfigDirectoryOverride != null)
-            {
-                // Isolated mode: read only the explicit directory, never the real user profile
-                // or the game-relative legacy manager settings.
-                yield return AppDataSettingsPath;
-                yield break;
-            }
+            var order = new List<string> { appDataSettingsPath };
+            if (isolated)
+                return order;
 
-            yield return AsherPaths.GetLocalSettingsPath();
-            yield return AppDataSettingsPath;
-
-            var legacyPath = TryGetLegacyManagerSettingsPath();
-            if (legacyPath != null)
-                yield return legacyPath;
+            if (!string.IsNullOrWhiteSpace(localSettingsPath)
+                && !string.Equals(localSettingsPath, appDataSettingsPath, StringComparison.OrdinalIgnoreCase))
+                order.Add(localSettingsPath);
+            if (!string.IsNullOrWhiteSpace(legacyPath))
+                order.Add(legacyPath);
+            return order;
         }
 
         private static string? TryGetLegacyManagerSettingsPath()

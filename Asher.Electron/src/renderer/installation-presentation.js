@@ -55,6 +55,11 @@ export function supportsStaging(installation) {
   return String(installation?.distribution ?? '').toLowerCase() === 'gog';
 }
 
+/** A staging profile can be selected as launch source when its copy is launchable. */
+export function canLaunchStaging(profile) {
+  return Boolean(profile?.canLaunch);
+}
+
 /**
  * Returns the action identifiers allowed for the current state.
  * @param {InstallationLike} installation
@@ -63,7 +68,7 @@ export function supportsStaging(installation) {
 export function installationActions(installation) {
   if (installation.availability === 'valid') {
     return installation.asherInstalled
-      ? ['openAsherFolder', 'safeUninstall']
+      ? ['openAsherFolder', 'safeUninstall', 'fullUninstall']
       : ['reinstall', 'fullUninstall'];
   }
 

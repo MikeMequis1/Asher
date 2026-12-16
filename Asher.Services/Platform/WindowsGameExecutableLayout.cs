@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Asher.Core;
+using Asher.Core.Installations;
 using Asher.Services.Interfaces;
 
 namespace Asher.Services.Platform
@@ -254,7 +255,7 @@ namespace Asher.Services.Platform
             var ps1Path = AsherPaths.GetEmergencyUninstallPowerShellPath(gameFolderPath);
             var cmdPath = AsherPaths.GetEmergencyUninstallCmdPath(gameFolderPath);
 
-            File.WriteAllText(ps1Path, BuildEmergencyUninstallPowerShell(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.WriteAllText(ps1Path, BuildEmergencyUninstallPowerShell(gameFolderPath), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             File.WriteAllText(cmdPath, BuildEmergencyUninstallCmd(), Encoding.ASCII);
 
             // Remove helpers left inside Asher\ from older installs.
@@ -313,12 +314,17 @@ namespace Asher.Services.Platform
             "\"\r\n" +
             "exit /b %ERRORLEVEL%\r\n";
 
-        private static string BuildEmergencyUninstallPowerShell()
+        private static string BuildEmergencyUninstallPowerShell(string gameFolderPath)
         {
+            var gameDir = InstallationCatalog.NormalizePath(Path.GetFullPath(gameFolderPath));
+            var installationKey = InstallationCatalog.CreatePathId(gameDir);
+            var embeddedHostSettingsDir = AsherPaths.GetAppBaseDirectory().Replace("'", "''");
             // Scripts live in <game>\ (next to DustAET.exe), not inside Asher\.
             return """
 $ErrorActionPreference = 'Stop'
-$gameDir = $PSScriptRoot
+$gameDir = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\','/')
+$expectedGameDir = '__GAME_DIR__'
+$installationKey = '__INSTALLATION_KEY__'
 $asherDir = Join-Path $gameDir 'Asher'
 $gameExe = Join-Path $gameDir 'DustAET.exe'
 $realExe = Join-Path $gameDir 'DustAET.real.exe'
@@ -326,10 +332,109 @@ $backupExe = Join-Path $asherDir 'Asher.Backup\DustAET.exe'
 $helperPs1 = Join-Path $gameDir 'Uninstall-Asher.ps1'
 $helperCmd = Join-Path $gameDir 'Uninstall-Asher.cmd'
 
-Write-Host 'Asher emergency uninstall'
+if (-not [String]::Equals($gameDir.TrimEnd('\','/'), $expectedGameDir.TrimEnd('\','/'), [StringComparison]::OrdinalIgnoreCase)) {
+  Write-Host "ERROR: this helper belongs to a different installation ($expectedGameDir). No files were removed."
+  Read-Host 'Press Enter to close'
+  exit 1
+}
+
+function Normalize-FullPath([string]$Path) {
+  try {
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
+    if (-not [IO.Path]::IsPathRooted($Path)) { return $null }
+    return [IO.Path]::GetFullPath($Path).TrimEnd('\','/')
+  } catch { return $null }
+}
+
+function Test-BaseSafePath([string]$Full) {
+  if ([string]::IsNullOrWhiteSpace($Full)) { return $false }
+  $root = [IO.Path]::GetPathRoot($Full)
+  if ([string]::IsNullOrWhiteSpace($root)) { return $false }
+  $rootTrim = $root.TrimEnd('\','/')
+  if ($Full.Length -le $rootTrim.Length) { return $false }
+  $userProfile = [Environment]::GetFolderPath('UserProfile')
+  foreach ($protected in @($userProfile, $env:APPDATA, $env:LOCALAPPDATA, $env:TEMP, $env:TMP)) {
+    $pf = Normalize-FullPath $protected
+    if ($pf -and [String]::Equals($Full, $pf, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  }
+  return $true
+}
+
+function Test-GameScopedPath([string]$Path) {
+  $full = Normalize-FullPath $Path
+  if (-not $full -or -not (Test-BaseSafePath $full)) { return $false }
+  $prefix = $gameDir.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+  return $full.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Test-ExternalSafePath([string]$Path) {
+  $full = Normalize-FullPath $Path
+  if (-not $full -or -not (Test-BaseSafePath $full)) { return $false }
+  if ([String]::Equals($full, $gameDir, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  if ($gameDir.StartsWith($full + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  $configDir = Normalize-FullPath (Join-Path $env:APPDATA 'Asher')
+  $localDataDir = Normalize-FullPath (Join-Path $env:LOCALAPPDATA 'Asher')
+  if ($configDir -and [String]::Equals($full, $configDir, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  if ($localDataDir -and [String]::Equals($full, $localDataDir, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  return $true
+}
+
+function Test-GlobalSafePath([string]$Path) {
+  $full = Normalize-FullPath $Path
+  if (-not $full -or -not (Test-BaseSafePath $full)) { return $false }
+  if ([String]::Equals($full, $gameDir, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  if ($gameDir.StartsWith($full + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+  return $true
+}
+
+function Remove-WithRetry([string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path)) { return $true }
+  for ($i = 0; $i -lt 15; $i++) {
+    try {
+      Get-ChildItem -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
+        try {
+          $item = Get-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+          if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReadOnly)) {
+            $item.Attributes = $item.Attributes -bxor [IO.FileAttributes]::ReadOnly
+          }
+        } catch {}
+      }
+    } catch {}
+    Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path -LiteralPath $Path)) { return $true }
+    Start-Sleep -Milliseconds 300
+  }
+  return (-not (Test-Path -LiteralPath $Path))
+}
+
+function Schedule-HelperCleanup {
+  $waitPid = $PID
+  $cmdEsc = $helperCmd.Replace("'", "''")
+  $ps1Esc = $helperPs1.Replace("'", "''")
+  $cleanup = Join-Path $env:TEMP ("asher-helper-self-delete-{0}.ps1" -f [guid]::NewGuid().ToString('N'))
+  $cleanupEsc = $cleanup.Replace("'", "''")
+  @(
+    '$ErrorActionPreference = ''SilentlyContinue'''
+    "while (Get-Process -Id $waitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }"
+    'Start-Sleep -Milliseconds 600'
+    "for (`$i = 0; `$i -lt 15; `$i++) {"
+    "  if (-not (Test-Path -LiteralPath '$cmdEsc') -and -not (Test-Path -LiteralPath '$ps1Esc')) { break }"
+    "  Remove-Item -LiteralPath '$cmdEsc' -Force -ErrorAction SilentlyContinue"
+    "  Remove-Item -LiteralPath '$ps1Esc' -Force -ErrorAction SilentlyContinue"
+    "  if (-not (Test-Path -LiteralPath '$cmdEsc') -and -not (Test-Path -LiteralPath '$ps1Esc')) { break }"
+    '  Start-Sleep -Milliseconds 400'
+    '}'
+    "Remove-Item -LiteralPath '$cleanupEsc' -Force -ErrorAction SilentlyContinue"
+  ) | Set-Content -LiteralPath $cleanup -Encoding ASCII
+
+  Start-Process -FilePath powershell.exe -ArgumentList @(
+    '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File', $cleanup
+  ) -WindowStyle Hidden | Out-Null
+}
+
+Write-Host 'Asher complete uninstall'
 Write-Host "Game folder: $gameDir"
-$confirm = Read-Host 'Remove Asher and restore the original DustAET.exe? (Y/N)'
-if ($confirm -notmatch '^[Yy]') { Write-Host 'Cancelled.'; exit 1 }
+Write-Host "Installation key: $installationKey"
 
 if (-not (Test-Path -LiteralPath $asherDir) -and -not (Test-Path -LiteralPath $realExe) -and -not (Test-Path -LiteralPath $backupExe)) {
   Write-Host 'ERROR: Asher does not appear to be installed here.'
@@ -341,6 +446,124 @@ if (-not (Test-Path -LiteralPath $backupExe) -and -not (Test-Path -LiteralPath $
   Write-Host 'ERROR: No restorable backup found (Asher\Asher.Backup\DustAET.exe or DustAET.real.exe).'
   Read-Host 'Press Enter to close'
   exit 1
+}
+
+$hostSettingsDir = $env:ASHER_HOST_SETTINGS_DIR
+if (-not $hostSettingsDir) { $hostSettingsDir = '__EMBEDDED_HOST_SETTINGS_DIR__' }
+$settingsCandidates = @(
+  (Join-Path $env:APPDATA 'Asher\settings.json'),
+  (Join-Path $hostSettingsDir 'settings.json')
+)
+
+$catalogRecords = @()
+$catalogCorrupt = $false
+$catalogSeen = 0
+foreach ($settingsPath in $settingsCandidates) {
+  if (-not (Test-Path -LiteralPath $settingsPath)) { continue }
+  $catalogSeen++
+  try {
+    $json = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+    $installations = @($json.Installations)
+    $matched = $null
+    foreach ($installation in $installations) {
+      if ($null -eq $installation) { continue }
+      $path = Normalize-FullPath ([string]$installation.Path)
+      if ($path -and [String]::Equals($path, $gameDir, [StringComparison]::OrdinalIgnoreCase)) {
+        $matched = $installation
+      }
+    }
+    $other = $false
+    foreach ($installation in $installations) {
+      if ($null -eq $installation) { continue }
+      $path = Normalize-FullPath ([string]$installation.Path)
+      if (-not $path -or -not [String]::Equals($path, $gameDir, [StringComparison]::OrdinalIgnoreCase)) {
+        $other = $true
+      }
+    }
+    $legacyPath = Normalize-FullPath ([string]$json.GameFolderPath)
+    if ($legacyPath -and -not [String]::Equals($legacyPath, $gameDir, [StringComparison]::OrdinalIgnoreCase)) {
+      $other = $true
+    }
+    $ownProfiles = @()
+    foreach ($profile in @($json.StagingProfiles)) {
+      if ($null -eq $profile) { continue }
+      $profileSource = Normalize-FullPath ([string]$profile.SourcePath)
+      $profileInstallation = [string]$profile.SourceInstallationId
+      $isOwn = $false
+      if ($matched -and $profileInstallation -and [String]::Equals($profileInstallation, [string]$matched.Id, [StringComparison]::OrdinalIgnoreCase)) {
+        $isOwn = $true
+      }
+      if ($profileSource -and [String]::Equals($profileSource, $gameDir, [StringComparison]::OrdinalIgnoreCase)) {
+        $isOwn = $true
+      }
+      if ($isOwn) { $ownProfiles += $profile } else { $other = $true }
+    }
+    $catalogRecords += [pscustomobject]@{ Matched = $matched; Other = $other; OwnProfiles = $ownProfiles }
+  } catch {
+    $catalogCorrupt = $true
+  }
+}
+
+$canProveSole = (-not $catalogCorrupt) -and ($catalogSeen -gt 0)
+$ownStagingRoots = @()
+$matchedInstallationId = ''
+foreach ($record in $catalogRecords) {
+  if ($null -eq $record.Matched) { $canProveSole = $false } else { $matchedInstallationId = [string]$record.Matched.Id }
+  if ($record.Other) { $canProveSole = $false }
+  foreach ($profile in @($record.OwnProfiles)) {
+    if ($profile -and $profile.RootPath) { $ownStagingRoots += [string]$profile.RootPath }
+  }
+}
+$ownStagingRoots = @($ownStagingRoots | Select-Object -Unique)
+
+$confirm = Read-Host 'Remove Asher completely from this game? This is scoped to this installation; shared data is removed only when this is proven to be the only managed installation and cleanup succeeds. (Y/N)'
+if ($confirm -notmatch '^[Yy]') { Write-Host 'Cancelled.'; exit 1 }
+
+foreach ($name in @('Asher.Host')) {
+  Get-Process -Name $name -ErrorAction SilentlyContinue | ForEach-Object {
+    try {
+      Write-Host "Stopping Asher process: $($_.ProcessName) (PID $($_.Id))"
+      $_.Kill()
+      $_.WaitForExit(5000) | Out-Null
+    } catch {}
+  }
+}
+
+# Game-side launcher processes are stopped only when they belong to this installation folder.
+$gameProcesses = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+  $procName = [string]$_.Name
+  $exe = [string]$_.ExecutablePath
+  $cmdLine = [string]$_.CommandLine
+  ($procName -match '(?i)^(Asher\.Launcher|Asher)(\.exe)?$') -and
+  (($exe -and $exe.StartsWith($gameDir + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) -or
+   ($cmdLine -and $cmdLine.IndexOf($gameDir, [StringComparison]::OrdinalIgnoreCase) -ge 0))
+})
+foreach ($entry in $gameProcesses) {
+  $proc = Get-Process -Id ([int]$entry.ProcessId) -ErrorAction SilentlyContinue
+  if (-not $proc) { continue }
+  try {
+    Write-Host "Stopping Asher process: $($proc.ProcessName) (PID $($proc.Id))"
+    $proc.Kill()
+    $proc.WaitForExit(5000) | Out-Null
+  } catch {}
+}
+
+# Dev builds run as electron.exe inside Asher.Electron; kill only this manager's tree.
+$electronProcs = @(Get-CimInstance Win32_Process -Filter "Name = 'electron.exe'" -ErrorAction SilentlyContinue | Where-Object {
+  $exe = [string]$_.ExecutablePath
+  $cmdLine = [string]$_.CommandLine
+  ($exe -match '(?i)\\Asher\.Electron\\') -or
+  ($cmdLine -match '(?i)Asher\.Electron') -or
+  ($cmdLine -match '(?i)asher-electron')
+})
+foreach ($entry in $electronProcs) {
+  $proc = Get-Process -Id ([int]$entry.ProcessId) -ErrorAction SilentlyContinue
+  if (-not $proc) { continue }
+  try {
+    Write-Host "Stopping Asher manager process: $($proc.ProcessName) (PID $($proc.Id))"
+    $proc.Kill()
+    $proc.WaitForExit(5000) | Out-Null
+  } catch {}
 }
 
 if (Test-Path -LiteralPath $gameExe) { Remove-Item -LiteralPath $gameExe -Force }
@@ -361,71 +584,96 @@ if (Test-Path -LiteralPath $backupConfig) {
   Remove-Item -LiteralPath $configPath -Force
 }
 
-# Remove only runtime files installed by Asher (verified against the ownership manifest when
-# present). User mods, patches, configs, assets, unknown files, backups and logs are preserved.
-$manifestPath = Join-Path $asherDir 'install-files.json'
-if (Test-Path -LiteralPath $manifestPath) {
-  try {
-    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-    foreach ($prop in $manifest.Files.PSObject.Properties) {
-      $relative = ([string]$prop.Name).Replace('/', '\')
-      $candidate = Join-Path $asherDir $relative
-      if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-        $actual = (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($actual -eq ([string]$prop.Value).ToLowerInvariant()) {
-          Remove-Item -LiteralPath $candidate -Force -ErrorAction SilentlyContinue
-        }
+$removed = @()
+$failed = @()
+$targets = @(
+  $asherDir,
+  (Join-Path $gameDir 'Asher.App'),
+  (Join-Path $gameDir 'Asher.Backup'),
+  (Join-Path $gameDir 'patches')
+)
+
+foreach ($target in ($targets | Select-Object -Unique)) {
+  if (-not (Test-Path -LiteralPath $target)) { continue }
+  if (-not (Test-GameScopedPath $target)) { $failed += "$target (refused path outside installation)"; continue }
+  if (Remove-WithRetry $target) { $removed += $target } else { $failed += $target }
+}
+
+foreach ($stagingRoot in $ownStagingRoots) {
+  if (-not (Test-Path -LiteralPath $stagingRoot)) { continue }
+  $fullStagingRoot = Normalize-FullPath $stagingRoot
+  if (-not $fullStagingRoot -or -not (Test-ExternalSafePath $fullStagingRoot)) {
+    $failed += "$stagingRoot (refused unsafe staging path)"
+    continue
+  }
+  if (Remove-WithRetry $fullStagingRoot) {
+    $removed += $fullStagingRoot
+    $parent = Split-Path -Parent $fullStagingRoot
+    if ($parent -and $matchedInstallationId -and [String]::Equals((Split-Path -Leaf $parent), $matchedInstallationId, [StringComparison]::OrdinalIgnoreCase)) {
+      if ((Test-Path -LiteralPath $parent) -and (Test-ExternalSafePath $parent) -and -not (Get-ChildItem -LiteralPath $parent -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+        try { Remove-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue } catch {}
       }
     }
-  } catch {}
-  Remove-Item -LiteralPath $manifestPath -Force -ErrorAction SilentlyContinue
-} else {
-  foreach ($name in @('Asher.Runtime.dll','Asher.Runtime.Staging.dll','Asher.SDK.dll','0Harmony.dll','THIRD-PARTY-NOTICES.md','LEIA-ME.txt','install.json')) {
-    $candidate = Join-Path $asherDir $name
-    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-      Remove-Item -LiteralPath $candidate -Force -ErrorAction SilentlyContinue
-    }
+  } else {
+    $failed += $fullStagingRoot
   }
 }
 
-if (Test-Path -LiteralPath $asherDir) {
-  Get-ChildItem -LiteralPath $asherDir -Directory -Recurse -ErrorAction SilentlyContinue |
-    Sort-Object FullName -Descending |
-    ForEach-Object {
-      if ($_.Name -notin @('Asher.Backup','AsherLogs') -and -not (Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue)) {
-        Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
-      }
+$sharedRemoved = $false
+$sharedPreserved = $false
+if ($failed.Count -eq 0 -and $canProveSole) {
+  $globalTargets = @(
+    (Join-Path $env:LOCALAPPDATA 'Asher'),
+    (Join-Path $env:APPDATA 'asher-electron'),
+    (Join-Path $env:APPDATA 'Asher')
+  )
+  if ($env:ASHER_ELECTRON_USER_DATA_DIR) { $globalTargets += $env:ASHER_ELECTRON_USER_DATA_DIR }
+  foreach ($target in ($globalTargets | Select-Object -Unique)) {
+    if (-not (Test-Path -LiteralPath $target)) { continue }
+    if (-not (Test-GlobalSafePath $target)) { $failed += "$target (refused unsafe shared path)"; continue }
+    if (Remove-WithRetry $target) { $removed += $target; $sharedRemoved = $true } else { $failed += $target }
+  }
+  if ($failed.Count -eq 0 -and $hostSettingsDir -and (Test-Path -LiteralPath $hostSettingsDir)) {
+    Get-ChildItem -LiteralPath $hostSettingsDir -Filter 'settings.json*' -File -ErrorAction SilentlyContinue | ForEach-Object {
+      if (Remove-WithRetry $_.FullName) { $removed += $_.FullName; $sharedRemoved = $true } else { $failed += $_.FullName }
     }
+  }
+} else {
+  if ($canProveSole) {
+    Write-Host 'Shared Asher data was preserved because installation cleanup did not complete.'
+  } else {
+    Write-Host 'Shared Asher settings, catalog and staging data were preserved (other installations exist or the catalog could not be verified).'
+  }
+  $sharedPreserved = $true
 }
 
-# After this window closes, delete Uninstall-Asher.cmd / .ps1 (locked while we run).
-$waitPid = $PID
-$cmdEsc = $helperCmd.Replace("'", "''")
-$ps1Esc = $helperPs1.Replace("'", "''")
-$cleanup = Join-Path $env:TEMP ("asher-helper-self-delete-{0}.ps1" -f [guid]::NewGuid().ToString('N'))
-$cleanupEsc = $cleanup.Replace("'", "''")
-@(
-  '$ErrorActionPreference = ''SilentlyContinue'''
-  "while (Get-Process -Id $waitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }"
-  'Start-Sleep -Milliseconds 600'
-  "for (`$i = 0; `$i -lt 15; `$i++) {"
-  "  if (-not (Test-Path -LiteralPath '$cmdEsc') -and -not (Test-Path -LiteralPath '$ps1Esc')) { break }"
-  "  Remove-Item -LiteralPath '$cmdEsc' -Force -ErrorAction SilentlyContinue"
-  "  Remove-Item -LiteralPath '$ps1Esc' -Force -ErrorAction SilentlyContinue"
-  '  Start-Sleep -Milliseconds 400'
-  '}'
-  "Remove-Item -LiteralPath '$cleanupEsc' -Force -ErrorAction SilentlyContinue"
-) | Set-Content -LiteralPath $cleanup -Encoding ASCII
+if (Test-Path -LiteralPath $asherDir) { $failed += $asherDir }
+if (-not (Test-Path -LiteralPath $gameExe)) { $failed += "missing restored executable: $gameExe" }
 
-Start-Process -FilePath powershell.exe -ArgumentList @(
-  '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File', $cleanup
-) -WindowStyle Hidden | Out-Null
+Schedule-HelperCleanup
 
-Write-Host 'Asher runtime files removed and original DustAET.exe restored. User data, backups and logs were preserved.'
+if ($failed.Count -gt 0) {
+  Write-Host 'ERROR: complete uninstall left files behind:'
+  $failed | ForEach-Object { Write-Host "  $_" }
+  Write-Host 'Close the game or any other program using these files, then run Uninstall-Asher.cmd again.'
+  Read-Host 'Press Enter to close'
+  exit 1
+}
+
+Write-Host 'Removed:'
+$removed | ForEach-Object { Write-Host "  $_" }
+if ($sharedPreserved -and -not $sharedRemoved) {
+  Write-Host 'Asher was removed from this game. Shared data was preserved. Game saves were preserved.'
+} else {
+  Write-Host 'Asher and its persistent data were removed. Game saves were preserved.'
+}
 Write-Host 'This uninstall helper will delete itself after you close this window.'
 Read-Host 'Press Enter to close'
 exit 0
-""";
+"""
+                .Replace("__GAME_DIR__", gameDir.Replace("'", "''"))
+                .Replace("__INSTALLATION_KEY__", installationKey)
+                .Replace("__EMBEDDED_HOST_SETTINGS_DIR__", embeddedHostSettingsDir);
         }
     }
 }

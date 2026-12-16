@@ -27,7 +27,7 @@ const REQUIRED_MOD_FILES = [
   'Asher.Patching.SessionState.dll',
   'Asher.Patching.DisableAirSeek.dll',
   'Asher.Patching.DisableDropDespawn.dll',
-  'Asher.Patching.Audio.dll'
+  'Asher.Patching.MusicReplacer.dll'
 ];
 
 // Optional mods may be absent from a valid payload. Each entry carries the reason it is optional.
@@ -61,11 +61,11 @@ const THIRD_PARTY_NOTICES = [
 
 const REQUIRED_SUPPORT_FILES = [
   {
-    relative: path.join('Asher.Patching.Audio', 'FAudio.dll'),
+    relative: path.join('Asher.Patching.MusicReplacer', 'FAudio.dll'),
     sha256: '739e1f6c584e52f92bba33b79b256555b05aaf0298f46c2c093dfe49f62e0640'
   },
-  { relative: path.join('Asher.Patching.Audio', 'LICENSE'), sha256: null },
-  { relative: path.join('Asher.Patching.Audio', 'THIRD-PARTY-NOTICES.md'), sha256: null }
+  { relative: path.join('Asher.Patching.MusicReplacer', 'LICENSE'), sha256: null },
+  { relative: path.join('Asher.Patching.MusicReplacer', 'THIRD-PARTY-NOTICES.md'), sha256: null }
 ];
 
 /**
@@ -109,10 +109,17 @@ export function validatePayload(payloadDir) {
   }
 
   const knownMods = [...REQUIRED_MOD_FILES, ...OPTIONAL_MOD_FILES];
-  const stagedMods = fs.readdirSync(defaultModsDir).filter((name) => name.endsWith('.dll'));
+  const defaultModEntries = fs.readdirSync(defaultModsDir, { withFileTypes: true });
+  const stagedMods = defaultModEntries.filter((entry) => entry.isFile() && entry.name.endsWith('.dll')).map((entry) => entry.name);
   const unexpected = stagedMods.filter((name) => !knownMods.includes(name));
   if (unexpected.length > 0) {
     failures.push(`unexpected mods in DefaultMods: ${unexpected.join(', ')}`);
+  }
+  const unexpectedDirs = defaultModEntries
+    .filter((entry) => entry.isDirectory() && entry.name !== 'Asher.Patching.MusicReplacer')
+    .map((entry) => entry.name);
+  if (unexpectedDirs.length > 0) {
+    failures.push(`unexpected directories in DefaultMods: ${unexpectedDirs.join(', ')}`);
   }
 
   for (const fileName of REQUIRED_MOD_FILES) {
@@ -152,7 +159,7 @@ export function validatePayload(payloadDir) {
  * rejects it. Runs on every invocation so a weakened validator is noticed immediately.
  * @returns {string[]}
  */
-export function runNegativeNoticeTest() {
+export function runNegativePayloadTests() {
   const failures = [];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'asher-payload-neg-'));
   try {
@@ -165,18 +172,25 @@ export function runNegativeNoticeTest() {
     for (const fileName of REQUIRED_MOD_FILES) {
       fs.writeFileSync(path.join(defaultModsDir, fileName), '');
     }
-    const supportDir = path.join(defaultModsDir, 'Asher.Patching.Audio');
+    const supportDir = path.join(defaultModsDir, 'Asher.Patching.MusicReplacer');
     fs.mkdirSync(supportDir);
     for (const support of REQUIRED_SUPPORT_FILES) {
       fs.writeFileSync(path.join(defaultModsDir, support.relative), '');
     }
+    fs.mkdirSync(path.join(defaultModsDir, 'Asher.Patching.Audio'));
 
     const negative = validatePayload(dir);
-    const caught = negative.some(
+    const caughtNotice = negative.some(
       (message) => message.includes('THIRD-PARTY-NOTICES.md') && message.includes('Lib.Harmony')
     );
-    if (!caught) {
+    if (!caughtNotice) {
       failures.push('negative test: payload without the 0Harmony notice was not rejected');
+    }
+    const caughtLegacyDir = negative.some(
+      (message) => message.includes('unexpected directories in DefaultMods') && message.includes('Asher.Patching.Audio')
+    );
+    if (!caughtLegacyDir) {
+      failures.push('negative test: legacy Asher.Patching.Audio directory was not rejected');
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -239,9 +253,9 @@ function main() {
     for (const message of payloadFailures) fail(message);
   }
 
-  const negativeFailures = runNegativeNoticeTest();
+  const negativeFailures = runNegativePayloadTests();
   if (negativeFailures.length === 0) {
-    pass('negative test: payload without 0Harmony notice is rejected');
+    pass('negative tests: missing 0Harmony notice and legacy Audio directory are rejected');
   } else {
     for (const message of negativeFailures) fail(message);
   }

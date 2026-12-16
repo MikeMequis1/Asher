@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Asher.Patching.IntroSkipper;
 using Asher.SDK.Patching;
@@ -10,3 +11,4 @@ using Asher.SDK.Patching;
 [assembly: AssemblyProduct("Asher.Patching.IntroSkipper")]
 [assembly: AssemblyCopyright("Copyright ©  2026")]
 [assembly: Guid("3090a709-30cc-4918-8d22-74b4ba2d7289")]
+[assembly: InternalsVisibleTo("Asher.Patching.IntroSkipper.Tests")]

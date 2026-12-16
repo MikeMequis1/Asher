@@ -17,6 +17,7 @@ import {
 } from './auto-updater.js';
 import { installMissingComponents, runEnvironmentPreflight } from './environment-preflight.js';
 import { resolveEmergencyTarget } from './emergency-uninstall.js';
+import { schedulePathCleanup } from './post-quit-helper.js';
 
 const EMERGENCY_UNINSTALL_CMD = 'Uninstall-Asher.cmd';
 
@@ -26,6 +27,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let mainWindow = null;
 const hostDataDir = resolveHostDataDir(process.argv.slice(1));
 const hostManager = new HostManager({ dataDir: hostDataDir });
+
+// An explicit --data-dir is an isolation boundary for the whole manager, including Electron's
+// Chromium userData/cache/log directory.
+if (hostDataDir && fs.existsSync(hostDataDir)) {
+  const isolatedUserData = path.join(path.resolve(hostDataDir), 'electron-user-data');
+  fs.mkdirSync(isolatedUserData, { recursive: true });
+  app.setPath('userData', isolatedUserData);
+}
 
 function broadcast(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -50,7 +59,8 @@ const LOG_RELOCATE_METHODS = new Set([
   'markUninstalled',
   'addInstallation',
   'removeInstallation',
-  'setActiveInstallation'
+  'setActiveInstallation',
+  'uninstall'
 ]);
 
 async function relocateLogsFromHost() {
@@ -64,10 +74,6 @@ async function relocateLogsFromHost() {
     const logsDirectory = typeof result?.logsDirectory === 'string'
       ? result.logsDirectory.trim()
       : '';
-    if (!logsDirectory) {
-      return getDiagnosticLogPath();
-    }
-
     return relocateDiagnosticLogger(logsDirectory);
   } catch (err) {
     writeDiagnosticLog('warn', 'main', 'manager log directory unavailable', {
@@ -158,6 +164,21 @@ ipcMain.handle('app:quit', () => {
   app.quit();
 });
 
+let completeCleanupScheduled = false;
+ipcMain.handle('app:schedule-complete-cleanup', () => {
+  if (completeCleanupScheduled) {
+    return { ok: true, scheduled: true };
+  }
+  completeCleanupScheduled = true;
+  const userData = app.getPath('userData');
+  const script = schedulePathCleanup([userData], { label: 'asher-complete-cleanup' });
+  writeDiagnosticLog('info', 'uninstall', 'scheduled Electron user data cleanup', {
+    userData,
+    script: Boolean(script)
+  });
+  return { ok: Boolean(script), userData };
+});
+
 /**
  * Launch the game-folder emergency uninstall helper (Uninstall-Asher.cmd).
  * @param {unknown} _event
@@ -204,7 +225,10 @@ ipcMain.handle('app:run-emergency-uninstall', async (_event, gameFolderPath) => 
   }
 
   try {
-    // Open in a new console via ShellExecute so the helper survives when this app quits.
+    // Stop file logging before the external helper deletes the game AsherLogs folder.
+    relocateDiagnosticLogger('');
+    // ShellExecute via shell.openPath keeps the console helper alive after this app quits;
+    // detached child_process children stay in Electron's Windows job and are terminated.
     const openError = await shell.openPath(cmdPath);
     if (openError) {
       writeDiagnosticLog('error', 'uninstall', 'emergency helper open failed', { cmdPath, openError });
@@ -333,10 +357,10 @@ ipcMain.handle('dialog:pick-file', async () => {
 
 ipcMain.handle('dialog:pick-audio-file', async () => {
   const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
-    title: 'Select a PCM16 WAV file',
+    title: 'Select an audio file',
     properties: ['openFile'],
     filters: [
-      { name: 'WAV audio', extensions: ['wav'] },
+      { name: 'Supported audio', extensions: ['wav', 'mp3', 'm4a', 'aac'] },
       { name: 'All files', extensions: ['*'] }
     ]
   });

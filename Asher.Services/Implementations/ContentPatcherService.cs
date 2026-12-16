@@ -13,7 +13,7 @@ namespace Asher.Services.Implementations
     public sealed class ContentPatcherService : IContentPatcherService
     {
         private const string LoadAction = "Load";
-        private const string V2ManifestFileName = "content-v2.json";
+        private const string V2ManifestFileName = ContentPatchStore.V2ConfigFileName;
 
         private static readonly StringComparison PathComparison =
             RuntimeInformation.IsOSPlatform(OSPlatform.Windows)

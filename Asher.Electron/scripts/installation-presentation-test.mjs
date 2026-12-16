@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canLaunchStaging,
   installationActions,
   installationBadges,
   installationTitle,
@@ -66,10 +67,16 @@ test('staging is hidden for Steam and offered for GOG', () => {
   assert.equal(supportsStaging({}), false);
 });
 
+test('staging launch selection requires a launchable copy', () => {
+  assert.equal(canLaunchStaging({ canLaunch: true }), true);
+  assert.equal(canLaunchStaging({ canLaunch: false }), false);
+  assert.equal(canLaunchStaging(null), false);
+});
+
 test('actions follow the installation state', () => {
   assert.deepEqual(
     installationActions({ availability: 'valid', asherInstalled: true }),
-    ['openAsherFolder', 'safeUninstall']
+    ['openAsherFolder', 'safeUninstall', 'fullUninstall']
   );
   assert.deepEqual(
     installationActions({ availability: 'valid', asherInstalled: false }),

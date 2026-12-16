@@ -76,6 +76,10 @@ namespace Asher.Core
         public static string GetAppBaseDirectory() =>
             AppDomain.CurrentDomain.BaseDirectory;
 
+        /// <summary>Per-user application settings file in the authoritative settings directory.</summary>
+        public static string GetUserSettingsPath() =>
+            Path.Combine(GetConfigDirectory(), SettingsFileName);
+
         public static string GetLocalSettingsPath() =>
             _configDirectoryOverride != null
                 ? Path.Combine(GetConfigDirectory(), SettingsFileName)

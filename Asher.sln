@@ -55,13 +55,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{07C2787E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Asher.ContentPatcher.EffectPackager", "Tools\Asher.ContentPatcher.EffectPackager\Asher.ContentPatcher.EffectPackager.csproj", "{71C8801D-61E4-4810-B377-EE65875F7DD4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Asher.Patching.Audio", "Patches\Asher.Patching.Audio\Asher.Patching.Audio.csproj", "{B7551F2B-1E45-4DF7-8572-D298E638D8FA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Asher.Patching.MusicReplacer", "Patches\Asher.Patching.MusicReplacer\Asher.Patching.MusicReplacer.csproj", "{B7551F2B-1E45-4DF7-8572-D298E638D8FA}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Unit", "Unit", "{9D556B49-86D1-93A7-9596-FFAAB74EC556}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Asher.Patching.Audio.Tests", "Tests\Unit\Asher.Patching.Audio.Tests\Asher.Patching.Audio.Tests.csproj", "{33F5040D-623A-4BB1-AD37-5A719D720F14}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Asher.Patching.MusicReplacer.Tests", "Tests\Unit\Asher.Patching.MusicReplacer.Tests\Asher.Patching.MusicReplacer.Tests.csproj", "{33F5040D-623A-4BB1-AD37-5A719D720F14}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

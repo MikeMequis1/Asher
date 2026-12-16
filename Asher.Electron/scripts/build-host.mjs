@@ -30,7 +30,7 @@ const steps = [
   { project: 'Patches/Asher.Patching.FullscreenSwitch/Asher.Patching.FullscreenSwitch.csproj', required: true },
   { project: 'Patches/Asher.Patching.DisableAirSeek/Asher.Patching.DisableAirSeek.csproj', required: true },
   { project: 'Patches/Asher.Patching.DisableDropDespawn/Asher.Patching.DisableDropDespawn.csproj', required: true },
-  { project: 'Patches/Asher.Patching.Audio/Asher.Patching.Audio.csproj', required: true },
+  { project: 'Patches/Asher.Patching.MusicReplacer/Asher.Patching.MusicReplacer.csproj', required: true },
   { project: 'Asher.Runtime/Asher.Runtime.csproj', required: true },
   { project: 'Asher.Launcher/Asher.Launcher.csproj', required: true },
   { project: 'Asher.Host/Asher.Host.csproj', required: true }

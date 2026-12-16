@@ -59,7 +59,7 @@ namespace Asher.Services.Implementations
 
             return new[]
             {
-                Spec("audio", "Asher.Patching.Audio.dll", "0.0.0.0"),
+                Spec("music-replacer", "Asher.Patching.MusicReplacer.dll", "0.0.0.0"),
                 Spec("content-patcher", "Asher.Patching.ContentPatcher.dll"),
                 Spec("debug-enabler", "Asher.Patching.DebugEnabler.dll"),
                 Spec("disable-air-seek", "Asher.Patching.DisableAirSeek.dll"),

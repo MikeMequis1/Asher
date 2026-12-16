@@ -39,7 +39,7 @@ for (const [file, text] of files) {
     register(match[1], file);
   }
   for (const match of text.matchAll(/\bt\('([A-Za-z0-9_.]+)'/g)) register(match[1], file);
-  for (const match of text.matchAll(/'((?:settings|install|uninstall|manager|audio|contentPatcher|home|nav|presence|moduleStatus|welcome|setup|preflight|shell|common|action|mods)\.[A-Za-z0-9_.]+)'/g)) {
+  for (const match of text.matchAll(/'((?:settings|install|uninstall|manager|musicReplacer|contentPatcher|home|nav|presence|moduleStatus|welcome|setup|preflight|shell|common|action|mods)\.[A-Za-z0-9_.]+)'/g)) {
     register(match[1], file);
   }
 }

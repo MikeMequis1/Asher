@@ -90,7 +90,7 @@ export class ApplicationShell {
   }
 
   get isManagerMode() {
-    return this.#applicationState?.mode === 'manager';
+    return this.#applicationState?.mode === 'manager' && !this.#wizardActive;
   }
 
   get canShowHome() {
@@ -107,6 +107,10 @@ export class ApplicationShell {
 
   /** @type {boolean} */
   #sidebarCollapsed = false;
+
+  /** First-run wizard keeps its own navigation until Finish even after registration. */
+  /** @type {boolean} */
+  #wizardActive = false;
 
   get isEditingSetup() {
     return this.#editingSetup;
@@ -257,6 +261,9 @@ export class ApplicationShell {
 
     try {
       const state = await fetchApplicationState(this.client);
+      if (state.mode === 'installWizard') {
+        this.#wizardActive = true;
+      }
       this.#applicationState = state;
       await refreshDiagnosticLogFooter(this.client);
 
@@ -356,7 +363,7 @@ export class ApplicationShell {
       return;
     }
 
-    if (screen === 'uninstall' && !this.canUninstall) {
+    if (screen === 'uninstall' && !this.canUninstall && !options.force) {
       this.#screen = 'settings';
       this.#notify();
       await this.#enterScreen('settings');
@@ -391,6 +398,8 @@ export class ApplicationShell {
       await this.navigateTo('install');
       return;
     }
+    this.#wizardActive = false;
+    this.#notify();
     if (this.canShowManager) {
       await this.navigateTo(this.canShowHome ? 'home' : 'manager');
     }
@@ -429,6 +438,7 @@ export class ApplicationShell {
    * Finish the install wizard and enter manager mode.
    */
   async finishInstallation() {
+    this.#wizardActive = false;
     await this.refreshApplicationState();
     await this.navigateTo(this.canShowHome ? 'home' : 'manager');
   }

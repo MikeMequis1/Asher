@@ -56,21 +56,16 @@ Instalações Steam do Dust costumam já trazer esses assemblies. No Linux usa-s
 
 ## Patches Incluídos
 
-Oito patches são criados habilitados. Cada um é um mod externo carregado em tempo de execução de `Asher/Mods/`:
+Em uma instalação nova, os únicos patches visíveis habilitados por padrão são:
 
-- **Debug Menu Enabler** — `Tab` no menu de pausa abre o menu de depuração
-- **Intro Skipper** — pula a classificação ESRB, telas de abertura e vídeos iniciais
-- **Graphics Deprofiler** — contorna restrições de perfil de GPU HiDef
-- **Mute Voice Acting** — silencia a dublagem mantendo outros SFX
-- **Dust Storm Overheat Disabler** — impede o Dust Storm de superaquecer
-- **Prev State Fix** — zera os estados de input anteriores por trás do crash conhecido em `InputKey.IsPressed`
 - **Language Switcher** — força o idioma escolhido nas Configurações do Asher
 - **Fullscreen Switch** — alterna tela cheia/janela com o atalho configurado nas Configurações (padrão `Alt+Enter`; clique duas vezes no campo para gravar uma nova combinação; combinações reservadas do Windows são recusadas)
+- **Discord Rich Presence** (Windows) — mostra a atividade atual no Discord. O Session State é instalado habilitado como dependência oculta.
 
-Dois mods opcionais de gameplay são instalados **desabilitados** em `Asher/Mods/disabled/` e podem ser ligados na lista de mods do gerenciador:
+Os demais módulos incluídos são instalados **desabilitados** em `Asher/Mods/disabled/` e podem ser
+habilitados na lista de mods do Gerenciador de Patches:
 
-- **Disable Aerial Dust Storm Seeking** - impede o Dust Storm de perseguir alvos no ar
-- **Disable Drop Despawn** — mantém moedas, equipamentos e materiais dropados no chão
+- **Debug Menu Enabler**, **Intro Skipper**, **Graphics Deprofiler**, **Mute Voice Acting**, **Dust Storm Overheat Disabler**, **Prev State Fix**, **Content Patcher**, **Music Replacer**, **Disable Aerial Dust Storm Seeking** e **Disable Drop Despawn**.
 
 ## Build & Distribuição
 
@@ -126,7 +121,7 @@ direitos sobre *Dust: An Elysian Tail*, seus assets, músicas, texturas, execut�
 
 ## Desenvolvimento assistido por IA
 
-O Asher é desenvolvido com forte apoio de IA, principalmente via OpenCode. A IA ajuda na implementação, investigação, refatoração, testes, depuração e documentação. Arquitetura, direção técnica, escopo, validação e a decisão final sobre o que entra continuam sendo humanas. Consulte [❓ FAQ](https://mikesstash.com.br/asher/faq/) para uma resposta mais completa.
+O Asher é desenvolvido com apoio de IA, auxiliando na implementação, investigação, refatoração, testes, depuração e documentação. Arquitetura, direção técnica, escopo, validação e a decisão final sobre o que entra é estritamente **humana**. Consulte [❓ FAQ](https://mikesstash.com.br/asher/faq/) para mais detalhes.
 
 ## Documentação
 

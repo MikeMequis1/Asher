@@ -2,6 +2,7 @@ using Asher.Core;
 using Asher.Core.Models;
 using Asher.Core.Platform;
 using Asher.Services.Application.Contracts;
+using Asher.Services.Staging;
 
 namespace Asher.Services.Application
 {
@@ -91,7 +92,7 @@ namespace Asher.Services.Application
             LastValidatedAtUtc = profile.LastValidatedAtUtc,
             LastError = profile.LastError,
             ExecutionEnabled = false,
-            CanLaunch = false,
+            CanLaunch = StagingService.IsLaunchableStatus(profile.Status),
             IsActive = profile.IsActive
         };
 
@@ -152,6 +153,8 @@ namespace Asher.Services.Application
             IsActive = info.IsActive,
             Availability = ToCamelCase(info.Availability.ToString()),
             AsherInstalled = info.AsherInstalled,
+            CanUninstall = info.CanUninstall,
+            CanRestore = info.CanRestore,
             AsherState = info.Installation.AsherState ?? "notInstalled",
             AsherVersion = info.Installation.AsherVersion ?? string.Empty
         };
@@ -168,6 +171,22 @@ namespace Asher.Services.Application
             Reason = mod.Reason,
             AssemblyName = mod.AssemblyName,
             Version = mod.Version
+        };
+
+        public static PendingUninstallDto ToDto(PendingCompleteUninstall pending) => new()
+        {
+            OperationId = pending.OperationId,
+            InstallationId = pending.InstallationId,
+            GameFolderPath = pending.GameFolderPath,
+            DisplayName = pending.DisplayName,
+            State = pending.State,
+            FailedStage = pending.FailedStage,
+            LastError = pending.LastError,
+            RemovedItems = pending.RemovedItems?.ToList() ?? new List<string>(),
+            RemainingItems = pending.RemainingItems?.ToList() ?? new List<string>(),
+            StartedAtUtc = pending.StartedAtUtc,
+            UpdatedAtUtc = pending.UpdatedAtUtc,
+            CanRetry = pending.CanRetry
         };
 
         public static InstallationResultDto ToDto(InstallationResult result) => new()

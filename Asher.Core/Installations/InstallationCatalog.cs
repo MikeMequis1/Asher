@@ -138,6 +138,7 @@ namespace Asher.Core.Installations
             installation.AsherState = InstallationInspector.GetAsherState(installation.Path, platform);
             installation.AsherVersion = InstallationInspector.DetectAsherVersion(installation.Path);
             settings.IsInstalled = string.Equals(installation.AsherState, "installed", StringComparison.OrdinalIgnoreCase);
+            settings.FirstRun = false;
             settings.InstallationDate = settings.IsInstalled ? DateTime.Now : null;
             settings.GameVersion = version ?? string.Empty;
             Normalize(settings);
@@ -177,6 +178,13 @@ namespace Asher.Core.Installations
 
             installation.Id = CreateLegacyId(normalized);
             return installation;
+        }
+
+        /// <summary>Deterministic path-derived id used when no catalog id is available.</summary>
+        public static string CreatePathId(string path)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(NormalizePath(path).ToLowerInvariant()));
+            return "path-" + Convert.ToHexString(bytes)[..16].ToLowerInvariant();
         }
 
         private static string CreateLegacyId(string path)

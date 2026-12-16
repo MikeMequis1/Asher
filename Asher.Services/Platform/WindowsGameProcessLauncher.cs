@@ -39,6 +39,13 @@ namespace Asher.Services.Platform
         public bool TryStartDetailed(
             string executablePath,
             string workingDirectory,
+            out ProcessLaunchError? error) =>
+            TryStartDetailed(executablePath, workingDirectory, null, out error);
+
+        public bool TryStartDetailed(
+            string executablePath,
+            string workingDirectory,
+            IReadOnlyDictionary<string, string>? environment,
             out ProcessLaunchError? error)
         {
             var launchId = Guid.NewGuid().ToString("N");
@@ -52,6 +59,14 @@ namespace Asher.Services.Platform
                     UseShellExecute = false
                 };
                 startInfo.Environment[LaunchIdVariable] = launchId;
+                if (environment != null)
+                {
+                    foreach (var pair in environment)
+                    {
+                        if (!string.IsNullOrWhiteSpace(pair.Key))
+                            startInfo.Environment[pair.Key] = pair.Value ?? string.Empty;
+                    }
+                }
                 _starter.Start(startInfo);
 
                 // Tests and explicit failure paths may start a non-existent executable through a

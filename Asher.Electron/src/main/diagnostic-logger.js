@@ -90,7 +90,9 @@ function buildManagerLogFilePath(logsDir) {
 export function relocateDiagnosticLogger(logsDirectory) {
   const logsDir = typeof logsDirectory === 'string' ? logsDirectory.trim() : '';
   if (!logsDir) {
-    return logFilePath;
+    // No installed active game folder: stop writing to a log path that may have been removed.
+    logFilePath = null;
+    return null;
   }
 
   fs.mkdirSync(logsDir, { recursive: true });

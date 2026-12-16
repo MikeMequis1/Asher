@@ -70,7 +70,7 @@ runtime/patch modules remain x86. Details: `docs/Cross-Platform-Architecture.md`
 | ContentPatcher v1 status, architecture, limitations | `docs/content-patcher/CONTENTPATCHER-V1.md` |
 | ContentPatcher v2 contract, asset inventory, observability | `docs/content-patcher/CONTENTPATCHER-V2.md` |
 | ContentPatcher v2 runtime isolation/authorization plan | `docs/content-patcher/RUNTIME-ISOLATION.md` |
-| Audio replacement (config, SDK API, FAudio distribution) | `docs/Audio-Replacement.md` |
+| MusicReplacer (config, SDK API, formats, FAudio distribution) | `docs/MusicReplacer.md` |
 | Opt-in module installation/removal | Retired — modules deploy as default mods |
 | Licensing, third-party notices, non-affiliation | `docs/Licensing.md` |
 | Discord Rich Presence: architecture, investigation, settings, limitations | `docs/Rich-Presence.md` |

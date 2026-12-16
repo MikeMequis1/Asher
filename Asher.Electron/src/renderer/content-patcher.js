@@ -291,4 +291,16 @@ export class ContentPatcherController {
     this.#actionError = null;
     this.#notify({ scope: 'chrome' });
   }
+
+  /** Drops cached replacements after the active installation changes or is uninstalled. */
+  reset() {
+    this.#loadState = 'loading';
+    this.#replacements = [];
+    this.#errorMessage = null;
+    this.#busyTarget = null;
+    this.#actionError = null;
+    this.#adding = false;
+    this.#serverState = null;
+    this.#notify({ scope: 'full' });
+  }
 }

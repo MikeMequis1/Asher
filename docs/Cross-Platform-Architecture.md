@@ -52,6 +52,21 @@ builds stay framework-dependent for local development. Packaging uses the offici
 Electron x64 FFmpeg build via `prepare-ffmpeg.mjs`/`afterPack`, with the corresponding source
 archive distributed alongside the release (see [Licensing](Licensing.md)).
 
+Windows packaging sets `signExecutable: false`: electron-builder still runs its resedit step to apply
+the manager PE metadata (ProductName/FileDescription `Asher`, FileVersion `2.2.0`, ProductVersion
+`2.2.0.0`, copyright and author `Marcelo Medeiros`), but skips code signing, so unsigned artifacts
+remain expected until a certificate is configured. No custom manager icon is supplied yet;
+electron-builder uses the default Electron icon until `Asher.Electron/build/icon.ico`
+(multi-resolution 16-256 px RGBA Windows icon) and optionally `Asher.Electron/build/icon.png`
+(512x512 RGBA PNG for Linux) are added. The game-window taskbar icon still comes from
+`DustAET.real.exe` as described above.
+
+`afterPack` generates `LEIA-ME.txt` from the real `WindowsRuntimeDeployment` default-mod lists and
+module metadata into `win-unpacked` before the zip/NSIS targets run; `sync-distribution` copies that
+same file without rewriting it. `verify-windows-package.mjs` checks its generated content in the
+unpacked package, `Distribution/`, portable zip and NSIS installer, and verifies the manager PE
+metadata.
+
 ## Contracts
 
 Descriptors (`Asher.Core/Platform`):
@@ -78,7 +93,7 @@ branch on the OS.
 
 - `GameInstallationService`: validation, progress, folder structure, payload discovery, verification.
 - `InstallationCatalogService` + `InstallationCatalog`: registered installations, active selection and persistence.
-- `OperationGate`: single-slot guard shared by install/uninstall/launch and catalog mutations.
+- `OperationGate`: single-slot guard shared by install/uninstall/launch, catalog mutations, settings saves and staging create/rebuild/remove/validate/refresh mutations.
 - `RuntimeDeploymentBase`: file copy, runtime checks, and manifest-based cleanup. Installed files are
   recorded with SHA-256 in `Asher/install-files.json`; uninstall removes only unmodified owned files
   and preserves modified user files, mods, configs, assets, logs and backups.
@@ -205,14 +220,23 @@ unchanged (Electron dialog → `getGameFolderInfo`).
 - Normal mode keeps the existing paths: `%APPDATA%\Asher\settings.json` on Windows,
   `$XDG_CONFIG_HOME/Asher` (fallback `~/.config/Asher`) on Linux. The portable copy next to the binary
   is a **mirror**, not an isolation mode: Windows always writes it, Linux writes it only when a
-  `portable` marker exists, and the user-profile settings remain authoritative on both platforms.
+  `portable` marker exists, and the user-profile settings remain authoritative on both platforms
+  (loaded first; the mirror is only a fallback). Complete uninstall removes both the authoritative
+  settings directory and the executable-adjacent `settings.json` mirror, plus staging data in
+  `%LOCALAPPDATA%\Asher` (or the isolated root contents) and custom staging profile directories.
+  Electron's `userData` directory (cache/storage/logs) is removed by a hidden post-quit helper
+  (VBScript/`wscript` wrapper around PowerShell, so no console window opens) after the manager
+  exits; the Host diagnostic logger clears its file path when no active installation remains so
+  shutdown cannot recreate `<game>/Asher/AsherLogs`.
 - Explicit isolation is `Asher.Host --data-dir <dir>`. The directory must already exist and be
   writable; missing values, files and inaccessible paths fail with exit code 2 before any service is
   created, with no fallback to user-profile paths. When accepted, the override replaces both the
   settings directory and the local-data root (staging), and `AsherSettings.Save()` writes only there,
   never to `%APPDATA%` or the executable folder.
 - Electron accepts the same `--data-dir` switch and `HostManager` propagates it on every start,
-  restart and recovery. Headless smoke tests always spawn the Host with a disposable `--data-dir`.
+  restart and recovery; the main process also redirects Electron `userData` to
+  `<data-dir>/electron-user-data`, so UI tests never touch the normal Electron profile. Headless
+  smoke tests always spawn the Host with a disposable `--data-dir`.
 - Runtime logs go to `<game>/Asher/AsherLogs`. The launcher exports `ASHER_LOG_PATH`, and the managed
   `RuntimeBootstrap` default is `AsherLogs`, so logs stay visible even without Asher environment variables.
 
@@ -373,7 +397,7 @@ Mono.Cecil, MIT). `Asher.Linux/build.sh` stages it next to `0Harmony.dll`,
 `dist/linux-unpacked` and the extracted AppImage for the runtime notice, complete expected module
 set and package-root legal files (including `LICENSE`, root `THIRD-PARTY-NOTICES.md`,
 `licenses/third-party/**`, `LICENSE.electron.txt` and `LICENSES.chromium.html`). The Linux build
-does not include the Windows-only audio module/FAudio, RichPresence or any FNA/XNA assembly. The
+does not include the Windows-only MusicReplacer module/FAudio, RichPresence or any FNA/XNA assembly. The
 FNA 20.12 compile reference is a build-only dependency (Ms-PL, pinned official source archive) and
 is documented in `docs/Licensing.md`; its license texts are under `licenses/build-tools/fna/` and
 are not packaged.

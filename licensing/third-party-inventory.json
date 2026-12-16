@@ -10,8 +10,8 @@
   "documents": {
     "rootNotice": "THIRD-PARTY-NOTICES.md",
     "runtimeNotice": "Asher.Host/THIRD-PARTY-NOTICES.md",
-    "audioNotice": "Patches/Asher.Patching.Audio/native/THIRD-PARTY-NOTICES.md",
-    "audioLicense": "Patches/Asher.Patching.Audio/native/LICENSE",
+    "audioNotice": "Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md",
+    "audioLicense": "Patches/Asher.Patching.MusicReplacer/native/LICENSE",
     "licensingDoc": "docs/Licensing.md",
     "inventory": "licensing/third-party-inventory.json"
   },
@@ -247,13 +247,13 @@
       "distribution": "runtime-windows",
       "platforms": ["windows"],
       "distributed": true,
-      "binaryPaths": ["Patches/Asher.Patching.Audio/native/FAudio.dll"],
+      "binaryPaths": ["Patches/Asher.Patching.MusicReplacer/native/FAudio.dll"],
       "binarySha256": {
-        "Patches/Asher.Patching.Audio/native/FAudio.dll": "739e1f6c584e52f92bba33b79b256555b05aaf0298f46c2c093dfe49f62e0640"
+        "Patches/Asher.Patching.MusicReplacer/native/FAudio.dll": "739e1f6c584e52f92bba33b79b256555b05aaf0298f46c2c093dfe49f62e0640"
       },
       "packagedPaths": [
-        "DefaultMods/Asher.Patching.Audio/FAudio.dll",
-        "<game>/Asher/Mods/Asher.Patching.Audio/FAudio.dll"
+        "DefaultMods/Asher.Patching.MusicReplacer/FAudio.dll",
+        "<game>/Asher/Mods/Asher.Patching.MusicReplacer/FAudio.dll"
       ],
       "licenseFiles": [
         {
@@ -264,17 +264,17 @@
           "verified": true
         },
         {
-          "path": "Patches/Asher.Patching.Audio/native/LICENSE",
+          "path": "Patches/Asher.Patching.MusicReplacer/native/LICENSE",
           "sha256": "18325126e220d6898c4a8d1e3896a7b8c0e10e15b9d08bc6630f403bf4981215",
           "verified": true
         }
       ],
       "extraNoticeFiles": [
-        "Patches/Asher.Patching.Audio/native/THIRD-PARTY-NOTICES.md"
+        "Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md"
       ],
       "obligations": "Do not misrepresent origin; mark altered source versions; keep the notice intact; distribute the zlib text and attribution with FAudio.dll. Native imports ole32, MFPlat, MFReadWrite, PROPSYS and KERNEL32 are Windows system components and are not redistributed.",
       "status": "VERIFIED",
-      "notes": "Windows audio module only. Source: FAudio tag 26.12, commit fc207d37223bc93d8e00e0db6f679b289d08e8e3 (release 2026-12-01); source archive FAudio-26.12.tar.gz SHA-256 34686965d6bcf0199c96bff25a17b00513bb032d6340aaf9b81d74f12e4f14dc; its LICENSE matches the canonical hash. Binary added in commit 7ff547b with the MSVC /MT Win32/WASAPI build recipe in native/README.md; no source patches are recorded or applied in this repository, so it is documented as built from the unmodified tag (not independently reproduced bit-for-bit in Stage 79). Keep the module notice with the binary; if source modifications are ever introduced, mark them per zlib condition 2. Linux build-managed.sh does not build the audio module."
+      "notes": "Windows MusicReplacer module only. Source: FAudio tag 26.12, commit fc207d37223bc93d8e00e0db6f679b289d08e8e3 (release 2026-12-01); source archive FAudio-26.12.tar.gz SHA-256 34686965d6bcf0199c96bff25a17b00513bb032d6340aaf9b81d74f12e4f14dc; its LICENSE matches the canonical hash. Binary added in commit 7ff547b with the MSVC /MT Win32/WASAPI build recipe in native/README.md; no source patches are recorded or applied in this repository, so it is documented as built from the unmodified tag (not independently reproduced bit-for-bit in Stage 79). Keep the module notice with the binary; if source modifications are ever introduced, mark them per zlib condition 2. Linux build-managed.sh does not build the MusicReplacer module."
     },
     {
       "id": "newtonsoft-json",

@@ -2,6 +2,7 @@ using System.Reflection.Metadata;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Asher.Core;
+using Asher.Services.ContentPatcher;
 using Asher.Services.Interfaces;
 
 namespace Asher.Services.Platform
@@ -39,6 +40,10 @@ namespace Asher.Services.Platform
         /// Used for gameplay changes that must not alter the vanilla game by default.
         /// </summary>
         public virtual IReadOnlyList<string> DefaultDisabledModFiles => Array.Empty<string>();
+
+        protected virtual void BeforeDeployDefaultMods(string gameFolderPath) { }
+
+        protected virtual void AfterDeployDefaultMods(string gameFolderPath) { }
 
         public bool HasActiveRuntime(string gameFolderPath)
         {
@@ -99,6 +104,7 @@ namespace Asher.Services.Platform
 
         public int DeployDefaultMods(string gameFolderPath, IEnumerable<string> defaultModsSourceCandidates)
         {
+            BeforeDeployDefaultMods(gameFolderPath);
             var modsFolder = AsherPaths.GetModsFolderPath(gameFolderPath);
             Directory.CreateDirectory(modsFolder);
 
@@ -110,12 +116,15 @@ namespace Asher.Services.Platform
                 if (!Directory.Exists(sourceFolder))
                     continue;
 
-                copied += CopyMods(gameFolderPath, sourceFolder, modsFolder, DefaultModFiles);
-                copied += CopyDisabledMods(gameFolderPath, sourceFolder, modsFolder, disabledModsFolder);
+                copied += CopyMods(gameFolderPath, sourceFolder, modsFolder, disabledModsFolder, DefaultModFiles);
+                copied += CopyDisabledMods(gameFolderPath, sourceFolder, modsFolder, disabledModsFolder, DefaultDisabledModFiles);
                 copied += CopySupportFiles(gameFolderPath, sourceFolder, modsFolder);
 
                 if (copied > 0)
+                {
+                    AfterDeployDefaultMods(gameFolderPath);
                     return copied;
+                }
             }
 
             return copied;
@@ -124,18 +133,29 @@ namespace Asher.Services.Platform
         private static int CopyMods(
             string gameFolderPath,
             string sourceFolder,
-            string destinationFolder,
+            string modsFolder,
+            string disabledModsFolder,
             IReadOnlyList<string> fileNames)
         {
             var copied = 0;
             foreach (var fileName in fileNames)
             {
+                var disabledPath = Path.Combine(disabledModsFolder, fileName);
+                if (File.Exists(disabledPath))
+                {
+                    // Preserve a user-disabled default mod; if a legacy deploy left both copies,
+                    // keep the enabled copy the manager/game currently sees.
+                    if (File.Exists(Path.Combine(modsFolder, fileName)))
+                        TryDelete(disabledPath);
+                    continue;
+                }
+
                 var sourcePath = Path.Combine(sourceFolder, fileName);
                 if (!File.Exists(sourcePath))
                     continue;
 
-                Directory.CreateDirectory(destinationFolder);
-                var destinationPath = Path.Combine(destinationFolder, fileName);
+                Directory.CreateDirectory(modsFolder);
+                var destinationPath = Path.Combine(modsFolder, fileName);
                 File.Copy(sourcePath, destinationPath, overwrite: true);
                 RecordOwnedFile(gameFolderPath, destinationPath);
                 copied++;
@@ -152,13 +172,18 @@ namespace Asher.Services.Platform
             string gameFolderPath,
             string sourceFolder,
             string modsFolder,
-            string disabledModsFolder)
+            string disabledModsFolder,
+            IReadOnlyList<string> fileNames)
         {
             var copied = 0;
-            foreach (var fileName in DefaultDisabledModFiles)
+            foreach (var fileName in fileNames)
             {
                 if (File.Exists(Path.Combine(modsFolder, fileName)))
+                {
+                    // Clean a legacy duplicate while preserving the enabled copy the game loads.
+                    TryDelete(Path.Combine(disabledModsFolder, fileName));
                     continue;
+                }
 
                 var sourcePath = Path.Combine(sourceFolder, fileName);
                 if (!File.Exists(sourcePath))
@@ -174,9 +199,22 @@ namespace Asher.Services.Platform
             return copied;
         }
 
+        private static void TryDelete(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch
+            {
+                // Locked/running game or permissions: retried on the next deployment.
+            }
+        }
+
         /// <summary>
         /// Copies only explicitly listed support files (native dependencies). User-owned files such
-        /// as audio.json are never overwritten by this path.
+        /// as music-replacer.json are never overwritten by this path.
         /// </summary>
         private int CopySupportFiles(string gameFolderPath, string sourceFolder, string modsFolder)
         {
@@ -292,40 +330,50 @@ namespace Asher.Services.Platform
 
             foreach (var (relative, expectedHash) in manifestFiles)
             {
-                var normalizedRelative = relative.Replace('/', Path.DirectorySeparatorChar)
-                    .Replace('\\', Path.DirectorySeparatorChar);
-                var fullPath = Path.GetFullPath(Path.Combine(runtimeRoot, normalizedRelative));
-                if (!IsUnderRoot(runtimeRoot, fullPath) || !File.Exists(fullPath))
-                    continue;
+                foreach (var fullPath in GetOwnedFileCandidates(runtimeRoot, relative))
+                {
+                    if (!IsUnderRoot(runtimeRoot, fullPath) || !File.Exists(fullPath))
+                        continue;
 
-                try
-                {
-                    if (string.Equals(Sha256File(fullPath), expectedHash, StringComparison.OrdinalIgnoreCase))
-                        File.Delete(fullPath);
-                    // Modified user files are intentionally preserved.
-                }
-                catch
-                {
-                    // Best effort - locked files must not abort uninstall.
-                }
-            }
-
-            // Legacy installs had no ownership manifest: remove only the known core runtime files and
-            // notice/readme, never Mods, patches, configs, assets or unknown user files.
-            if (manifest == null)
-            {
-                foreach (var fileName in RequiredRuntimeFiles.Concat(new[] { "LEIA-ME.txt", "install.json" }))
-                {
-                    var fullPath = Path.Combine(asherFolder, fileName);
                     try
                     {
-                        if (File.Exists(fullPath))
-                            File.Delete(fullPath);
+                        if (!string.Equals(Sha256File(fullPath), expectedHash, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        File.Delete(fullPath);
+                        break;
                     }
                     catch
                     {
-                        // Best effort.
+                        // Best effort - locked files must not abort uninstall.
                     }
+                }
+                // Modified user files are intentionally preserved.
+            }
+
+            // Legacy installs had no ownership manifest: remove only known Asher files and
+            // notice/readme, never arbitrary user mods or unknown files.
+            if (manifest == null)
+            {
+                foreach (var fileName in RequiredRuntimeFiles.Concat(new[] { "LEIA-ME.txt", "install.json" }))
+                    DeleteFileBestEffort(Path.Combine(asherFolder, fileName));
+
+                var modsFolder = AsherPaths.GetModsFolderPath(gameFolderPath);
+                var disabledFolder = AsherPaths.GetDisabledModsFolderPath(gameFolderPath);
+                foreach (var fileName in DefaultModFiles
+                             .Concat(DefaultDisabledModFiles)
+                             .Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    DeleteFileBestEffort(Path.Combine(modsFolder, fileName));
+                    DeleteFileBestEffort(Path.Combine(disabledFolder, fileName));
+                }
+
+                foreach (var relative in DefaultModSupportFiles)
+                {
+                    if (string.IsNullOrWhiteSpace(relative))
+                        continue;
+                    var normalized = relative.Replace('/', Path.DirectorySeparatorChar)
+                        .Replace('\\', Path.DirectorySeparatorChar);
+                    DeleteFileBestEffort(Path.Combine(modsFolder, normalized));
                 }
             }
 
@@ -339,6 +387,7 @@ namespace Asher.Services.Platform
                 // Best effort.
             }
 
+            CleanPatchConfiguration(gameFolderPath);
             RemoveEmptyDirectories(asherFolder);
 
             // Legacy WPF layout (game/Asher.App).
@@ -353,6 +402,87 @@ namespace Asher.Services.Platform
                 {
                     // Ignore - may be locked or absent after migration.
                 }
+            }
+        }
+
+        /// <summary>
+        /// A default mod toggled through the Patch Manager moves between Mods/ and Mods/disabled/
+        /// without rewriting the ownership manifest, so both locations are checked for the hash.
+        /// </summary>
+        private static IEnumerable<string> GetOwnedFileCandidates(string runtimeRoot, string relative)
+        {
+            var normalized = relative.Replace('/', Path.DirectorySeparatorChar)
+                .Replace('\\', Path.DirectorySeparatorChar);
+            yield return Path.GetFullPath(Path.Combine(runtimeRoot, normalized));
+
+            var modsPrefix = AsherPaths.ModsFolderName + Path.DirectorySeparatorChar;
+            var disabledPrefix = modsPrefix + AsherPaths.DisabledModsFolderName + Path.DirectorySeparatorChar;
+            if (normalized.StartsWith(disabledPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var moved = Path.Combine(
+                    AsherPaths.ModsFolderName,
+                    normalized.Substring(disabledPrefix.Length));
+                yield return Path.GetFullPath(Path.Combine(runtimeRoot, moved));
+            }
+            else if (normalized.StartsWith(modsPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var moved = Path.Combine(
+                    AsherPaths.ModsFolderName,
+                    AsherPaths.DisabledModsFolderName,
+                    normalized.Substring(modsPrefix.Length));
+                yield return Path.GetFullPath(Path.Combine(runtimeRoot, moved));
+            }
+        }
+
+        /// <summary>
+        /// Removes per-installation patch configuration owned by Asher modules: Content Patcher
+        /// manifests/assets and Music Replacer configs/assets. Custom mods, saves, backups and logs
+        /// remain untouched.
+        /// </summary>
+        private static void CleanPatchConfiguration(string gameFolderPath)
+        {
+            var patchesFolder = AsherPaths.GetPatchesFolderPath(gameFolderPath);
+            DeleteFileBestEffort(Path.Combine(patchesFolder, ContentPatchStore.ConfigFileName));
+            DeleteFileBestEffort(Path.Combine(patchesFolder, ContentPatchStore.V2ConfigFileName));
+            DeleteDirectoryBestEffort(Path.Combine(patchesFolder, ContentPatchStore.AssetsFolderName));
+
+            var modsFolder = AsherPaths.GetModsFolderPath(gameFolderPath);
+            foreach (var folderName in new[]
+                     {
+                         MusicReplacerLegacyMigration.NewFolderName,
+                         MusicReplacerLegacyMigration.LegacyFolderName
+                     })
+            {
+                var moduleFolder = Path.Combine(modsFolder, folderName);
+                DeleteFileBestEffort(Path.Combine(moduleFolder, MusicReplacerLegacyMigration.NewConfigName));
+                DeleteFileBestEffort(Path.Combine(moduleFolder, MusicReplacerLegacyMigration.LegacyConfigName));
+                DeleteDirectoryBestEffort(Path.Combine(moduleFolder, "Assets"));
+            }
+        }
+
+        private static void DeleteFileBestEffort(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch
+            {
+                // Best effort.
+            }
+        }
+
+        private static void DeleteDirectoryBestEffort(string path)
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                    Directory.Delete(path, recursive: true);
+            }
+            catch
+            {
+                // Best effort.
             }
         }
 

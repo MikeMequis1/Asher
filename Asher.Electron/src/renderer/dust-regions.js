@@ -30,11 +30,11 @@ const AUDIO_CUE_LABELS = Object.freeze({
 });
 
 function mapPresence(area) {
-  return Object.freeze({ key: 'audio.presence.map', params: Object.freeze({ area }) });
+  return Object.freeze({ key: 'musicReplacer.presence.map', params: Object.freeze({ area }) });
 }
 
 function mapStoryPresence(area) {
-  return Object.freeze({ key: 'audio.presence.mapStory', params: Object.freeze({ area }) });
+  return Object.freeze({ key: 'musicReplacer.presence.mapStory', params: Object.freeze({ area }) });
 }
 
 const AUDIO_CUE_PRESENCE = Object.freeze({
@@ -50,14 +50,14 @@ const AUDIO_CUE_PRESENCE = Object.freeze({
   challenge: mapPresence('Cirelian Trial'),
   mansionchase: mapPresence('Bardel Mansion'),
   worldmap: mapPresence('World Map'),
-  boss1: Object.freeze({ key: 'audio.presence.boss1' }),
-  boss2: Object.freeze({ key: 'audio.presence.boss2' }),
-  boss3: Object.freeze({ key: 'audio.presence.boss3' }),
-  beauty: Object.freeze({ key: 'audio.presence.menu' }),
+  boss1: Object.freeze({ key: 'musicReplacer.presence.boss1' }),
+  boss2: Object.freeze({ key: 'musicReplacer.presence.boss2' }),
+  boss3: Object.freeze({ key: 'musicReplacer.presence.boss3' }),
+  beauty: Object.freeze({ key: 'musicReplacer.presence.menu' }),
   souls: mapStoryPresence('Zeplich Village'),
-  gaius: Object.freeze({ key: 'audio.presence.finalBoss', params: Object.freeze({ name: 'General Gaius' }) }),
-  deathcrawl: Object.freeze({ key: 'audio.presence.escape' }),
-  hyperdub: Object.freeze({ key: 'audio.presence.secret' })
+  gaius: Object.freeze({ key: 'musicReplacer.presence.finalBoss', params: Object.freeze({ name: 'General Gaius' }) }),
+  deathcrawl: Object.freeze({ key: 'musicReplacer.presence.escape' }),
+  hyperdub: Object.freeze({ key: 'musicReplacer.presence.secret' })
 });
 
 /**

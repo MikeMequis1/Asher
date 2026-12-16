@@ -21,9 +21,9 @@ policy is in `docs/Licensing.md`.
 MonoMod and Mono.Cecil are merged into `0Harmony.dll`; Asher does not ship or load them as separate
 files. Versions are the assembly references recorded in the Lib.Harmony 2.4.2 binary.
 
-The audio module ships a different third-party binary with its own document:
+The MusicReplacer module ships a different third-party binary with its own document:
 
-| File in `Mods/Asher.Patching.Audio/` | Component | License | Document |
+| File in `Mods/Asher.Patching.MusicReplacer/` | Component | License | Document |
 |---|---|---|---|
 | `FAudio.dll` | FAudio 26.12 | zlib | `LICENSE` and `THIRD-PARTY-NOTICES.md` in the same folder |
 

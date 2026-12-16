@@ -46,41 +46,73 @@ namespace Asher.Services.Installations
         {
             var settings = _settings.Load();
             var changed = Reconcile(settings);
-            if (changed)
-                _settings.Save(settings, writeGameplayConfig: false);
+            var activeRecovered = RecoverInvalidActive(settings);
+            if (changed || activeRecovered)
+                PersistReconciledState();
 
             return settings.Installations.Select(installation => CreateInfo(settings, installation)).ToList();
         }
 
+        private void PersistReconciledState()
+        {
+            // Reads do not wait for mutations, but a read-triggered reconciliation must not save a
+            // stale snapshot over a concurrent mutation. When the gate is busy the next read
+            // reconciles again; when acquired, reload and merge before saving.
+            if (!_gate.TryEnter())
+                return;
+            try
+            {
+                var latest = _settings.Load();
+                var changed = Reconcile(latest);
+                var activeRecovered = RecoverInvalidActive(latest);
+                if (changed || activeRecovered)
+                    _settings.Save(latest, writeGameplayConfig: activeRecovered);
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
         public IReadOnlyList<GameInstallationInfo> ScanInstallations()
         {
-            var settings = _settings.Load();
-            var changed = false;
-
-            foreach (var folder in _gameFolders.DetectGameFolders())
+            if (!_gate.TryEnter())
+                return GetInstallations();
+            try
             {
-                if (!folder.IsValid || InstallationCatalog.FindByPath(settings, folder.Path) != null)
-                    continue;
+                var settings = _settings.Load();
+                var changed = false;
 
-                // Rescan only discovers installations that already have Asher. Vanilla folders are
-                // registered explicitly through the "Install Asher in..." action or the wizard.
-                if (_installations.GetInstallState(folder.Path).State != InstallationState.Installed)
-                    continue;
+                foreach (var folder in _gameFolders.DetectGameFolders())
+                {
+                    if (!folder.IsValid || InstallationCatalog.FindByPath(settings, folder.Path) != null)
+                        continue;
 
-                var installation = InstallationInspector.Create(folder.Path, folder.Source, _platform);
-                if (!string.IsNullOrWhiteSpace(folder.Version))
-                    installation.Version = folder.Version;
+                    // Rescan only discovers installations that already have Asher. Vanilla folders are
+                    // registered explicitly through the "Install Asher in..." action or the wizard.
+                    if (_installations.GetInstallState(folder.Path).State != InstallationState.Installed)
+                        continue;
 
-                settings.Installations.Add(installation);
-                changed = true;
+                    var installation = InstallationInspector.Create(folder.Path, folder.Source, _platform);
+                    if (!string.IsNullOrWhiteSpace(folder.Version))
+                        installation.Version = folder.Version;
+
+                    settings.Installations.Add(installation);
+                    changed = true;
+                }
+
+                InstallationCatalog.Normalize(settings);
+                var stateChanged = Reconcile(settings);
+                var activeRecovered = RecoverInvalidActive(settings);
+                if (changed || stateChanged || activeRecovered)
+                    _settings.Save(settings, writeGameplayConfig: activeRecovered);
+
+                return settings.Installations.Select(installation => CreateInfo(settings, installation)).ToList();
             }
-
-            InstallationCatalog.Normalize(settings);
-            var stateChanged = Reconcile(settings);
-            if (changed || stateChanged)
-                _settings.Save(settings, writeGameplayConfig: false);
-
-            return settings.Installations.Select(installation => CreateInfo(settings, installation)).ToList();
+            finally
+            {
+                _gate.Exit();
+            }
         }
 
         public GameInstallationInfo? GetActiveInstallation() =>
@@ -88,83 +120,137 @@ namespace Asher.Services.Installations
 
         public OperationResult AddInstallation(string folderPath)
         {
-            if (_gate.IsBusy)
+            if (!_gate.TryEnter())
                 return OperationResult.Failed("Another installation operation is already running.");
 
-            if (string.IsNullOrWhiteSpace(folderPath))
-                return OperationResult.Failed("A game folder path is required.");
-
-            var settings = _settings.Load();
-            var existing = InstallationCatalog.FindByPath(settings, folderPath);
-            var availability = InstallationInspector.GetAvailability(folderPath, _platform);
-            var unusable = availability is GameInstallationAvailability.Unavailable or GameInstallationAvailability.Invalid
-                           || (existing == null && availability != GameInstallationAvailability.Valid);
-            if (unusable)
-                return OperationResult.Failed(DescribeAvailability(availability));
-
-            if (existing != null)
+            try
             {
-                Activate(settings, existing);
+                if (string.IsNullOrWhiteSpace(folderPath))
+                    return OperationResult.Failed("A game folder path is required.");
+
+                var settings = _settings.Load();
+                var existing = InstallationCatalog.FindByPath(settings, folderPath);
+                var availability = InstallationInspector.GetAvailability(folderPath, _platform);
+                var unusable = availability is GameInstallationAvailability.Unavailable or GameInstallationAvailability.Invalid
+                               || (existing == null && availability != GameInstallationAvailability.Valid);
+                if (unusable)
+                    return OperationResult.Failed(DescribeAvailability(availability));
+
+                if (existing != null)
+                {
+                    Activate(settings, existing);
+                    InstallationCatalog.Normalize(settings);
+                    _settings.Save(settings);
+                    return OperationResult.Succeeded();
+                }
+
+                var hadActive = !string.IsNullOrWhiteSpace(settings.ActiveInstallationId);
+                var installation = InstallationInspector.Create(folderPath, "Manual", _platform);
+                settings.Installations.Add(installation);
+                if (!hadActive)
+                    Activate(settings, installation);
                 InstallationCatalog.Normalize(settings);
                 _settings.Save(settings);
                 return OperationResult.Succeeded();
             }
-
-            var hadActive = !string.IsNullOrWhiteSpace(settings.ActiveInstallationId);
-            var installation = InstallationInspector.Create(folderPath, "Manual", _platform);
-            settings.Installations.Add(installation);
-            if (!hadActive)
-                Activate(settings, installation);
-            InstallationCatalog.Normalize(settings);
-            _settings.Save(settings);
-            return OperationResult.Succeeded();
+            finally
+            {
+                _gate.Exit();
+            }
         }
 
         public OperationResult RemoveInstallation(string installationId)
         {
-            if (_gate.IsBusy)
+            if (!_gate.TryEnter())
                 return OperationResult.Failed("Another installation operation is already running.");
 
+            try
+            {
+                var settings = _settings.Load();
+                var installation = settings.Installations.FirstOrDefault(i => i.Id == installationId);
+                if (installation == null)
+                    return OperationResult.Failed("Installation not found.");
+
+                settings.Installations.Remove(installation);
+                if (settings.ActiveInstallationId == installationId)
+                {
+                    var next = settings.Installations.FirstOrDefault(i => _installations.IsInstalled(i.Path))
+                               ?? settings.Installations.FirstOrDefault(i =>
+                                   InstallationInspector.GetAvailability(i.Path, _platform) == GameInstallationAvailability.Valid);
+                    if (next != null)
+                        Activate(settings, next);
+                    else
+                        ClearActive(settings);
+                }
+
+                InstallationCatalog.Normalize(settings);
+                _settings.Save(settings);
+                return OperationResult.Succeeded();
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
+        public OperationResult RemoveInstallationForCleanup(string installationId, out bool catalogEmpty)
+        {
             var settings = _settings.Load();
             var installation = settings.Installations.FirstOrDefault(i => i.Id == installationId);
-            if (installation == null)
-                return OperationResult.Failed("Installation not found.");
-
-            settings.Installations.Remove(installation);
-            if (settings.ActiveInstallationId == installationId)
+            if (installation != null)
             {
-                var next = settings.Installations.FirstOrDefault(i => _installations.IsInstalled(i.Path))
-                           ?? settings.Installations.FirstOrDefault(i =>
-                               InstallationInspector.GetAvailability(i.Path, _platform) == GameInstallationAvailability.Valid);
-                if (next != null)
-                    Activate(settings, next);
-                else
-                    ClearActive(settings);
+                settings.Installations.Remove(installation);
+                var comparer = InstallationCatalog.GetComparer(_platform.Kind);
+                settings.StagingProfiles?.RemoveAll(
+                    p => string.Equals(p.SourceInstallationId, installationId, StringComparison.Ordinal)
+                         || InstallationCatalog.PathsEqual(p.SourcePath, installation.Path, comparer));
+                if (settings.ActiveInstallationId == installationId)
+                {
+                    var next = settings.Installations.FirstOrDefault(i => _installations.IsInstalled(i.Path))
+                               ?? settings.Installations.FirstOrDefault(i =>
+                                   InstallationInspector.GetAvailability(i.Path, _platform) == GameInstallationAvailability.Valid);
+                    if (next != null)
+                        Activate(settings, next);
+                    else
+                        ClearActive(settings);
+                }
+
+                InstallationCatalog.Normalize(settings);
             }
 
-            InstallationCatalog.Normalize(settings);
-            _settings.Save(settings);
+            settings.PendingUninstalls?.RemoveAll(
+                p => string.Equals(p.InstallationId, installationId, StringComparison.Ordinal));
+            catalogEmpty = settings.Installations.Count == 0;
+            if (!catalogEmpty)
+                _settings.Save(settings, writeGameplayConfig: false);
             return OperationResult.Succeeded();
         }
 
         public OperationResult SetActiveInstallation(string installationId)
         {
-            if (_gate.IsBusy)
+            if (!_gate.TryEnter())
                 return OperationResult.Failed("Cannot change the active installation while an operation is running.");
 
-            var settings = _settings.Load();
-            var installation = settings.Installations.FirstOrDefault(i => i.Id == installationId);
-            if (installation == null)
-                return OperationResult.Failed("Installation not found.");
+            try
+            {
+                var settings = _settings.Load();
+                var installation = settings.Installations.FirstOrDefault(i => i.Id == installationId);
+                if (installation == null)
+                    return OperationResult.Failed("Installation not found.");
 
-            var availability = InstallationInspector.GetAvailability(installation.Path, _platform);
-            if (availability is GameInstallationAvailability.Unavailable or GameInstallationAvailability.Invalid)
-                return OperationResult.Failed(DescribeAvailability(availability));
+                var availability = InstallationInspector.GetAvailability(installation.Path, _platform);
+                if (availability is GameInstallationAvailability.Unavailable or GameInstallationAvailability.Invalid)
+                    return OperationResult.Failed(DescribeAvailability(availability));
 
-            Activate(settings, installation);
-            InstallationCatalog.Normalize(settings);
-            _settings.Save(settings);
-            return OperationResult.Succeeded();
+                Activate(settings, installation);
+                InstallationCatalog.Normalize(settings);
+                _settings.Save(settings);
+                return OperationResult.Succeeded();
+            }
+            finally
+            {
+                _gate.Exit();
+            }
         }
 
         public OperationResult MarkInstalled(string folderPath, string gameVersion)
@@ -256,6 +342,37 @@ namespace Asher.Services.Installations
             }
 
             return changed;
+        }
+
+        /// <summary>
+        /// If the persisted active entry is no longer a valid game folder (missing, incomplete or
+        /// invalid) and another registration is valid, select the first valid registration in
+        /// catalog order. Incomplete/invalid entries are never selected automatically; when no
+        /// valid fallback exists the previous selection is left untouched.
+        /// </summary>
+        private bool RecoverInvalidActive(AsherSettings settings)
+        {
+            if (settings.Installations.Count == 0)
+                return false;
+
+            var active = settings.Installations.FirstOrDefault(i => i.Id == settings.ActiveInstallationId);
+            if (active != null
+                && InstallationInspector.GetAvailability(active.Path, _platform) == GameInstallationAvailability.Valid)
+            {
+                return false;
+            }
+
+            var validCandidates = settings.Installations
+                .Where(i => !string.Equals(i.Id, active?.Id, StringComparison.Ordinal)
+                            && InstallationInspector.GetAvailability(i.Path, _platform) == GameInstallationAvailability.Valid)
+                .ToList();
+            var fallback = validCandidates.FirstOrDefault(i => _installations.IsInstalled(i.Path))
+                           ?? validCandidates.FirstOrDefault();
+            if (fallback == null)
+                return false;
+
+            Activate(settings, fallback);
+            return true;
         }
 
         private static string DescribeAvailability(GameInstallationAvailability availability) =>

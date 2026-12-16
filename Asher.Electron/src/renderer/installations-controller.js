@@ -11,6 +11,8 @@ export class InstallationsController {
   #state = 'idle';
   /** @type {object[]} */
   #installations = [];
+  /** @type {object[]} */
+  #pendingUninstalls = [];
   /** @type {string | null} */
   #errorMessage = null;
 
@@ -26,6 +28,10 @@ export class InstallationsController {
 
   get installations() {
     return this.#installations;
+  }
+
+  get pendingUninstalls() {
+    return this.#pendingUninstalls;
   }
 
   get errorMessage() {
@@ -57,10 +63,15 @@ export class InstallationsController {
       const { result } = await this.client.invoke('listInstallations');
       const list = Array.isArray(result) ? result : [];
       const profiles = await this.#loadStagingProfiles();
+      const pendingUninstalls = await this.#loadPendingUninstalls();
+      this.#pendingUninstalls = pendingUninstalls;
       for (const installation of list) {
         installation.stagings = profiles.filter(
           (profile) => profile?.sourceInstallationId === installation.id
         );
+        installation.pendingUninstall = pendingUninstalls.find(
+          (pending) => pending?.installationId === installation.id && pending?.canRetry
+        ) ?? null;
         installation.stagingEligibility = null;
         if (String(installation.distribution ?? '').toLowerCase() === 'gog') {
           try {
@@ -84,6 +95,15 @@ export class InstallationsController {
   async #loadStagingProfiles() {
     try {
       const { result } = await this.client.invoke('listStagingProfiles');
+      return Array.isArray(result) ? result : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async #loadPendingUninstalls() {
+    try {
+      const { result } = await this.client.invoke('listPendingUninstalls');
       return Array.isArray(result) ? result : [];
     } catch {
       return [];

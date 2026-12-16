@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import {
   MODULE_FILES,
   activePatchFeatures,
-  audioAvailability,
-  canImportAudio,
+  musicReplacerAvailability,
+  canImportMusic,
   moduleState,
   presencePreviewVisual
 } from '../src/renderer/feature-status.js';
@@ -26,29 +26,29 @@ test('moduleState distinguishes missing, disabled and enabled', () => {
 test('moduleState reports invalid and unavailable modules distinctly', () => {
   const list = [
     { fileName: MODULE_FILES.contentPatcher, isEnabled: false, state: 'invalid' },
-    { fileName: MODULE_FILES.audio, isEnabled: false, state: 'unavailable' }
+    { fileName: MODULE_FILES.musicReplacer, isEnabled: false, state: 'unavailable' }
   ];
   assert.equal(moduleState(list, MODULE_FILES.contentPatcher), 'invalid');
-  assert.equal(moduleState(list, MODULE_FILES.audio), 'unavailable');
+  assert.equal(moduleState(list, MODULE_FILES.musicReplacer), 'unavailable');
   assert.equal(activePatchFeatures(list).any, false);
 });
 
 test('moduleState matches case-insensitively and ignores other mods', () => {
-  const list = mods([['asher.patching.audIO.dll', true], ['other.dll', false]]);
-  assert.equal(moduleState(list, MODULE_FILES.audio), 'enabled');
+  const list = mods([['asher.patching.musicreplacER.dll', true], ['other.dll', false]]);
+  assert.equal(moduleState(list, MODULE_FILES.musicReplacer), 'enabled');
 });
 
 test('activePatchFeatures requires enabled modules', () => {
   const list = mods([
     [MODULE_FILES.contentPatcher, true],
-    [MODULE_FILES.audio, false],
+    [MODULE_FILES.musicReplacer, false],
     [MODULE_FILES.richPresence, true],
     [MODULE_FILES.switchLang, true],
     [MODULE_FILES.fullscreenSwitch, true]
   ]);
   assert.deepEqual(activePatchFeatures(list), {
     content: true,
-    audio: false,
+    musicReplacer: false,
     richPresence: true,
     switchLang: true,
     fullscreenSwitch: true,
@@ -56,7 +56,7 @@ test('activePatchFeatures requires enabled modules', () => {
   });
   assert.deepEqual(activePatchFeatures(null), {
     content: false,
-    audio: false,
+    musicReplacer: false,
     richPresence: false,
     switchLang: false,
     fullscreenSwitch: false,
@@ -64,44 +64,44 @@ test('activePatchFeatures requires enabled modules', () => {
   });
 });
 
-test('audioAvailability reports module, native and installation states separately', () => {
-  assert.equal(audioAvailability(null), 'unknown');
-  assert.equal(audioAvailability({ gameFolderPath: null }), 'no_installation');
+test('musicReplacerAvailability reports module, native and installation states separately', () => {
+  assert.equal(musicReplacerAvailability(null), 'unknown');
+  assert.equal(musicReplacerAvailability({ gameFolderPath: null }), 'no_installation');
   assert.equal(
-    audioAvailability({ gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false }),
+    musicReplacerAvailability({ gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false }),
     'module_missing'
   );
   assert.equal(
-    audioAvailability({ gameFolderPath: 'X:/game', moduleInstalled: true, nativePresent: false }),
+    musicReplacerAvailability({ gameFolderPath: 'X:/game', moduleInstalled: true, nativePresent: false }),
     'native_missing'
   );
   assert.equal(
-    audioAvailability({ gameFolderPath: 'X:/game', moduleInstalled: true, nativePresent: true }),
+    musicReplacerAvailability({ gameFolderPath: 'X:/game', moduleInstalled: true, nativePresent: true }),
     'available'
   );
   assert.equal(
-    audioAvailability(
+    musicReplacerAvailability(
       { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
       'disabled'
     ),
     'module_disabled'
   );
   assert.equal(
-    audioAvailability(
+    musicReplacerAvailability(
       { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
       'missing'
     ),
     'module_missing'
   );
   assert.equal(
-    audioAvailability(
+    musicReplacerAvailability(
       { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
       'invalid'
     ),
     'module_invalid'
   );
   assert.equal(
-    audioAvailability(
+    musicReplacerAvailability(
       { gameFolderPath: 'X:/game', moduleInstalled: false, nativePresent: false },
       'unavailable'
     ),
@@ -109,16 +109,16 @@ test('audioAvailability reports module, native and installation states separatel
   );
 });
 
-test('canImportAudio requires module availability in addition to file and host state', () => {
+test('canImportMusic requires module availability in addition to file and host state', () => {
   const base = { hasFile: true, busy: false, hostReady: true };
-  assert.equal(canImportAudio({ ...base, availability: 'available' }), true);
-  assert.equal(canImportAudio({ ...base, availability: 'module_missing' }), false);
-  assert.equal(canImportAudio({ ...base, availability: 'native_missing' }), false);
-  assert.equal(canImportAudio({ ...base, availability: 'no_installation' }), false);
-  assert.equal(canImportAudio({ ...base, availability: 'unknown' }), false);
-  assert.equal(canImportAudio({ ...base, availability: 'available', hasFile: false }), false);
-  assert.equal(canImportAudio({ ...base, availability: 'available', busy: true }), false);
-  assert.equal(canImportAudio({ ...base, availability: 'available', hostReady: false }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'available' }), true);
+  assert.equal(canImportMusic({ ...base, availability: 'module_missing' }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'native_missing' }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'no_installation' }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'unknown' }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'available', hasFile: false }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'available', busy: true }), false);
+  assert.equal(canImportMusic({ ...base, availability: 'available', hostReady: false }), false);
 });
 
 test('presence preview is marked as demo when off or when the module cannot run', () => {

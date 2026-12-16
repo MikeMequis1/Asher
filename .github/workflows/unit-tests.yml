@@ -12,7 +12,7 @@ on:
       - 'Asher.SDK/**'
       - 'Asher.Runtime/**'
       - 'Asher.Runtime.Staging/**'
-      - 'Patches/Asher.Patching.Audio/**'
+      - 'Patches/Asher.Patching.MusicReplacer/**'
       - 'Patches/Asher.Patching.ContentPatcher/**'
       - 'Patches/Asher.Patching.SessionState/**'
       - 'Patches/Asher.Patching.RichPresence/**'
@@ -30,7 +30,7 @@ on:
       - 'Asher.SDK/**'
       - 'Asher.Runtime/**'
       - 'Asher.Runtime.Staging/**'
-      - 'Patches/Asher.Patching.Audio/**'
+      - 'Patches/Asher.Patching.MusicReplacer/**'
       - 'Patches/Asher.Patching.ContentPatcher/**'
       - 'Tools/Asher.ContentPatcher.EffectPackager/**'
       - 'Asher.sln'
@@ -85,8 +85,8 @@ jobs:
       - name: Staging runtime tests
         run: dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Release --logger "console;verbosity=normal"
 
-      - name: Audio module tests (net472 x86)
-        run: dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Release --logger "console;verbosity=normal"
+      - name: MusicReplacer module tests (net472 x86)
+        run: dotnet test Tests/Unit/Asher.Patching.MusicReplacer.Tests/Asher.Patching.MusicReplacer.Tests.csproj -c Release --logger "console;verbosity=normal"
 
       # The game-facing projects reference the XNA Framework assemblies installed in the GAC
       # ($(WINDIR)\Microsoft.NET\assembly\GAC_32\...). GitHub's windows-2022 image does not ship

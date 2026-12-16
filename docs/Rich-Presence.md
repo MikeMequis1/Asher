@@ -95,7 +95,8 @@ HP and exact XP are never published.
   `RichPresenceShowProgress`, `RichPresenceShowGold`, `RichPresenceShowQuests`,
   `RichPresenceShowTimer`.
 - `GameplayConfigWriter` mirrors them to the active installation's
-  `Asher/Mods/config/gameplay.json` on settings save and on launch.
+  `Asher/Mods/config/gameplay.json` on gameplay settings save (all Asher-installed registrations),
+  activation and launch (launched folder/staging copy).
 - The settings model keeps one global value; no per-installation copies and no changes to other
   installations.
 - The module reads the file at startup and re-reads it every 5 seconds, so changes apply during the

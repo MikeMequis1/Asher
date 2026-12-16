@@ -25,7 +25,36 @@ namespace Asher.Services.Platform
             "0Harmony.dll"
         };
 
+        /// <summary>
+        /// Patches enabled on a fresh installation. SessionState is a hidden dependency of
+        /// Rich Presence; every other shipped module is staged under disabled/.
+        /// </summary>
         public override IReadOnlyList<string> DefaultModFiles { get; } = new[]
+        {
+            "Asher.Patching.RichPresence.dll",
+            "Asher.Patching.SwitchLang.dll",
+            "Asher.Patching.FullscreenSwitch.dll",
+            "Asher.Patching.SessionState.dll"
+        };
+
+        public override IReadOnlyList<string> DefaultModSupportFiles { get; } = new[]
+        {
+            "Asher.Patching.MusicReplacer/FAudio.dll",
+            "Asher.Patching.MusicReplacer/LICENSE",
+            "Asher.Patching.MusicReplacer/THIRD-PARTY-NOTICES.md"
+        };
+
+        protected override void BeforeDeployDefaultMods(string gameFolderPath)
+        {
+            MusicReplacerLegacyMigration.MigrateSupportFolder(gameFolderPath);
+        }
+
+        protected override void AfterDeployDefaultMods(string gameFolderPath)
+        {
+            MusicReplacerLegacyMigration.RetireLegacyModule(gameFolderPath);
+        }
+
+        public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]
         {
             "Asher.Patching.DebugEnabler.dll",
             "Asher.Patching.IntroSkipper.dll",
@@ -34,22 +63,7 @@ namespace Asher.Services.Platform
             "Asher.Patching.OverheatDisabler.dll",
             "Asher.Patching.PrevStateFix.dll",
             "Asher.Patching.ContentPatcher.dll",
-            "Asher.Patching.RichPresence.dll",
-            "Asher.Patching.SwitchLang.dll",
-            "Asher.Patching.FullscreenSwitch.dll",
-            "Asher.Patching.SessionState.dll",
-            "Asher.Patching.Audio.dll"
-        };
-
-        public override IReadOnlyList<string> DefaultModSupportFiles { get; } = new[]
-        {
-            "Asher.Patching.Audio/FAudio.dll",
-            "Asher.Patching.Audio/LICENSE",
-            "Asher.Patching.Audio/THIRD-PARTY-NOTICES.md"
-        };
-
-        public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]
-        {
+            "Asher.Patching.MusicReplacer.dll",
             "Asher.Patching.DisableAirSeek.dll",
             "Asher.Patching.DisableDropDespawn.dll"
         };

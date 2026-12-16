@@ -5,6 +5,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const CACHE_DIR = path.resolve(__dirname, '..', 'build', 'ffmpeg');
 const MANIFEST_PATH = path.join(CACHE_DIR, 'manifest.json');
@@ -41,4 +42,9 @@ module.exports = async function afterPackWindows(context) {
     throw new Error(`[afterPack] installed ffmpeg.dll hash mismatch: ${actual} != ${expected}`);
   }
   console.error(`[afterPack] installed non-proprietary x64 ffmpeg.dll (${actual})`);
+
+  // Generate once into appOutDir before zip/NSIS targets archive it. sync-distribution only copies.
+  const { writeLeiaMe } = await import(pathToFileURL(path.join(__dirname, 'write-leia-me.mjs')).href);
+  const leiaMePath = writeLeiaMe(context.appOutDir);
+  console.error(`[afterPack] wrote ${path.basename(leiaMePath)} (${sha256File(leiaMePath)})`);
 };

@@ -26,12 +26,12 @@ patching logic live in C# behind the headless `Asher.Host` over JSONL. Persisten
 | `application-state.js` | Shared state fetched from the backend |
 | `game-setup.js` | Setup wizard controller |
 | `installation-controller.js` | Install flow state machine |
-| `uninstallation-controller.js` | Uninstall flow state machine |
-| `installations-controller.js` | Registered installations, active selection, staging profiles |
+| `uninstallation-controller.js` | Uninstall flow state machine; retries complete uninstall by `operationId` |
+| `installations-controller.js` | Registered installations, active selection, staging profiles, pending complete-uninstall state |
 | `installation-presentation.js` / `installation-registration.js` | Installation labels/capabilities and duplicate-path matching |
 | `mod-manager.js` / `mod-presentation.js` | Mod list, toggle state, localized module metadata |
 | `content-patcher.js` | Content replacement list, add/edit/remove/toggle state |
-| `audio-manager.js` | Audio replacement list, import/remove/gain/inspect UI |
+| `music-replacer.js` | MusicReplacer list, import/remove/gain/inspect UI |
 | `feature-status.js` / `rich-presence-preview.js` | Patch feature status and Rich Presence preview |
 | `settings-controller.js` | Settings draft, validate, persist |
 | `environment-preflight.js` | Linux/Windows environment preflight presentation |
@@ -52,12 +52,16 @@ install, or home.
 | Mode | Screens |
 |------|---------|
 | Install wizard | Welcome -> Setup (detect/validate) -> Installing -> Complete |
-| Manager | Home, Patch Manager, Content Patcher, Audio Manager, Settings; uninstall from Settings (not in sidebar) |
+| Manager | Home, Patch Manager, Content Patcher, MusicReplacer, Settings; uninstall from Settings (not in sidebar) |
 
 ## Rules
 
 - Game-folder detection and the manager log directory come from Host (`getManagerLogDirectory`).
-  Main process does not read `settings.json` or decide `{game}/Asher/AsherLogs` itself.
+  Main process does not read `settings.json` or decide `{game}/Asher/AsherLogs` itself. When Host
+  reports no active log directory (for example after complete uninstall), main clears the log path
+  so shutdown cannot recreate `Asher/AsherLogs`. Explicit `--data-dir` also redirects Electron
+  `userData` to `<data-dir>/electron-user-data`; complete uninstall of the last installation
+  schedules removal of the Electron `userData` directory after the manager exits.
 - Renderer code must not use Node.js or Electron APIs directly; use `window.asher.*` from preload.
 - All backend calls go through `ApplicationClient.invoke()` -> `window.asher.invoke()`.
 - Keep UI state in renderer controllers; do not store application state in main beyond host status.
@@ -73,8 +77,11 @@ install, or home.
   `usesLauncherSwap`). Windows-only UI (Settings -> Removal -> Total exclusion, emergency `.cmd`) is
   gated on `supportsRecoveryHelper`; `main.js` also rejects `app:run-emergency-uninstall` off Windows.
 - Main process is Windows-only for updates (`auto-updater.js`) and post-quit replace
-  (`post-quit-helper.js`). Off Windows the updater reports `unavailable`; do not add a fake Linux
-  updater. `manager-paths.js` resolves the packaged binary name per platform (`Asher.exe` / `Asher`).
+  (`post-quit-helper.js`). Post-quit helpers launch PowerShell hidden through a generated
+  `.vbs` (`wscript`) wrapper opened with `shell.openPath`; do not switch back to `.cmd`, which
+  opens a visible console window. Off Windows the updater reports `unavailable`; do not add a fake
+  Linux updater. `manager-paths.js` resolves the packaged binary name per platform
+  (`Asher.exe` / `Asher`).
 
 ## Modifying the frontend safely
 

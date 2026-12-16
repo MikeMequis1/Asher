@@ -20,7 +20,7 @@ license texts are kept unchanged under `licenses/third-party/`.
 | MonoMod.ILHelpers | 1.1.0.0 | https://github.com/MonoMod/MonoMod | MIT | Copyright (c) 2015 - 2020 0x0ade | Yes — embedded in `0Harmony.dll` | [`licenses/third-party/monomod/LICENSE.txt`](licenses/third-party/monomod/LICENSE.txt) | Version read from the Lib.Harmony 2.4.2 assembly references. |
 | MonoMod.Iced | 1.21.0.0 | https://github.com/MonoMod/MonoMod | MIT | Copyright (c) 2015 - 2020 0x0ade | Yes — embedded in `0Harmony.dll` | [`licenses/third-party/monomod/LICENSE.txt`](licenses/third-party/monomod/LICENSE.txt) | Version read from the Lib.Harmony 2.4.2 assembly references. |
 | Mono.Cecil | 0.11.6.0 | https://github.com/jbevain/cecil | MIT | Copyright (c) 2008 - 2015 Jb Evain; Copyright (c) 2008 - 2011 Novell, Inc. | Yes — embedded in `0Harmony.dll` (no standalone DLL) | [`licenses/third-party/mono-cecil/LICENSE.txt`](licenses/third-party/mono-cecil/LICENSE.txt) | Version read from the Lib.Harmony 2.4.2 assembly references. |
-| FAudio | 26.12 | https://github.com/FNA-XNA/FAudio | Zlib | Copyright (c) 2011-2024 Ethan Lee, Luigi Auriemma, and the MonoGame Team | Yes — Windows audio module only: `FAudio.dll` in install payload `DefaultMods/Asher.Patching.Audio/` and installed `Asher/Mods/Asher.Patching.Audio/` | [`licenses/third-party/faudio/LICENSE.txt`](licenses/third-party/faudio/LICENSE.txt) and `Patches/Asher.Patching.Audio/native/LICENSE` | Module-specific attribution and build details: `Patches/Asher.Patching.Audio/native/THIRD-PARTY-NOTICES.md`. Built from tag 26.12 (commit `fc207d37...`; source archive SHA-256 `34686965...`) without local source patches; native imports are Windows system DLLs, not redistributed. |
+| FAudio | 26.12 | https://github.com/FNA-XNA/FAudio | Zlib | Copyright (c) 2011-2024 Ethan Lee, Luigi Auriemma, and the MonoGame Team | Yes — Windows MusicReplacer module only: `FAudio.dll` in install payload `DefaultMods/Asher.Patching.MusicReplacer/` and installed `Asher/Mods/Asher.Patching.MusicReplacer/` | [`licenses/third-party/faudio/LICENSE.txt`](licenses/third-party/faudio/LICENSE.txt) and `Patches/Asher.Patching.MusicReplacer/native/LICENSE` | Module-specific attribution and build details: `Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md`. Built from tag 26.12 (commit `fc207d37...`; source archive SHA-256 `34686965...`) without local source patches; native imports are Windows system DLLs, not redistributed. |
 | Newtonsoft.Json | 13.0.4 | https://github.com/JamesNK/Newtonsoft.Json | MIT | Copyright (c) 2007 James Newton-King | Yes — manager Host `resources/asher-host/Newtonsoft.Json.dll` | [`licenses/third-party/newtonsoft-json/LICENSE.md`](licenses/third-party/newtonsoft-json/LICENSE.md) | Direct NuGet dependency of `Asher.Core`; no runtime transitive NuGet packages on net8.0. |
 | System.Reflection.MetadataLoadContext | 8.0.1 | https://github.com/dotnet/runtime | MIT | Copyright (c) .NET Foundation and Contributors | Yes — manager Host `resources/asher-host/System.Reflection.MetadataLoadContext.dll` | [`licenses/third-party/system-reflection-metadataloadcontext/LICENSE.TXT`](licenses/third-party/system-reflection-metadataloadcontext/LICENSE.TXT), [`THIRD-PARTY-NOTICES.TXT`](licenses/third-party/system-reflection-metadataloadcontext/THIRD-PARTY-NOTICES.TXT) | Direct NuGet dependency of `Asher.Services`. |
 | .NET Runtime | 8.0.34 | https://github.com/dotnet/runtime | MIT | Copyright (c) .NET Foundation and Contributors | Yes — self-contained manager Host runtime files under `resources/asher-host/` (Windows and Linux) | [`licenses/third-party/dotnet-runtime/LICENSE.TXT`](licenses/third-party/dotnet-runtime/LICENSE.TXT), [`THIRD-PARTY-NOTICES.TXT`](licenses/third-party/dotnet-runtime/THIRD-PARTY-NOTICES.TXT) | runtimepack `Microsoft.NETCore.App.Runtime` 8.0.34. |
@@ -49,16 +49,16 @@ Codec/patent questions remain separate from the LGPL license.
   the source archive `Asher-2.2.0-ffmpeg-source.zip` is distributed alongside the Windows release.
   `resources/elevate.exe` is covered by `licenses/third-party/elevate/LICENSE.txt`.
   `resources/asher-host/install-payload/` contains the runtime notice
-  `THIRD-PARTY-NOTICES.md` and the audio module's `FAudio.dll`, `LICENSE` and
+  `THIRD-PARTY-NOTICES.md` and the MusicReplacer module's `FAudio.dll`, `LICENSE` and
   `THIRD-PARTY-NOTICES.md`.
 - **Linux manager package (tar.gz/AppImage):** package root contains the same license and notice
   files; `resources/asher-host/install-payload/` contains `THIRD-PARTY-NOTICES.md`.
 - **Installed game folder:** Windows copies `Asher.Host/THIRD-PARTY-NOTICES.md` to `<game>/Asher/`
-  and the audio support folder with its license and notice; Linux copies
-  `THIRD-PARTY-NOTICES.md` to `<game>/Asher/`. The Linux build does not include the audio module.
+  and the MusicReplacer support folder with its license and notice; Linux copies
+  `THIRD-PARTY-NOTICES.md` to `<game>/Asher/`. The Linux build does not include the MusicReplacer module.
 
 The runtime-specific notice is [`Asher.Host/THIRD-PARTY-NOTICES.md`](Asher.Host/THIRD-PARTY-NOTICES.md);
-the audio module notice is [`Patches/Asher.Patching.Audio/native/THIRD-PARTY-NOTICES.md`](Patches/Asher.Patching.Audio/native/THIRD-PARTY-NOTICES.md).
+the MusicReplacer module notice is [`Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md`](Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md).
 
 ## Not distributed
 

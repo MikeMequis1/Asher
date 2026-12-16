@@ -6,6 +6,7 @@ import { GameSetupController } from './game-setup.js';
 import { InstallationController } from './installation-controller.js';
 import { InstallationsController } from './installations-controller.js';
 import {
+  canLaunchStaging,
   installationActions,
   installationBadges,
   installationTitle,
@@ -15,6 +16,7 @@ import { LaunchGameController } from './launch-game.js';
 import {
   applyLanguageFromSettings,
   getLanguageOptions,
+  normalizeLanguage,
   onLanguageChange,
   t
 } from './localization.js';
@@ -27,7 +29,7 @@ import {
 } from './mod-presentation.js';
 import { registrationState } from './installation-registration.js';
 import { ContentPatcherController } from './content-patcher.js';
-import { AudioManagerController } from './audio-manager.js';
+import { MusicReplacerController } from './music-replacer.js';
 import { supportsRecoveryHelper } from './platform.js';
 import {
   PRESENCE_DEFAULT_SETTINGS,
@@ -41,8 +43,8 @@ import { audioCueLabel, audioCuePresence } from './dust-regions.js';
 import {
   MODULE_FILES,
   activePatchFeatures,
-  audioAvailability,
-  canImportAudio,
+  musicReplacerAvailability,
+  canImportMusic,
   moduleState,
   presencePreviewVisual
 } from './feature-status.js';
@@ -77,11 +79,22 @@ const installations = new InstallationsController(client);
 const uninstallation = new UninstallationController(client);
 const manager = new ModManagerController(client);
 const contentPatcher = new ContentPatcherController(client);
-const audioManager = new AudioManagerController(client);
+const musicReplacer = new MusicReplacerController(client);
 const launchGame = new LaunchGameController(client);
 
 /** Latest getMods snapshot for availability rendering on non-manager screens. */
 let featureMods = null;
+
+/** Installation registration to remove after a "full uninstall" finishes successfully. */
+let pendingFullUninstall = null;
+
+/** Complete-uninstall retry request after a recoverable failure for the Try Again button. */
+let failedFullUninstall = null;
+
+async function resetFeatureCaches() {
+  contentPatcher.reset();
+  musicReplacer.reset();
+}
 
 async function loadFeatureMods() {
   try {
@@ -113,7 +126,7 @@ function availablePatchTabs() {
   const features = activeFeatures();
   const tabs = [];
   if (features.content) tabs.push('content');
-  if (features.audio) tabs.push('audio');
+  if (features.musicReplacer) tabs.push('audio');
   if (features.richPresence) tabs.push('presence');
   if (features.switchLang) tabs.push('language');
   if (features.fullscreenSwitch) tabs.push('fullscreen');
@@ -151,6 +164,7 @@ const preflightRetryButton = document.getElementById('preflight-retry');
 
 const welcomeView = document.getElementById('welcome-view');
 const welcomeBeginButton = document.getElementById('welcome-begin');
+const welcomeLanguage = document.getElementById('welcome-language');
 
 const homeView = document.getElementById('home-view');
 const homeLaunchError = document.getElementById('home-launch-error');
@@ -275,7 +289,7 @@ const audioActionError = document.getElementById('audio-action-error');
 const audioImportButton = document.getElementById('audio-import');
 const audioRemoveButton = document.getElementById('audio-remove');
 
-// Must match AudioReplacementService / GainMath limits in the C# backend.
+// Must match MusicReplacerService / GainMath limits in the C# backend.
 const AUDIO_GAIN_MIN_DB = -24;
 const AUDIO_GAIN_MAX_DB = 12;
 const AUDIO_GAIN_STEP_DB = 0.5;
@@ -354,7 +368,7 @@ installation.onChange = renderInstall;
 uninstallation.onChange = renderUninstall;
 manager.onChange = renderManager;
 contentPatcher.onChange = renderPatchConfig;
-audioManager.onChange = renderPatchConfig;
+musicReplacer.onChange = renderPatchConfig;
 launchGame.onChange = renderHome;
 settings.onChange = () => {
   renderSettings();
@@ -432,15 +446,20 @@ function setProgressRing(ring, label, percentage) {
 }
 
 function populateLanguageSelect() {
-  const selected = settingsLanguage.value || settings.draft?.language || 'en-US';
-  settingsLanguage.innerHTML = '';
-  for (const option of getLanguageOptions()) {
-    const el = document.createElement('option');
-    el.value = option.value;
-    el.textContent = option.label;
-    settingsLanguage.appendChild(el);
+  const selected = normalizeLanguage(
+    settings.draft?.language ?? settingsLanguage.value ?? shell.applicationState?.settings?.language ?? 'en-US'
+  );
+  for (const select of [settingsLanguage, welcomeLanguage]) {
+    if (!select) continue;
+    select.innerHTML = '';
+    for (const option of getLanguageOptions()) {
+      const el = document.createElement('option');
+      el.value = option.value;
+      el.textContent = option.label;
+      select.appendChild(el);
+    }
+    select.value = selected;
   }
-  settingsLanguage.value = selected;
 }
 
 function getInstallWizardStep() {
@@ -624,10 +643,18 @@ async function runUninstall() {
   await shell.refreshApplicationState();
 
   const appState = shell.applicationState;
-  const gameFolderPath = appState?.folder?.path ?? appState?.settings?.gameFolderPath ?? '';
+  const pending = pendingFullUninstall;
+  pendingFullUninstall = null;
+  const complete = pending?.complete === true;
+  const gameFolderPath = complete
+    ? pending.path
+    : appState?.folder?.path ?? appState?.settings?.gameFolderPath ?? '';
 
   logDiagnostic('info', 'uninstall', 'runUninstall preflight', {
     path: gameFolderPath,
+    installationId: complete ? pending.id : null,
+    operationId: complete ? pending.operationId ?? null : null,
+    complete,
     canUninstall: appState?.canUninstall,
     hostReportsInstalled: appState?.mode === 'manager',
     settingsIsInstalled: appState?.settings?.isInstalled
@@ -635,7 +662,12 @@ async function runUninstall() {
 
   const outcome = await uninstallation.startUninstall(
     gameFolderPath,
-    appState?.canUninstall ?? false
+    complete ? true : appState?.canUninstall ?? false,
+    {
+      complete,
+      installationId: complete ? pending.id : null,
+      operationId: complete ? pending.operationId ?? null : null
+    }
   );
   await shell.handleUninstallComplete(outcome);
 
@@ -643,21 +675,56 @@ async function runUninstall() {
   await refreshDiagnosticLogFooter(client);
 
   if (outcome === 'completed') {
-    showActionBanner('success', t('action.uninstallSuccess'));
+    failedFullUninstall = null;
+    await resetFeatureCaches();
+    if (pending) {
+      await installations.load();
+      await shell.refreshApplicationState();
+      await refreshSettingsDraft();
+      if ((shell.applicationState?.installations?.length ?? 0) === 0) {
+        await client.scheduleCompleteCleanup?.();
+      }
+      showActionBanner('success', t('settings.installationsFullUninstallDone', { name: pending.name }));
+    } else {
+      showActionBanner('success', t('action.uninstallSuccess'));
+    }
+    await refreshFeatureModules();
   } else if (outcome === 'failed') {
+    const result = uninstallation.result;
+    failedFullUninstall = complete
+      ? {
+          ...pending,
+          installationId: result?.installationId || pending.id,
+          operationId: result?.operationId || pending.operationId || null,
+          failedStage: result?.failedStage || '',
+          removedItems: result?.removedItems || [],
+          remainingItems: result?.remainingItems || [],
+          canRetry: result?.canRetry !== false
+        }
+      : null;
     showActionBanner('error', t('action.uninstallFailed'), {
       details: uninstallation.errorDetails || uninstallation.errorMessage
     });
+  } else {
+    failedFullUninstall = null;
   }
 }
 
 shell.onEnterScreen = async (screen) => {
+  if (screen === 'welcome') {
+    if (shell.isHostReady) {
+      await settings.loadFromHost({ keepStatus: true });
+    }
+    populateLanguageSelect();
+    return;
+  }
+
   if (screen === 'home') {
     // Card states need the same availability data the feature screens use.
     await loadFeatureMods();
     if (shell.isHostReady && shell.canShowManager) {
       await contentPatcher.loadReplacements();
-      await audioManager.load();
+      await musicReplacer.load();
     }
     renderHome();
     return;
@@ -675,7 +742,7 @@ shell.onEnterScreen = async (screen) => {
     await loadFeatureMods();
     const features = activeFeatures();
     if (features.content) await contentPatcher.loadReplacements();
-    if (features.audio) await audioManager.load();
+    if (features.musicReplacer) await musicReplacer.load();
     await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
     syncSettingsForm();
     renderPatchConfig();
@@ -707,7 +774,11 @@ shell.onEnterScreen = async (screen) => {
   }
 
   if (screen === 'uninstall' && uninstallation.state === 'idle') {
-    uninstallation.requestConfirmation();
+    if (pendingFullUninstall) {
+      await runUninstall();
+    } else {
+      uninstallation.requestConfirmation();
+    }
   }
 };
 
@@ -992,6 +1063,25 @@ function renderHome() {
   renderHomeCardStatuses(active);
 }
 
+async function runStagingMutation(operation) {
+  const ok = await operation();
+  if (ok) {
+    await shell.refreshApplicationState();
+    renderHome();
+  }
+  return ok;
+}
+
+async function launchStagingProfile(profile) {
+  launchGame.clearMessages();
+  const launched = await launchGame.launchStaging(profile.id);
+  if (!launched) {
+    showActionBanner('error', launchGame.errorMessage || t('settings.staging.executeFailed'));
+  } else {
+    showActionBanner('success', t('home.launchSuccess'));
+  }
+}
+
 /**
  * Summarizes each feature on its Home card without repeating the detail screens.
  * Unknown stays unknown: no fabricated availability.
@@ -1017,10 +1107,10 @@ function renderHomeCardStatuses(active) {
       })
     );
   }
-  if (features.audio) {
+  if (features.musicReplacer) {
     parts.push(
-      t('home.card.patchConfigAudio', {
-        configured: String(audioManager.state?.configuredCount ?? 0)
+      t('home.card.patchConfigMusicReplacer', {
+        configured: String(musicReplacer.state?.configuredCount ?? 0)
       })
     );
   }
@@ -1135,16 +1225,20 @@ function renderUninstall() {
   }
 
   if (state === 'failed') {
-    // Headline stays in the app language; the service reason lives in the technical details.
-    uninstallFailureMessage.textContent = t('uninstall.failed');
+    // Headline stays in the app language; target, failed stage and remaining work are in details.
+    const failedStage = uninstallation.result?.failedStage || failedFullUninstall?.failedStage;
+    uninstallFailureMessage.textContent = failedStage
+      ? t('uninstall.failedAtStage', { stage: failedStage })
+      : t('uninstall.failed');
     const detailText =
       uninstallation.errorDetails ||
-      uninstallation.errorMessage ||
       uninstallation.result?.details ||
+      uninstallation.errorMessage ||
       uninstallation.result?.errorMessage ||
       '';
     const showDetails = Boolean(detailText);
     uninstallErrorDetails.hidden = !showDetails;
+    uninstallErrorDetails.open = showDetails;
     uninstallErrorDetailsBody.textContent = detailText;
   }
 
@@ -1326,14 +1420,14 @@ function renderPatchConfig() {
     !shell.isHostReady ||
     contentPatcher.adding ||
     contentPatcher.busyTarget !== null ||
-    audioManager.busyCue !== null ||
+    musicReplacer.busyCue !== null ||
     contentPatcher.loadState === 'loading' ||
-    audioManager.loadState === 'loading';
+    musicReplacer.loadState === 'loading';
 
   if (patchConfigTab === 'content') {
     renderContentPatcher(true);
   } else if (patchConfigTab === 'audio') {
-    renderAudioManager();
+    renderMusicReplacer();
   } else if (patchConfigTab === 'presence') {
     renderSettingsPresence();
   } else if (patchConfigTab === 'language') {
@@ -1789,7 +1883,7 @@ function updatePresencePreview() {
         : '';
 }
 
-function renderAudioManager() {
+function renderMusicReplacer() {
   if (
     !shell.isApplicationReady ||
     shell.screen !== 'patchConfig' ||
@@ -1798,36 +1892,36 @@ function renderAudioManager() {
     return;
   }
 
-  const state = audioManager.state;
-  audioLoading.hidden = audioManager.loadState !== 'loading';
-  audioError.hidden = audioManager.loadState !== 'error';
-  audioError.textContent = audioManager.error ?? '';
+  const state = musicReplacer.state;
+  audioLoading.hidden = musicReplacer.loadState !== 'loading';
+  audioError.hidden = musicReplacer.loadState !== 'error';
+  audioError.textContent = musicReplacer.error ?? '';
 
   audioConfiguredCountEl.textContent = String(state?.configuredCount ?? 0);
   audioProblemCountEl.textContent = String(state?.problemCount ?? 0);
   audioConfigErrorEl.hidden = !state?.configError;
   audioConfigErrorEl.textContent = state?.configError ?? '';
 
-  const audioModState = currentModuleState(MODULE_FILES.audio);
-  const availability = audioAvailability(state, audioModState);
+  const musicReplacerModState = currentModuleState(MODULE_FILES.musicReplacer);
+  const availability = musicReplacerAvailability(state, musicReplacerModState);
 
   const cues = state?.cues ?? [];
-  const selected = cues.find((cue) => cue.cue === audioManager.selectedCue) ?? null;
+  const selected = cues.find((cue) => cue.cue === musicReplacer.selectedCue) ?? null;
 
   audioCueSelect.innerHTML = '';
   for (const cue of cues) {
     const label = audioCueLabel(cue.cue);
     const status = cue.configured
       ? cue.valid
-        ? t('audio.valid')
-        : t('audio.invalidAsset')
-      : t('audio.notConfigured');
+        ? t('musicReplacer.valid')
+        : t('musicReplacer.invalidAsset')
+      : t('musicReplacer.notConfigured');
     const option = document.createElement('option');
     option.value = cue.cue;
     option.textContent = `${label ? `${label} (${cue.cue})` : cue.cue} · wave ${cue.wave} · ${status}`;
     audioCueSelect.appendChild(option);
   }
-  audioCueSelect.disabled = cues.length === 0 || audioManager.loadState !== 'loaded';
+  audioCueSelect.disabled = cues.length === 0 || musicReplacer.loadState !== 'loaded';
   audioCueSelect.value = selected?.cue ?? cues[0]?.cue ?? '';
 
   const presence = selected ? audioCuePresence(selected.cue) : null;
@@ -1835,28 +1929,28 @@ function renderAudioManager() {
     ? presence
       ? t(presence.key, presence.params)
       : ''
-    : t('audio.selectCue');
+    : t('musicReplacer.selectCue');
   audioSelectedCueEl.hidden = !audioSelectedCueEl.textContent;
-  audioFileInput.value = audioManager.selectedFile ?? '';
-  audioFileInfo.hidden = !audioManager.fileInfo && !selected?.configured;
-  if (audioManager.fileInfo?.success) {
-    const info = audioManager.fileInfo;
-    audioFileInfo.textContent = t('audio.fileSummary', {
+  audioFileInput.value = musicReplacer.selectedFile ?? '';
+  audioFileInfo.hidden = !musicReplacer.fileInfo && !selected?.configured;
+  if (musicReplacer.fileInfo?.success) {
+    const info = musicReplacer.fileInfo;
+    audioFileInfo.textContent = t('musicReplacer.fileSummary', {
       file: info.fileName,
       duration: info.durationSeconds
     });
   } else if (selected?.configured) {
     audioFileInfo.textContent = selected.valid
-      ? t('audio.fileSummary', {
+      ? t('musicReplacer.fileSummary', {
           file: selected.fileName,
           duration: selected.durationSeconds
         })
-      : selected.error ?? t('audio.invalidAsset');
+      : selected.error ?? t('musicReplacer.invalidAsset');
   } else {
     audioFileInfo.textContent = '';
   }
 
-  const busy = audioManager.busyCue !== null;
+  const busy = musicReplacer.busyCue !== null;
   const gainDb = selected?.gainDb ?? 0;
   audioGainRow.hidden = !selected?.configured;
   audioGainSlider.min = String(AUDIO_GAIN_MIN_DB);
@@ -1867,11 +1961,11 @@ function renderAudioManager() {
   audioGainValue.textContent = formatGainDb(gainDb);
   audioGainReset.disabled = busy || !selected?.configured || Number(gainDb) === 0;
 
-  audioActionError.hidden = !audioManager.actionError;
-  audioActionError.textContent = audioManager.actionError ?? '';
-  audioImportButton.disabled = !canImportAudio({
+  audioActionError.hidden = !musicReplacer.actionError;
+  audioActionError.textContent = musicReplacer.actionError ?? '';
+  audioImportButton.disabled = !canImportMusic({
     availability,
-    hasFile: Boolean(audioManager.fileInfo?.success && audioManager.selectedCue),
+    hasFile: Boolean(musicReplacer.fileInfo?.success && musicReplacer.selectedCue),
     busy,
     hostReady: shell.isHostReady
   });
@@ -1995,7 +2089,26 @@ function createInstallationItem(installation) {
     );
   }
 
+  if (installation.pendingUninstall) {
+    actions.appendChild(
+      createInstallationAction('settings.installationsRetryUninstall', 'primary', () =>
+        retryPendingUninstall(installation)
+      )
+    );
+  }
+
   item.append(radio, main, actions);
+
+  if (installation.pendingUninstall) {
+    const pending = installation.pendingUninstall;
+    const warning = document.createElement('div');
+    warning.className = 'installation-staging-error';
+    warning.textContent = t('settings.installationsPendingUninstall', {
+      step: pending.failedStage || pending.state,
+      path: pending.gameFolderPath || installation.path
+    });
+    item.append(warning);
+  }
   const stagingSection = createStagingSection(installation);
   if (stagingSection) item.append(stagingSection);
   return item;
@@ -2029,6 +2142,10 @@ function createStagingSection(installation) {
     status.dataset.status = 'notCreated';
     status.textContent = t('settings.staging.status.notCreated');
     section.appendChild(status);
+  } else {
+    for (const profile of profiles) {
+      section.appendChild(createStagingProfile(installation, profile));
+    }
   }
 
   if (canCreate) {
@@ -2044,10 +2161,12 @@ function createStagingSection(installation) {
     createRow.append(
       name,
       createStagingAction('settings.staging.create', 'secondary', () =>
-        installations.createStaging(
-          installation.id,
-          settings.draft.stagingRootPath?.trim() || undefined,
-          name.value
+        runStagingMutation(() =>
+          installations.createStaging(
+            installation.id,
+            settings.draft.stagingRootPath?.trim() || undefined,
+            name.value
+          )
         )
       )
     );
@@ -2060,10 +2179,6 @@ function createStagingSection(installation) {
         ? t('settings.staging.gogOnly')
         : t('settings.staging.eligibilityUnavailable');
     section.appendChild(hint);
-  }
-
-  for (const profile of profiles) {
-    section.appendChild(createStagingProfile(installation, profile));
   }
 
   if (installations.isBusy) {
@@ -2086,6 +2201,9 @@ function createStagingProfile(installation, profile) {
   const container = document.createElement('div');
   container.className = 'staging-profile';
 
+  const header = document.createElement('div');
+  header.className = 'staging-profile-header';
+
   const title = document.createElement('div');
   title.className = 'installation-staging-profile-title';
   title.textContent = profile.displayName || profile.id;
@@ -2095,17 +2213,30 @@ function createStagingProfile(installation, profile) {
   status.dataset.status = profile.status || 'notCreated';
   status.textContent = t(`settings.staging.status.${profile.status || 'notCreated'}`);
 
+  header.append(title, status);
+
   const actions = document.createElement('div');
   actions.className = 'installation-staging-actions';
 
+  const run = document.createElement('button');
+  run.type = 'button';
+  run.className = 'primary staging-run-button';
+  run.textContent = t('settings.staging.execute');
+  run.disabled = installations.isBusy || !canLaunchStaging(profile);
+  if (!canLaunchStaging(profile)) {
+    run.title = t('settings.staging.executeDisabled');
+  }
+  run.addEventListener('click', () => launchStagingProfile(profile));
+  actions.appendChild(run);
+
   actions.appendChild(
     createStagingAction('settings.staging.validate', 'secondary', () =>
-      installations.validateStaging(profile.id)
+      runStagingMutation(() => installations.validateStaging(profile.id))
     )
   );
   actions.appendChild(
     createStagingAction('settings.staging.refresh', 'secondary', () =>
-      installations.refreshStaging(profile.id)
+      runStagingMutation(() => installations.refreshStaging(profile.id))
     )
   );
   actions.appendChild(
@@ -2122,7 +2253,7 @@ function createStagingProfile(installation, profile) {
       createStagingAction('settings.staging.rebuild', 'secondary', async () => {
         const name = profile.displayName || installation.displayName || installation.path;
         if (!window.confirm(t('settings.staging.rebuildConfirm', { name }))) return;
-        const rebuilt = await installations.rebuildStaging(profile.id);
+        const rebuilt = await runStagingMutation(() => installations.rebuildStaging(profile.id));
         if (!rebuilt) {
           showActionBanner('error', installations.errorMessage || t('settings.staging.rebuildFailed'));
         }
@@ -2133,7 +2264,7 @@ function createStagingProfile(installation, profile) {
   const remove = createStagingAction('settings.staging.remove', 'danger', async () => {
     const name = profile.displayName || installation.displayName || installation.path;
     if (!window.confirm(t('settings.staging.removeConfirm', { name }))) return;
-    const removed = await installations.removeStaging(profile.id);
+    const removed = await runStagingMutation(() => installations.removeStaging(profile.id));
     if (!removed) {
       showActionBanner('error', installations.errorMessage || t('settings.staging.removeFailed'));
     }
@@ -2141,15 +2272,7 @@ function createStagingProfile(installation, profile) {
   remove.disabled = installations.isBusy || profile.status === 'running';
   actions.appendChild(remove);
 
-  const run = document.createElement('button');
-  run.type = 'button';
-  run.className = 'secondary';
-  run.textContent = t('settings.staging.execute');
-  run.disabled = true;
-  run.title = t('settings.staging.executeDisabled');
-  actions.appendChild(run);
-
-  container.append(title, status, actions);
+  container.append(header, actions);
 
   if (profile.lastError) {
     const error = document.createElement('div');
@@ -2190,12 +2313,12 @@ const INSTALLATION_ACTION_DEFINITIONS = {
   fullUninstall: {
     labelKey: 'settings.installationsFullUninstall',
     className: 'danger',
-    run: removeInstallation
+    run: fullUninstallInstallation
   },
   removeRegistration: {
     labelKey: 'settings.installationsRemoveRegistration',
     className: 'danger',
-    run: removeInstallation
+    run: removeRegistration
   }
 };
 
@@ -2220,6 +2343,8 @@ async function openAsherFolder(installation) {
 }
 
 async function safeUninstallInstallation(installation) {
+  pendingFullUninstall = null;
+  failedFullUninstall = null;
   if (!installation.isActive) {
     const activated = await installations.activate(installation.id);
     if (!activated) {
@@ -2250,9 +2375,9 @@ async function reinstallAsher(installation) {
   await shell.navigateTo('setup');
 }
 
-async function removeInstallation(installation) {
+async function removeRegistration(installation, options = {}) {
   const name = installation.displayName || installation.path;
-  if (!window.confirm(t('settings.installationsFullUninstallConfirm', { name }))) {
+  if (!options.skipConfirmation && !window.confirm(t('settings.installationsRemoveConfirm', { name }))) {
     return;
   }
 
@@ -2263,6 +2388,7 @@ async function removeInstallation(installation) {
   }
 
   await shell.refreshApplicationState();
+  await resetFeatureCaches();
   await refreshFeatureModules();
   await refreshSettingsDraft();
 
@@ -2277,7 +2403,41 @@ async function removeInstallation(installation) {
   }
 
   renderSettings();
-  showActionBanner('info', t('settings.installationsFullUninstallDone', { name }));
+  showActionBanner('info', t(options.toastKey ?? 'settings.installationsRemoved', { name }));
+}
+
+async function fullUninstallInstallation(installation) {
+  const name = installation.displayName || installation.path;
+  if (!window.confirm(t('settings.installationsFullUninstallConfirm', { name }))) {
+    return;
+  }
+
+  // Target is captured by id/path; do not switch the active installation just to uninstall.
+  pendingFullUninstall = {
+    id: installation.id,
+    name,
+    path: installation.path,
+    complete: true
+  };
+  await shell.navigateTo('uninstall', { force: true });
+}
+
+async function retryPendingUninstall(installation) {
+  const pending = installation.pendingUninstall;
+  if (!pending?.operationId) {
+    return;
+  }
+
+  failedFullUninstall = null;
+  pendingFullUninstall = {
+    id: pending.installationId || installation.id,
+    name: pending.displayName || installation.displayName || installation.path,
+    path: pending.gameFolderPath || installation.path,
+    complete: true,
+    operationId: pending.operationId
+  };
+  uninstallation.reset();
+  await shell.navigateTo('uninstall', { force: true });
 }
 
 async function refreshSettingsDraft() {
@@ -2333,6 +2493,15 @@ async function persistSettings(options = {}) {
 }
 
 welcomeBeginButton.addEventListener('click', () => shell.navigateTo('setup'));
+welcomeLanguage?.addEventListener('change', async () => {
+  if (!shell.isHostReady || settings.state === 'loading' || settings.state === 'saving') return;
+  settings.updateDraft({ language: welcomeLanguage.value });
+  const saved = await persistSettings({ showToast: false });
+  if (!saved) {
+    await refreshSettingsDraft();
+    populateLanguageSelect();
+  }
+});
 
 homeCardManager.addEventListener('click', () => shell.navigateTo('manager'));
 homeCardPatchConfig.addEventListener('click', () => shell.navigateTo('patchConfig'));
@@ -2353,8 +2522,8 @@ beginInstallButton.addEventListener('click', () => runInstall());
 cancelInstallButton.addEventListener('click', () => installation.cancelInstall());
 installContinueButton.addEventListener('click', async () => {
   const shouldAutoLaunch = Boolean(installAutoLaunch?.checked);
-  installation.reset();
   await shell.finishInstallation();
+  installation.reset();
   await shell.refreshApplicationState();
   await refreshFeatureModules();
 
@@ -2416,27 +2585,45 @@ settingsTotalExclusionButton?.addEventListener('click', async () => {
 });
 confirmUninstallButton.addEventListener('click', () => runUninstall());
 cancelUninstallConfirmButton.addEventListener('click', () => {
+  pendingFullUninstall = null;
+  failedFullUninstall = null;
   uninstallation.cancelConfirmation();
   shell.navigateTo('settings');
 });
 cancelUninstallButton.addEventListener('click', () => uninstallation.cancelUninstall());
 uninstallContinueButton.addEventListener('click', async () => {
+  pendingFullUninstall = null;
+  failedFullUninstall = null;
   uninstallation.reset();
+  await resetFeatureCaches();
   await shell.refreshApplicationState();
   await refreshFeatureModules();
   await shell.navigateTo(shell.applicationState?.recommendedScreen ?? 'welcome');
 });
 retryUninstallButton.addEventListener('click', async () => {
+  if (failedFullUninstall) {
+    pendingFullUninstall = failedFullUninstall;
+    failedFullUninstall = null;
+    await runUninstall();
+    return;
+  }
+  pendingFullUninstall = null;
   uninstallation.requestConfirmation();
 });
 retryUninstallCancelledButton.addEventListener('click', async () => {
+  pendingFullUninstall = null;
+  failedFullUninstall = null;
   uninstallation.requestConfirmation();
 });
 uninstallBackManagerButton.addEventListener('click', () => {
+  pendingFullUninstall = null;
+  failedFullUninstall = null;
   uninstallation.reset();
   shell.navigateTo('manager');
 });
 uninstallBackManagerCancelledButton.addEventListener('click', () => {
+  pendingFullUninstall = null;
+  failedFullUninstall = null;
   uninstallation.reset();
   shell.navigateTo('manager');
 });
@@ -2518,7 +2705,7 @@ refreshPatchConfigButton.addEventListener('click', async () => {
   await loadFeatureMods();
   const features = activeFeatures();
   if (features.content) await contentPatcher.loadReplacements();
-  if (features.audio) await audioManager.load();
+  if (features.musicReplacer) await musicReplacer.load();
   await settings.loadFromHost({ keepStatus: settings.state === 'saved' });
   syncSettingsForm();
   renderPatchConfig();
@@ -2703,55 +2890,55 @@ replacementEditDialog.addEventListener('close', () => {
 });
 
 audioCueSelect.addEventListener('change', () => {
-  if (audioCueSelect.value) audioManager.selectCue(audioCueSelect.value);
+  if (audioCueSelect.value) musicReplacer.selectCue(audioCueSelect.value);
 });
 audioGainSlider.addEventListener('input', () => {
   audioGainValue.textContent = formatGainDb(Number(audioGainSlider.value));
 });
 audioGainSlider.addEventListener('change', async () => {
-  const cue = audioManager.selectedCue;
-  if (!cue || audioManager.busyCue !== null) return;
-  await saveAudioGain(cue, Number(audioGainSlider.value));
+  const cue = musicReplacer.selectedCue;
+  if (!cue || musicReplacer.busyCue !== null) return;
+  await saveMusicGain(cue, Number(audioGainSlider.value));
 });
 audioGainReset.addEventListener('click', async () => {
-  const cue = audioManager.selectedCue;
-  if (!cue || audioManager.busyCue !== null) return;
-  await saveAudioGain(cue, 0);
+  const cue = musicReplacer.selectedCue;
+  if (!cue || musicReplacer.busyCue !== null) return;
+  await saveMusicGain(cue, 0);
 });
 
-async function saveAudioGain(cue, gainDb) {
-  const saved = await audioManager.setGain(cue, gainDb);
+async function saveMusicGain(cue, gainDb) {
+  const saved = await musicReplacer.setGain(cue, gainDb);
   if (saved) {
-    showActionBanner('success', t('audio.gainSaved', { gain: formatGainDb(gainDb) }));
+    showActionBanner('success', t('musicReplacer.gainSaved', { gain: formatGainDb(gainDb) }));
   } else {
-    showActionBanner('error', audioManager.actionError || t('audio.gainFailed'));
+    showActionBanner('error', musicReplacer.actionError || t('musicReplacer.gainFailed'));
   }
 }
 
 audioBrowseButton.addEventListener('click', async () => {
   const selected = await client.pickAudioFile();
   if (selected) {
-    await audioManager.inspectFile(selected);
+    await musicReplacer.inspectFile(selected);
   }
 });
 
 audioImportButton.addEventListener('click', async () => {
-  const imported = await audioManager.importSelected();
+  const imported = await musicReplacer.importSelected();
   if (imported) {
-    showActionBanner('success', t('audio.importSuccess'));
+    showActionBanner('success', t('musicReplacer.importSuccess'));
   } else {
-    showActionBanner('error', audioManager.actionError || t('audio.importFailed'));
+    showActionBanner('error', musicReplacer.actionError || t('musicReplacer.importFailed'));
   }
 });
 
 audioRemoveButton.addEventListener('click', async () => {
-  const cue = audioManager.selectedCue;
-  if (!cue || !window.confirm(t('audio.removeConfirm', { cue }))) return;
-  const removed = await audioManager.remove(cue);
+  const cue = musicReplacer.selectedCue;
+  if (!cue || !window.confirm(t('musicReplacer.removeConfirm', { cue }))) return;
+  const removed = await musicReplacer.remove(cue);
   if (removed) {
-    showActionBanner('success', t('audio.removeSuccess'));
+    showActionBanner('success', t('musicReplacer.removeSuccess'));
   } else {
-    showActionBanner('error', audioManager.actionError || t('audio.removeFailed'));
+    showActionBanner('error', musicReplacer.actionError || t('musicReplacer.removeFailed'));
   }
 });
 

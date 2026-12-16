@@ -50,22 +50,22 @@ function createWindowsPackageFixture() {
   fs.writeFileSync(path.join(dir, 'resources', 'elevate.exe'), 'elevate-helper');
 
   const payload = path.join(dir, 'resources', 'asher-host', 'install-payload');
-  const audio = path.join(payload, 'DefaultMods', 'Asher.Patching.Audio');
+  const audio = path.join(payload, 'DefaultMods', 'Asher.Patching.MusicReplacer');
   fs.mkdirSync(audio, { recursive: true });
   fs.copyFileSync(
     path.join(repoRoot, 'Asher.Host', 'THIRD-PARTY-NOTICES.md'),
     path.join(payload, 'THIRD-PARTY-NOTICES.md')
   );
   fs.copyFileSync(
-    path.join(repoRoot, 'Patches', 'Asher.Patching.Audio', 'native', 'FAudio.dll'),
+    path.join(repoRoot, 'Patches', 'Asher.Patching.MusicReplacer', 'native', 'FAudio.dll'),
     path.join(audio, 'FAudio.dll')
   );
   fs.copyFileSync(
-    path.join(repoRoot, 'Patches', 'Asher.Patching.Audio', 'native', 'LICENSE'),
+    path.join(repoRoot, 'Patches', 'Asher.Patching.MusicReplacer', 'native', 'LICENSE'),
     path.join(audio, 'LICENSE')
   );
   fs.copyFileSync(
-    path.join(repoRoot, 'Patches', 'Asher.Patching.Audio', 'native', 'THIRD-PARTY-NOTICES.md'),
+    path.join(repoRoot, 'Patches', 'Asher.Patching.MusicReplacer', 'native', 'THIRD-PARTY-NOTICES.md'),
     path.join(audio, 'THIRD-PARTY-NOTICES.md')
   );
   return dir;
@@ -96,7 +96,7 @@ test('valid Windows package layout passes, missing/tampered notices fail', () =>
       'asher-host',
       'install-payload',
       'DefaultMods',
-      'Asher.Patching.Audio',
+      'Asher.Patching.MusicReplacer',
       'LICENSE'
     );
     const savedFa = fs.readFileSync(faudioLicense);
@@ -118,7 +118,7 @@ test('valid Windows package layout passes, missing/tampered notices fail', () =>
     );
 
     fs.copyFileSync(
-      path.join(repoRoot, 'Patches', 'Asher.Patching.Audio', 'native', 'LICENSE'),
+      path.join(repoRoot, 'Patches', 'Asher.Patching.MusicReplacer', 'native', 'LICENSE'),
       faudioLicense
     );
     const elevatePath = path.join(dir, 'resources', 'elevate.exe');
@@ -219,11 +219,11 @@ test('Linux package listing requires root legal files, Electron notices, runtime
   );
   const withAudio = [
     ...valid,
-    'Asher-2.2.0-linux-x64/resources/asher-host/install-payload/DefaultMods/Asher.Patching.Audio.dll'
+    'Asher-2.2.0-linux-x64/resources/asher-host/install-payload/DefaultMods/Asher.Patching.MusicReplacer.dll'
   ];
   assert.ok(
     validatePackageListing(withAudio, 'linux', inventory).some((message) =>
-      message.includes('Windows-only audio module')
+      message.includes('Windows-only MusicReplacer module')
     )
   );
 });
@@ -243,15 +243,15 @@ test('valid Linux package directory requires complete payload, runtime notice an
     fs.writeFileSync(contentPatcher, 'module');
 
     fs.writeFileSync(
-      path.join(payload, 'DefaultMods', 'Asher.Patching.Audio.dll'),
+      path.join(payload, 'DefaultMods', 'Asher.Patching.MusicReplacer.dll'),
       'windows-only'
     );
     assert.ok(
       validateLinuxPayloadDir(payload, inventory).some((message) =>
-        message.includes('Windows-only audio module')
+        message.includes('Windows-only MusicReplacer module')
       )
     );
-    fs.rmSync(path.join(payload, 'DefaultMods', 'Asher.Patching.Audio.dll'));
+    fs.rmSync(path.join(payload, 'DefaultMods', 'Asher.Patching.MusicReplacer.dll'));
 
     fs.writeFileSync(path.join(payload, 'FNA.dll'), 'compile-reference');
     assert.ok(
@@ -321,10 +321,10 @@ test('Linux stage script rejects incomplete or unexpected modules and accepts co
     }
     assert.match(`${result.stdout}\n${result.stderr}`, /and 12 expected mod/);
 
-    fs.writeFileSync(path.join(modsDir, 'Asher.Patching.Audio.dll'), 'windows-only');
+    fs.writeFileSync(path.join(modsDir, 'Asher.Patching.MusicReplacer.dll'), 'windows-only');
     result = runStage();
     assert.notEqual(result.status, 0);
-    assert.match(`${result.stdout}\n${result.stderr}`, /unexpected Linux module.*Audio/);
+    assert.match(`${result.stdout}\n${result.stderr}`, /unexpected Linux module.*MusicReplacer/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

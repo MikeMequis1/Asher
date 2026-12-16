@@ -42,13 +42,13 @@ Linux builds Host-side projects AnyCPU/x64.
 ```bash
 dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Debug
 dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Debug
-dotnet test Tests/Unit/Asher.Patching.Audio.Tests/Asher.Patching.Audio.Tests.csproj -c Debug
+dotnet test Tests/Unit/Asher.Patching.MusicReplacer.Tests/Asher.Patching.MusicReplacer.Tests.csproj -c Debug
 ```
 
 `Asher.Services.Tests` covers services, ContentPatcher v1/v2 (Texture2D/Song/Effect loaders,
 manifest, path policy, containers, session/ownership), Staging profiles/runtime, audio service,
 session/rich presence, settings and platform contracts. `Asher.Runtime.Staging.Tests` covers the
-staging runtime (links sources, no XNA reference). `Asher.Patching.Audio.Tests` is net472/x86.
+staging runtime (links sources, no XNA reference). `Asher.Patching.MusicReplacer.Tests` is net472/x86.
 
 ## Effect container tool (development-only)
 
@@ -77,6 +77,13 @@ npm run smoke:content-patcher  # Content Patcher state + v1 failure paths
 npm run smoke:shell      # Application shell lifecycle
 npm run smoke:install    # Install with invalid path (safe)
 npm run smoke:uninstall  # Uninstall with invalid path (safe)
+npm run smoke:complete-uninstall # Disposable install -> use/persist -> complete uninstall -> restart -> clean reinstall
+npm run smoke:emergency-cleanup  # Disposable generated Uninstall-Asher.cmd complete cleanup
+npm run smoke:emergency-scope    # Emergency helper isolation with two installations / removed record / moved helper
+npm run smoke:multi-install      # Multi-installation uninstall failure, persisted retry by operation id, last cleanup/reinstall
+npm run smoke:ui-multi-failure   # Real Electron UI two-installation failure + retry target identity
+npm run smoke:ui-staging         # Real Electron UI staging create/list/remove/persistence/failure isolation
+npm run smoke:ui-navigation      # Real Electron UI navigation, persistence, uninstall and restart (isolated)
 npm run smoke:launch     # Launch preconditions + failure path
 npm run smoke:payload    # Verify install-payload contents
 npm run smoke:platform   # Platform capabilities + install-state contract

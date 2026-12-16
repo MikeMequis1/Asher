@@ -2,6 +2,7 @@
   "name": "asher-electron",
   "version": "2.2.0",
   "description": "Electron frontend for Asher (JSONL transport to Asher.Host)",
+  "author": "Marcelo Medeiros",
   "private": true,
   "main": "src/main/main.js",
   "type": "module",
@@ -27,18 +28,25 @@
     "dist:publish": "npm run clean:dist && npm run build:host && npm run smoke:payload && npm run prepare:ffmpeg && electron-builder --win dir zip nsis --x64 --publish always && npm run sync:distribution && node scripts/verify-windows-package.mjs",
     "prepare:ffmpeg": "node scripts/prepare-ffmpeg.mjs",
     "smoke": "node scripts/smoke-test.mjs",
-    "test:ui": "node scripts/i18n-audit.mjs && node scripts/dom-audit.mjs && node scripts/renderer-hygiene-check.mjs && node --test scripts/installation-presentation-test.mjs scripts/rich-presence-preview-test.mjs scripts/audio-manager-test.mjs scripts/feature-status-test.mjs scripts/mod-presentation-test.mjs scripts/installation-registration-test.mjs scripts/installation-cancellation-test.mjs scripts/progress-text-test.mjs scripts/environment-preflight-test.mjs scripts/application-client-events-test.mjs scripts/application-shell-refresh-test.mjs scripts/settings-controller-test.mjs scripts/action-banner-test.mjs",
+    "test:ui": "node scripts/i18n-audit.mjs && node scripts/dom-audit.mjs && node scripts/renderer-hygiene-check.mjs && node --test scripts/installation-presentation-test.mjs scripts/rich-presence-preview-test.mjs scripts/music-replacer-test.mjs scripts/feature-status-test.mjs scripts/mod-presentation-test.mjs scripts/installation-registration-test.mjs scripts/installation-cancellation-test.mjs scripts/progress-text-test.mjs scripts/environment-preflight-test.mjs scripts/application-client-events-test.mjs scripts/application-shell-refresh-test.mjs scripts/settings-controller-test.mjs scripts/action-banner-test.mjs scripts/uninstallation-controller-test.mjs",
     "smoke:setup": "node scripts/setup-smoke-test.mjs",
     "smoke:manager": "node scripts/manager-smoke-test.mjs",
     "smoke:content-patcher": "node scripts/content-patcher-smoke-test.mjs",
     "smoke:shell": "node scripts/shell-smoke-test.mjs",
     "smoke:install": "node scripts/install-smoke-test.mjs",
     "smoke:uninstall": "node scripts/uninstall-smoke-test.mjs",
+    "smoke:complete-uninstall": "node scripts/complete-uninstall-e2e-test.mjs",
+    "smoke:emergency-cleanup": "node scripts/emergency-cleanup-e2e-test.mjs",
+    "smoke:emergency-scope": "node scripts/emergency-cleanup-scope-e2e-test.mjs",
+    "smoke:multi-install": "node scripts/multi-installation-integrity-e2e-test.mjs",
+    "smoke:ui-multi-failure": "node scripts/ui-multi-install-failure-e2e-test.mjs",
+    "smoke:ui-staging": "node scripts/ui-staging-management-e2e-test.mjs",
+    "smoke:ui-navigation": "node scripts/ui-navigation-e2e-test.mjs",
     "smoke:launch": "node scripts/launch-smoke-test.mjs",
     "smoke:payload": "node scripts/payload-smoke-test.mjs",
     "smoke:platform": "node scripts/platform-smoke-test.mjs",
     "smoke:preflight": "node scripts/preflight-smoke-test.mjs",
-    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs scripts/error-localization-test.mjs",
+    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs scripts/error-localization-test.mjs scripts/leia-me-test.mjs",
     "licenses:verify": "node scripts/licensing-verify.mjs",
     "licenses:test": "node --test scripts/licensing-test.mjs",
     "sbom": "node scripts/generate-sbom.mjs",
@@ -47,6 +55,7 @@
   "build": {
     "appId": "com.asher.manager",
     "productName": "Asher",
+    "copyright": "Copyright (c) 2026 Marcelo Medeiros",
     "afterPack": "scripts/after-pack.cjs",
     "extraFiles": [
       {
@@ -76,7 +85,7 @@
         "nsis"
       ],
       "artifactName": "Asher-${version}-win-x64.${ext}",
-      "signAndEditExecutable": false,
+      "signExecutable": false,
       "extraResources": [
         {
           "from": "../Asher.Host/bin/x86/Release/net8.0",
@@ -84,7 +93,8 @@
           "filter": [
             "**/*",
             "!**/*.pdb",
-            "!**/settings.json"
+            "!**/settings.json",
+            "!win-x86/**"
           ]
         }
       ]

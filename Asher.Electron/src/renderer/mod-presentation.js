@@ -5,7 +5,7 @@
  */
 
 const MODULES = {
-  'Asher.Patching.Audio': { name: 'mods.audio.name', description: 'mods.audio.desc' },
+  'Asher.Patching.MusicReplacer': { name: 'mods.musicReplacer.name', description: 'mods.musicReplacer.desc' },
   'Asher.Patching.ContentPatcher': { name: 'mods.content.name', description: 'mods.content.desc' },
   'Asher.Patching.DebugEnabler': { name: 'mods.debug.name', description: 'mods.debug.desc' },
   'Asher.Patching.DisableAirSeek': { name: 'mods.airSeek.name', description: 'mods.airSeek.desc' },
@@ -46,7 +46,7 @@ const FALLBACK_NAME = 'mods.unknown.name';
 const FALLBACK_DESC = 'mods.unknown.desc';
 
 const ORIGINAL_NAMES = Object.freeze({
-  'asher.patching.audio': 'Audio Replacement',
+  'asher.patching.musicreplacer': 'Music Replacer',
   'asher.patching.contentpatcher': 'Content Patcher',
   'asher.patching.debugenabler': 'Debug Menu',
   'asher.patching.disableairseek': 'Disable Air Seek',
@@ -67,7 +67,7 @@ const ORIGINAL_NAMES = Object.freeze({
  * gameplay rules.
  */
 const FEATURE_MODULES = new Set([
-  'asher.patching.audio',
+  'asher.patching.musicreplacer',
   'asher.patching.contentpatcher',
   'asher.patching.richpresence',
   'asher.patching.sessionstate',

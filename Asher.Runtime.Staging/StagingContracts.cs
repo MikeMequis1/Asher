@@ -2,6 +2,11 @@ using System.Collections.Generic;
 
 namespace Asher.Runtime.Staging
 {
+    public static class StagingLaunchEnvironment
+    {
+        public const string SavesRootVariable = "ASHER_STAGING_SAVES_ROOT";
+    }
+
     public interface IStagingLog
     {
         void Info(string message);

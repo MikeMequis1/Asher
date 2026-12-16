@@ -34,7 +34,12 @@ import { normalizePlatform } from './platform.js';
  * @returns {Promise<ApplicationState>}
  */
 export async function fetchApplicationState(client) {
-  const [{ result: modeResult }, { result: settings }, { result: platformResult }, { result: installationResult }] =
+  const [
+    { result: modeResult },
+    { result: settings },
+    { result: platformResult },
+    { result: installationResult }
+  ] =
     await Promise.all([
       client.invoke('getApplicationMode'),
       client.invoke('getSettings'),
@@ -61,7 +66,8 @@ export async function fetchApplicationState(client) {
   );
   const isConfigured = anyValidInstallation || Boolean(folder?.isValid);
   const needsInstallation = Boolean(folder?.isValid) && !activeInstalled;
-  const canLaunchGame = mode === 'manager' && Boolean(folder?.isValid) && activeInstalled;
+  const canLaunchGame =
+    mode === 'manager' && Boolean(folder?.isValid) && activeInstalled;
 
   let installState = null;
   if (savedPath) {

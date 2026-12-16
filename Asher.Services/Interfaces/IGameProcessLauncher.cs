@@ -40,5 +40,12 @@ namespace Asher.Services.Interfaces
             error = new ProcessLaunchError("launch_failed", errorMessage);
             return false;
         }
+
+        bool TryStartDetailed(
+            string executablePath,
+            string workingDirectory,
+            IReadOnlyDictionary<string, string>? environment,
+            out ProcessLaunchError? error) =>
+            TryStartDetailed(executablePath, workingDirectory, out error);
     }
 }

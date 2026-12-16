@@ -1,5 +1,7 @@
 using Asher.Core;
+using Asher.Runtime.Staging;
 using Asher.Services.Interfaces;
+using Asher.Services.Staging;
 
 namespace Asher.Services.Implementations
 {
@@ -9,17 +11,20 @@ namespace Asher.Services.Implementations
         private readonly IGameFolderService _gameFolderService;
         private readonly IGameInstallationService _installationService;
         private readonly IGameProcessLauncher _processLauncher;
+        private readonly IStagingService? _staging;
 
         public GameLaunchService(
             IInstallationCatalogService catalog,
             IGameFolderService gameFolderService,
             IGameInstallationService installationService,
-            IGameProcessLauncher processLauncher)
+            IGameProcessLauncher processLauncher,
+            IStagingService? staging = null)
         {
             _catalog = catalog;
             _gameFolderService = gameFolderService;
             _installationService = installationService;
             _processLauncher = processLauncher;
+            _staging = staging;
         }
 
         public string? ResolveGameFolderPath()
@@ -61,13 +66,42 @@ namespace Asher.Services.Implementations
 
         public Asher.Services.Application.OperationResult LaunchGame()
         {
-            var gameFolder = ResolveGameFolderPath();
-            if (string.IsNullOrWhiteSpace(gameFolder))
+            var launchFolder = ResolveGameFolderPath() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(launchFolder))
                 return Asher.Services.Application.OperationResult.Failed(
                     "Não foi possível localizar a pasta do jogo com o Asher instalado.",
                     "game_not_configured");
 
-            var executablePath = Path.Combine(gameFolder, AsherPaths.GameExecutableName);
+            return LaunchInFolder(launchFolder, null);
+        }
+
+        public Asher.Services.Application.OperationResult LaunchStaging(string stagingId)
+        {
+            if (_staging == null)
+                return Asher.Services.Application.OperationResult.Failed(
+                    "Staging launch is not supported.",
+                    "staging_launch_unavailable");
+
+            var resolved = _staging.ResolveLaunch(
+                stagingId,
+                out var stagingWorkingCopy,
+                out var stagingSaves);
+            if (!resolved.Success)
+            {
+                return Asher.Services.Application.OperationResult.Failed(
+                    resolved.ErrorMessage,
+                    "staging_launch_unavailable",
+                    new Dictionary<string, string> { ["stagingId"] = stagingId });
+            }
+
+            return LaunchInFolder(stagingWorkingCopy, stagingSaves);
+        }
+
+        private Asher.Services.Application.OperationResult LaunchInFolder(
+            string launchFolder,
+            string? stagingSavesRoot)
+        {
+            var executablePath = Path.Combine(launchFolder, AsherPaths.GameExecutableName);
             if (!File.Exists(executablePath))
             {
                 return Asher.Services.Application.OperationResult.Failed(
@@ -78,9 +112,16 @@ namespace Asher.Services.Implementations
 
             // Refresh the mod configuration so direct launches (Steam/desktop) use the current
             // manager settings even if they were changed without pressing Save.
-            GameplayConfigWriter.Write(gameFolder, AsherSettings.Load());
+            GameplayConfigWriter.Write(launchFolder, AsherSettings.Load());
 
-            if (_processLauncher.TryStartDetailed(executablePath, gameFolder, out var error))
+            var environment = stagingSavesRoot == null
+                ? null
+                : new Dictionary<string, string>
+                {
+                    [StagingLaunchEnvironment.SavesRootVariable] = stagingSavesRoot
+                };
+
+            if (_processLauncher.TryStartDetailed(executablePath, launchFolder, environment, out var error))
                 return Asher.Services.Application.OperationResult.Succeeded();
 
             return Asher.Services.Application.OperationResult.Failed(

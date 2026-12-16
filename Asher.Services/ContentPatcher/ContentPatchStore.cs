@@ -10,6 +10,7 @@ namespace Asher.Services.ContentPatcher
     public static class ContentPatchStore
     {
         public const string ConfigFileName = "content.json";
+        public const string V2ConfigFileName = "content-v2.json";
         public const string AssetsFolderName = "assets";
         public const string CurrentFormat = "1.0.0";
 

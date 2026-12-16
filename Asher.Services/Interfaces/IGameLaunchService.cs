@@ -12,5 +12,10 @@ namespace Asher.Services.Interfaces
 
             return Asher.Services.Application.OperationResult.Failed(errorMessage, "launch_failed");
         }
+
+        Asher.Services.Application.OperationResult LaunchStaging(string stagingId) =>
+            Asher.Services.Application.OperationResult.Failed(
+                "Staging launch is not supported.",
+                "staging_launch_unavailable");
     }
 }

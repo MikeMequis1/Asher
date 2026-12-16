@@ -91,10 +91,10 @@ export function linuxPayloadForbiddenReason(entry) {
   const lower = normalized.toLowerCase();
   const base = path.posix.basename(lower);
   if (base === 'faudio.dll') return 'Windows-only FAudio binary';
-  if (base === 'asher.patching.audio.dll') return 'Windows-only audio module';
+  if (base === 'asher.patching.musicreplacer.dll') return 'Windows-only MusicReplacer module';
   if (base === 'fna.dll') return 'FNA reference assembly (must be compile-only)';
   if (/^microsoft\.xna\.framework.*\.dll$/.test(base)) return 'Microsoft XNA assembly';
-  if (lower.includes('defaultmods/asher.patching.audio/')) return 'Windows-only audio support folder';
+  if (lower.includes('defaultmods/asher.patching.musicreplacer/')) return 'Windows-only MusicReplacer support folder';
   return null;
 }
 
@@ -290,7 +290,7 @@ export function validateRepository(root = repoRoot) {
     const notice = fs.readFileSync(audioNoticePath, 'utf8');
     for (const marker of AUDIO_NOTICE_MARKERS) {
       if (!notice.includes(marker)) {
-        failures.push(`audio notice does not contain marker ${marker}`);
+        failures.push(`MusicReplacer notice does not contain marker ${marker}`);
       }
     }
   }
@@ -303,7 +303,7 @@ export function validateRepository(root = repoRoot) {
     const expected = faudio.licenseFiles[0].sha256.toLowerCase();
     const actual = sha256File(audioLicensePath);
     if (actual !== expected) {
-      failures.push(`audio module LICENSE hash mismatch: ${actual} != ${expected}`);
+      failures.push(`MusicReplacer module LICENSE hash mismatch: ${actual} != ${expected}`);
     }
   }
 
@@ -416,9 +416,9 @@ export function validateRuntimePayload(payloadDir, platform, inventory = loadInv
   }
 
   if (platform === 'windows') {
-    const audioDir = path.join(payloadDir, 'DefaultMods', 'Asher.Patching.Audio');
+    const audioDir = path.join(payloadDir, 'DefaultMods', 'Asher.Patching.MusicReplacer');
     const faudio = inventory.components.find((component) => component.id === 'faudio');
-    const faudioHash = faudio.binarySha256['Patches/Asher.Patching.Audio/native/FAudio.dll'];
+    const faudioHash = faudio.binarySha256['Patches/Asher.Patching.MusicReplacer/native/FAudio.dll'];
     const faudioLicenseHash = faudio.licenseFiles[0].sha256;
     const required = [
       ['FAudio.dll', faudioHash],
@@ -427,21 +427,21 @@ export function validateRuntimePayload(payloadDir, platform, inventory = loadInv
     for (const [name, expectedHash] of required) {
       const filePath = path.join(audioDir, name);
       if (!fs.existsSync(filePath)) {
-        failures.push(`missing audio support file ${filePath}`);
+        failures.push(`missing MusicReplacer support file ${filePath}`);
       } else {
         const actual = sha256File(filePath);
         if (actual.toLowerCase() !== expectedHash.toLowerCase()) {
-          failures.push(`audio support file hash mismatch ${filePath}: ${actual} != ${expectedHash}`);
+          failures.push(`MusicReplacer support file hash mismatch ${filePath}: ${actual} != ${expectedHash}`);
         }
       }
     }
     const audioNotice = path.join(audioDir, 'THIRD-PARTY-NOTICES.md');
     if (!fs.existsSync(audioNotice)) {
-      failures.push(`missing audio support notice ${audioNotice}`);
+      failures.push(`missing MusicReplacer support notice ${audioNotice}`);
     } else {
       const text = fs.readFileSync(audioNotice, 'utf8');
       for (const marker of [...AUDIO_NOTICE_MARKERS, faudioHash]) {
-        if (!text.includes(marker)) failures.push(`audio notice missing marker ${marker}`);
+        if (!text.includes(marker)) failures.push(`MusicReplacer notice missing marker ${marker}`);
       }
     }
   }
@@ -646,9 +646,9 @@ export function validatePackageListing(entries, platform, inventory = loadInvent
       : inventory.package.windowsRuntimeNotice
   );
   if (platform === 'windows') {
-    required.add('resources/asher-host/install-payload/DefaultMods/Asher.Patching.Audio/LICENSE');
-    required.add('resources/asher-host/install-payload/DefaultMods/Asher.Patching.Audio/FAudio.dll');
-    required.add('resources/asher-host/install-payload/DefaultMods/Asher.Patching.Audio/THIRD-PARTY-NOTICES.md');
+    required.add('resources/asher-host/install-payload/DefaultMods/Asher.Patching.MusicReplacer/LICENSE');
+    required.add('resources/asher-host/install-payload/DefaultMods/Asher.Patching.MusicReplacer/FAudio.dll');
+    required.add('resources/asher-host/install-payload/DefaultMods/Asher.Patching.MusicReplacer/THIRD-PARTY-NOTICES.md');
     // Note: resources/elevate.exe is injected by the NSIS target into win-unpacked and the
     // installer; electron-builder's ZIP target can be built before that injection. The helper's
     // license is always present through licenses/third-party/elevate/LICENSE.txt.

@@ -57,10 +57,12 @@ surfaces are:
 - Patches: `getMods`, `setModEnabled`.
 - Content Patcher: `getContentPatcherState`, `getContentReplacements`, `addContentReplacement`,
   `updateContentReplacement`, `removeContentReplacement`, `setContentReplacementEnabled`.
-- Audio Manager: `getAudioManagerState`, `importAudioReplacement`, `removeAudioReplacement`,
-  `setAudioReplacementGain`, `inspectAudioFile`.
-- Installation lifecycle: `install`, `uninstall`, `launchGame`, `markInstalled`,
-  `markUninstalled`.
+- MusicReplacer: `getMusicReplacerState`, `importMusicReplacement`, `removeMusicReplacement`,
+  `setMusicReplacementGain`, `inspectMusicFile` (legacy `getAudioManagerState`/`importAudioReplacement`/`removeAudioReplacement`/`setAudioReplacementGain`/`inspectAudioFile` are accepted aliases).
+- Installation lifecycle: `install`, `uninstall` (optional `complete: true` transactional
+  complete uninstall; optional `installationId` captures the target; returns operation/target
+  fields on failure), `listPendingUninstalls`, `retryCompleteUninstall` (`operationId`, resumes the
+  exact captured target), `launchGame`, `markInstalled`, `markUninstalled`.
 
 Contract notes:
 
@@ -73,7 +75,8 @@ Contract notes:
   uninstall capability.
 - Installation management: `listInstallations`/`scanInstallations` -> array of
   `{ id, displayName, path, distribution, version, addedAtUtc, isActive, availability,
-  asherInstalled }` (`availability`: `valid|incomplete|unavailable|invalid`). `addInstallation`
+  asherInstalled, canUninstall, canRestore, asherState, asherVersion }`
+  (`availability`: `valid|incomplete|unavailable|invalid`). `addInstallation`
   (`folderPath`), `removeInstallation` (`installationId`) and `setActiveInstallation`
   (`installationId`) return success or `application_error`. Adding a path that is already
   registered activates it instead of creating a duplicate. `saveSettings.gameFolderPath` is a
@@ -82,6 +85,15 @@ Contract notes:
   the catalog entry (files are untouched).
 - `validateFullscreenShortcut` (`shortcut`) -> `{ valid, normalized, code, reason }`. The same policy
   runs inside `saveSettings`; invalid enabled shortcuts are rejected with `application_error`.
+  `saveSettings` is serialized by the shared `OperationGate` and returns `operation_in_progress`
+  when another mutation (install/uninstall/staging/catalog) is running.
+- Complete uninstall failure results include `operationId`, `installationId`, `failedStage`,
+  `removedItems`, `remainingItems`, `canRetry` and multiline `details` naming target, stage and
+  pending work. Pending state persists in `settings.json` as `PendingUninstalls` (`uninstalling` /
+  `cleanup_failed`); `listPendingUninstalls` normalizes interrupted `uninstalling` entries to
+  `cleanup_failed` when the gate is free.
+- Staging mutations (`create/rebuild/remove/validate/refresh`) share the same `OperationGate` and
+  refuse concurrent mutations instead of racing settings persistence.
 - `getManagerLogDirectory` -> `{ gameFolderPath, logsDirectory }`, or both null. Distinct from
   `resolveGameFolderPath` (which requires an installed Asher layout).
 - Content Patcher methods operate on `<game>/Asher/patches`. `content-v2.json` is opt-in and
@@ -94,8 +106,8 @@ Contract notes:
   copying. `removeContentReplacement` (`target`) and `setContentReplacementEnabled`
   (`target`, `enabled`) mutate the manifest. All return the standard `OperationResult` except the
   list read. See `docs/content-patcher/CONTENTPATCHER-V1.md` and `CONTENTPATCHER-V2.md`.
-- Audio Manager methods operate on the active installation's audio replacement config and assets;
-  see `docs/Audio-Replacement.md` for parameters and error behavior. Staging profiles are GOG-only
+- MusicReplacer methods operate on the active installation's music-replacer config and assets;
+  see `docs/MusicReplacer.md` for parameters and error behavior. Staging profiles are GOG-only
   and use `StagingDto`; see `docs/Multi-Installation.md`.
 
 ## Error codes

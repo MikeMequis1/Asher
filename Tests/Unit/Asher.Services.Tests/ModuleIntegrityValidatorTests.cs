@@ -21,7 +21,7 @@ public class ModuleIntegrityValidatorTests
     public void MissingFileIsReportedAsMissing()
     {
         using var temp = new TempDirectory();
-        var path = Path.Combine(temp.Root, "Asher.Patching.Audio.dll");
+        var path = Path.Combine(temp.Root, "Asher.Patching.MusicReplacer.dll");
 
         var result = ModuleIntegrityValidator.Validate(path);
 
@@ -34,7 +34,7 @@ public class ModuleIntegrityValidatorTests
     public void TextRenamedAsDllIsInvalid()
     {
         using var temp = new TempDirectory();
-        var path = temp.WriteFile("Asher.Patching.Audio.dll", "not a PE assembly");
+        var path = temp.WriteFile("Asher.Patching.MusicReplacer.dll", "not a PE assembly");
 
         var result = ModuleIntegrityValidator.Validate(path);
 
@@ -46,7 +46,7 @@ public class ModuleIntegrityValidatorTests
     public void EmptyDllIsInvalid()
     {
         using var temp = new TempDirectory();
-        var path = temp.WriteFile("Asher.Patching.Audio.dll", string.Empty);
+        var path = temp.WriteFile("Asher.Patching.MusicReplacer.dll", string.Empty);
 
         var result = ModuleIntegrityValidator.Validate(path);
 
@@ -58,12 +58,12 @@ public class ModuleIntegrityValidatorTests
     public void WrongAssemblyNameIsRejectedEvenWhenFileNameMatches()
     {
         using var temp = new TempDirectory();
-        var path = temp.WriteFile("Asher.Patching.Audio.dll", "MZ" + new string('\0', 128));
+        var path = temp.WriteFile("Asher.Patching.MusicReplacer.dll", "MZ" + new string('\0', 128));
 
         var spec = new ModuleIdentitySpec
         {
-            ModuleId = "audio",
-            FileName = "Asher.Patching.Audio.dll",
+            ModuleId = "music-replacer",
+            FileName = "Asher.Patching.MusicReplacer.dll",
             AssemblyName = "Expected.Assembly"
         };
         var result = ModuleIntegrityValidator.Validate(path, spec);
@@ -77,7 +77,7 @@ public class ModuleIntegrityValidatorTests
     {
         var expected = new[]
         {
-            "Asher.Patching.Audio.dll",
+            "Asher.Patching.MusicReplacer.dll",
             "Asher.Patching.ContentPatcher.dll",
             "Asher.Patching.DebugEnabler.dll",
             "Asher.Patching.DisableAirSeek.dll",

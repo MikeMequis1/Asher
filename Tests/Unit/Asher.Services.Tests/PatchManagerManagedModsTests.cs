@@ -77,6 +77,23 @@ public class PatchManagerManagedModsTests
     }
 
     [Fact]
+    public async Task DuplicateDisabledCopyIsRemovedWhenEnabledCopyExists()
+    {
+        using var temp = new TempDirectory();
+        var game = temp.CreateDirectory("game");
+        Directory.CreateDirectory(Path.Combine(game, "Asher", "Mods", "disabled"));
+        File.WriteAllBytes(ModsFile(game, FullscreenFile), new byte[] { (byte)'M', (byte)'Z' });
+        File.WriteAllBytes(DisabledFile(game, FullscreenFile), new byte[] { (byte)'M', (byte)'Z' });
+        var (service, _, _) = Create(game);
+
+        var mods = await service.GetModsAsync();
+
+        var item = Assert.Single(mods, mod => mod.FileName == FullscreenFile);
+        Assert.True(item.IsEnabled);
+        Assert.False(File.Exists(DisabledFile(game, FullscreenFile)));
+    }
+
+    [Fact]
     public async Task RichPresenceKeepsSessionStateEnabledAndHiddenAsDependency()
     {
         using var temp = new TempDirectory();

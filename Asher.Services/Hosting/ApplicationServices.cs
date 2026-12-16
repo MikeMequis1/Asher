@@ -20,7 +20,7 @@ namespace Asher.Services.Hosting
         public IGameLaunchService Launch { get; }
         public IPatchManagerService Patches { get; }
         public IContentPatcherService ContentPatcher { get; }
-        public IAudioReplacementService Audio { get; }
+        public IMusicReplacerService MusicReplacer { get; }
         public IStagingService Staging { get; }
         public PlatformServices Platform { get; }
 
@@ -33,7 +33,7 @@ namespace Asher.Services.Hosting
             IGameLaunchService launch,
             IPatchManagerService patches,
             IContentPatcherService contentPatcher,
-            IAudioReplacementService audio,
+            IMusicReplacerService musicReplacer,
             IStagingService staging,
             PlatformServices platform)
         {
@@ -45,7 +45,7 @@ namespace Asher.Services.Hosting
             Launch = launch;
             Patches = patches;
             ContentPatcher = contentPatcher;
-            Audio = audio;
+            MusicReplacer = musicReplacer;
             Staging = staging;
             Platform = platform;
         }
@@ -67,15 +67,20 @@ namespace Asher.Services.Hosting
                 installation,
                 platform.Info,
                 operationGate);
+            var staging = new StagingService(
+                settings,
+                platform.Info,
+                installer: installation,
+                gate: operationGate);
             var launch = new GameLaunchService(
                 installations,
                 gameFolders,
                 installation,
-                platform.ProcessLauncher);
+                platform.ProcessLauncher,
+                staging);
             var patches = new PatchManagerService(launch);
             var contentPatcher = new ContentPatcherService(launch);
-            var audio = new AudioReplacementService(launch);
-            var staging = new StagingService(settings, platform.Info);
+            var musicReplacer = new MusicReplacerService(launch);
 
             return new ApplicationServices(
                 settings,
@@ -86,7 +91,7 @@ namespace Asher.Services.Hosting
                 launch,
                 patches,
                 contentPatcher,
-                audio,
+                musicReplacer,
                 staging,
                 platform);
         }

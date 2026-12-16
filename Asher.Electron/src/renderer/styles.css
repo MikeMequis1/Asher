@@ -518,6 +518,11 @@ h1 {
   margin-bottom: 20px;
 }
 
+.welcome-language {
+  max-width: 260px;
+  margin-bottom: 18px;
+}
+
 .info-note {
   display: flex;
   align-items: flex-start;
@@ -1686,6 +1691,10 @@ button.danger:disabled {
   gap: 8px;
 }
 
+.installation-staging .field-hint {
+  margin: 0;
+}
+
 .installation-staging-title {
   font-size: var(--text-14);
   font-weight: 500;
@@ -1717,6 +1726,16 @@ button.danger:disabled {
   align-items: center;
 }
 
+.installation-staging-actions button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: var(--text-13);
+}
+
+.installation-staging-actions .staging-run-button {
+  padding: 4px 14px;
+}
+
 .installation-staging-error {
   color: var(--error-text);
   font-size: var(--text-13);
@@ -1737,10 +1756,18 @@ button.danger:disabled {
 
 .staging-profile {
   border-left: 1px solid var(--border);
-  padding: 4px 0 4px 12px;
+  padding: 8px 0 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+}
+
+.staging-profile-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .installation-staging-profile-title {

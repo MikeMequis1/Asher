@@ -54,6 +54,13 @@ namespace Asher.Runtime.Staging
         public string RealExecutableName { get; private set; }
         public IReadOnlyList<string> ExcludedRelativePaths { get; set; }
         public int MaxPathLength { get; set; }
+
+        /// <summary>
+        /// Copies only the vanilla game and restores the original executable (from DustAET.real.exe
+        /// when the source is already Asher-installed) so a fresh Asher install can be deployed into
+        /// the destination. Old Asher runtime/mods, launcher and recovery helpers are skipped.
+        /// </summary>
+        public bool PrepareForFreshInstall { get; set; }
     }
 
     public sealed class WorkingCopyResult

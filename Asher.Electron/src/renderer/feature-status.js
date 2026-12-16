@@ -8,7 +8,7 @@
 export const MODULE_FILES = {
   richPresence: 'Asher.Patching.RichPresence.dll',
   contentPatcher: 'Asher.Patching.ContentPatcher.dll',
-  audio: 'Asher.Patching.Audio.dll',
+  musicReplacer: 'Asher.Patching.MusicReplacer.dll',
   switchLang: 'Asher.Patching.SwitchLang.dll',
   fullscreenSwitch: 'Asher.Patching.FullscreenSwitch.dll'
 };
@@ -31,21 +31,21 @@ export function moduleState(mods, fileName) {
 /**
  * Feature tabs are only reachable when their module is installed and enabled.
  * @param {Array<{fileName?: string, isEnabled?: boolean}> | null | undefined} mods
- * @returns {{ content: boolean, audio: boolean, richPresence: boolean, switchLang: boolean, fullscreenSwitch: boolean, any: boolean }}
+ * @returns {{ content: boolean, musicReplacer: boolean, richPresence: boolean, switchLang: boolean, fullscreenSwitch: boolean, any: boolean }}
  */
 export function activePatchFeatures(mods) {
   const content = moduleState(mods, MODULE_FILES.contentPatcher) === 'enabled';
-  const audio = moduleState(mods, MODULE_FILES.audio) === 'enabled';
+  const musicReplacer = moduleState(mods, MODULE_FILES.musicReplacer) === 'enabled';
   const richPresence = moduleState(mods, MODULE_FILES.richPresence) === 'enabled';
   const switchLang = moduleState(mods, MODULE_FILES.switchLang) === 'enabled';
   const fullscreenSwitch = moduleState(mods, MODULE_FILES.fullscreenSwitch) === 'enabled';
   return {
     content,
-    audio,
+    musicReplacer,
     richPresence,
     switchLang,
     fullscreenSwitch,
-    any: content || audio || richPresence || switchLang || fullscreenSwitch
+    any: content || musicReplacer || richPresence || switchLang || fullscreenSwitch
   };
 }
 
@@ -53,7 +53,7 @@ export function activePatchFeatures(mods) {
  * @param {{moduleInstalled?: boolean, nativePresent?: boolean, gameFolderPath?: string | null} | null | undefined} state
  * @returns {'available' | 'module_missing' | 'module_disabled' | 'module_invalid' | 'module_unavailable' | 'native_missing' | 'no_installation' | 'unknown'}
  */
-export function audioAvailability(state, moduleModState = null) {
+export function musicReplacerAvailability(state, moduleModState = null) {
   if (!state) return 'unknown';
   if (!state.gameFolderPath) return 'no_installation';
   if (!state.moduleInstalled) {
@@ -67,10 +67,10 @@ export function audioAvailability(state, moduleModState = null) {
 }
 
 /**
- * Importing a WAV needs the module and FAudio; gain and removal only touch audio.json.
+ * Importing audio needs the module and FAudio; gain and removal only touch music-replacer.json.
  * @param {{availability: string, hasFile: boolean, busy: boolean, hostReady: boolean}} input
  */
-export function canImportAudio({ availability, hasFile, busy, hostReady }) {
+export function canImportMusic({ availability, hasFile, busy, hostReady }) {
   return hostReady && !busy && hasFile && availability === 'available';
 }
 

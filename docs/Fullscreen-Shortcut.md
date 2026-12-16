@@ -38,7 +38,8 @@ Valid examples: `Alt+Enter`, `Ctrl+Shift+F`, `F11`, `Ctrl+1`.
 ## Persistence and runtime
 
 - `saveSettings` re-validates and stores the canonical form in `settings.json`.
-- `GameplayConfigWriter` mirrors it to `<game>/Asher/Mods/config/gameplay.json`.
+- `GameplayConfigWriter` mirrors it to `<game>/Asher/Mods/config/gameplay.json` for every registered
+  installation with Asher installed (and to the launched folder/staging copy on launch).
 - `Asher.Patching.FullscreenSwitch` parses the same tokens and polls the keyboard once per
   `Game.Tick`; changing the setting is not visual-only.
 - Windows may intercept `Alt+F4`, `Alt+Tab` or `Ctrl+Alt+Delete` before the renderer sees them.

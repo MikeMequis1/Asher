@@ -55,6 +55,12 @@ namespace Asher.Services.Implementations
                 var fileName = Path.GetFileName(file);
                 if (DependencyModFiles.Contains(fileName))
                     continue;
+                // Repair legacy duplicate installs: the enabled copy is what the game loads.
+                if (File.Exists(Path.Combine(modsFolder, fileName)))
+                {
+                    try { File.Delete(file); } catch { }
+                    continue;
+                }
                 mods.Add(CreateModInfo(file, fileName, isEnabled: false, gameFolder, _validateModule(file)));
             }
 

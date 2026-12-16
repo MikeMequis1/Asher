@@ -261,7 +261,7 @@ export async function downloadAndApplyUpdate(params = {}) {
     const appExe = getAppExecutablePath(destDir);
 
     emit('ready-to-install');
-    scheduleReplaceAndRelaunch(unpacked, destDir, appExe);
+    scheduleReplaceAndRelaunch(unpacked, destDir, appExe, tempRoot);
 
     setImmediate(() => {
       app.quit();

@@ -57,7 +57,12 @@ public sealed class StagingServiceTests
             AsherState = "installed"
         });
         settings.Current.ActiveInstallationId = installationId;
-        return new StagingService(settings, PlatformInfo.Current, builder, sessionActive);
+        return new StagingService(
+            settings,
+            PlatformInfo.Current,
+            builder,
+            sessionActive,
+            new StagingTestInstaller());
     }
 
     [Fact]
@@ -77,6 +82,16 @@ public sealed class StagingServiceTests
         Assert.True(Directory.Exists(profile.WorkingCopyPath));
         Assert.True(File.Exists(Path.Combine(profile.WorkingCopyPath, "DustAET.real.exe")));
         Assert.True(File.Exists(Path.Combine(profile.WorkingCopyPath, "data", "dialogue", "prologue.dsc")));
+        Assert.Equal(
+            StagingTestInstaller.IntroSkipperContent,
+            File.ReadAllText(Path.Combine(
+                profile.WorkingCopyPath,
+                "Asher",
+                "Mods",
+                "Asher.Patching.IntroSkipper.dll")));
+        Assert.Equal(
+            StagingTestInstaller.LauncherContent,
+            File.ReadAllText(Path.Combine(profile.WorkingCopyPath, "DustAET.exe")));
         Assert.True(Directory.Exists(profile.SavesPath));
         Assert.NotEmpty(profile.SourceFingerprint);
         Assert.NotEmpty(profile.CriticalHashes);
@@ -405,6 +420,44 @@ public sealed class StagingServiceTests
         Assert.Equal(StagingService.StatusCorrupted, validation.Status);
         Assert.Contains("unexpected", validation.Message);
     }
+    [Fact]
+    public void ResolveLaunchReturnsWorkingCopyAndSavesAndRejectsCorruptedProfiles()
+    {
+        using var temp = new TempDirectory();
+        var install = CreateGogInstall(temp.Root);
+        var service = CreateService(temp, install, out _);
+        var profile = service.Create("install-1", Path.Combine(temp.Root, "staging"));
+
+        Assert.True(service.ResolveLaunch(profile.Id, out var workingCopy, out var saves).Success);
+        Assert.Equal(profile.WorkingCopyPath, workingCopy);
+        Assert.Equal(profile.SavesPath, saves);
+        Assert.False(service.ResolveLaunch("missing", out _, out _).Success);
+
+        File.WriteAllText(Path.Combine(profile.WorkingCopyPath, "DustAET.real.exe"), "tampered");
+        Assert.Equal(StagingService.StatusCorrupted, service.Validate(profile.Id).Status);
+        Assert.False(service.ResolveLaunch(profile.Id, out _, out _).Success);
+    }
+
+    [Fact]
+    public void FullValidationIgnoresRuntimeManagedFiles()
+    {
+        using var temp = new TempDirectory();
+        var install = CreateGogInstall(temp.Root);
+        var service = CreateService(temp, install, out _);
+        var profile = service.Create("install-1", Path.Combine(temp.Root, "staging"));
+
+        var logs = Path.Combine(profile.WorkingCopyPath, "Asher", "AsherLogs");
+        var config = Path.Combine(profile.WorkingCopyPath, "Asher", "Mods", "config");
+        Directory.CreateDirectory(logs);
+        Directory.CreateDirectory(config);
+        File.WriteAllText(Path.Combine(logs, "runtime.log"), "runtime log");
+        File.WriteAllText(Path.Combine(config, "gameplay.json"), "{}");
+
+        var validation = service.Validate(profile.Id, full: true);
+        Assert.Equal(StagingService.StatusReady, validation.Status);
+        Assert.True(validation.CopyIntact);
+    }
+
     private static string SnapshotTree(string root)
     {
         var lines = Directory.GetFiles(root, "*", SearchOption.AllDirectories)

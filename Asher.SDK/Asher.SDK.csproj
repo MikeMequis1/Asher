@@ -51,6 +51,7 @@
   <ItemGroup>
     <Compile Include="AsherEnvironment.cs" />
     <Compile Include="Audio\Music.cs" />
+    <Compile Include="Audio\MusicReplacer.cs" />
     <Compile Include="Logging\AsherLog.cs" />
     <Compile Include="Logging\IAsherLogger.cs" />
     <Compile Include="Patching\AsherModAttribute.cs" />

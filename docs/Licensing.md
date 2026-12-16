@@ -37,7 +37,7 @@ All distributed components and the license texts that must accompany them:
 | MonoMod.ILHelpers | 1.1.0.0 | github.com/MonoMod/MonoMod | MIT | Copyright (c) 2015 - 2020 0x0ade | Yes — embedded in `0Harmony.dll` | `licenses/third-party/monomod/LICENSE.txt` | Same as above. VERIFIED. |
 | MonoMod.Iced | 1.21.0.0 | github.com/MonoMod/MonoMod | MIT | Copyright (c) 2015 - 2020 0x0ade | Yes — embedded in `0Harmony.dll` | `licenses/third-party/monomod/LICENSE.txt` | Same as above. VERIFIED. |
 | Mono.Cecil | 0.11.6.0 | github.com/jbevain/cecil | MIT | Copyright (c) 2008 - 2015 Jb Evain; Copyright (c) 2008 - 2011 Novell, Inc. | Yes — embedded in `0Harmony.dll` | `licenses/third-party/mono-cecil/LICENSE.txt` | Preserve both copyright notices + MIT notice. VERIFIED. |
-| FAudio | 26.12 | github.com/FNA-XNA/FAudio | Zlib | Copyright (c) 2011-2024 Ethan Lee, Luigi Auriemma, and the MonoGame Team | Yes - Windows only, `FAudio.dll` in `Asher/Mods/Asher.Patching.Audio/` and payload `DefaultMods/Asher.Patching.Audio/` | `licenses/third-party/faudio/LICENSE.txt`; `Patches/Asher.Patching.Audio/native/LICENSE`; notice `native/THIRD-PARTY-NOTICES.md` | Attribution, no misrepresentation of origin, mark altered source, keep notice intact. Source tag/commit/archive hash and unmodified-source build statement recorded; VERIFIED (not bit-reproduced). |
+| FAudio | 26.12 | github.com/FNA-XNA/FAudio | Zlib | Copyright (c) 2011-2024 Ethan Lee, Luigi Auriemma, and the MonoGame Team | Yes - Windows only, `FAudio.dll` in `Asher/Mods/Asher.Patching.MusicReplacer/` and payload `DefaultMods/Asher.Patching.MusicReplacer/` | `licenses/third-party/faudio/LICENSE.txt`; `Patches/Asher.Patching.MusicReplacer/native/LICENSE`; notice `native/THIRD-PARTY-NOTICES.md` | Attribution, no misrepresentation of origin, mark altered source, keep notice intact. Source tag/commit/archive hash and unmodified-source build statement recorded; VERIFIED (not bit-reproduced). |
 | Newtonsoft.Json | 13.0.4 | github.com/JamesNK/Newtonsoft.Json | MIT | Copyright (c) 2007 James Newton-King | Yes — manager Host `resources/asher-host/Newtonsoft.Json.dll` | `licenses/third-party/newtonsoft-json/LICENSE.md` | Preserve copyright + MIT notice. VERIFIED. |
 | System.Reflection.MetadataLoadContext | 8.0.1 | github.com/dotnet/runtime | MIT | Copyright (c) .NET Foundation and Contributors | Yes — manager Host `resources/asher-host/System.Reflection.MetadataLoadContext.dll` | `licenses/third-party/system-reflection-metadataloadcontext/LICENSE.TXT` + `THIRD-PARTY-NOTICES.TXT` | Preserve MIT notice + accompanying notices. VERIFIED. |
 | .NET Runtime | 8.0.34 | github.com/dotnet/runtime | MIT | Copyright (c) .NET Foundation and Contributors | Yes — self-contained Host runtime files under `resources/asher-host/` | `licenses/third-party/dotnet-runtime/LICENSE.TXT` + `THIRD-PARTY-NOTICES.TXT` | Preserve MIT notice + accompanying notices. VERIFIED. |
@@ -126,9 +126,9 @@ XNA into the payload or packages. Linux package verification rejects `FNA.dll` a
 
 - `Asher.Host/InstallPayload.targets` copies the runtime notice `Asher.Host/THIRD-PARTY-NOTICES.md`
   into `install-payload/` next to `0Harmony.dll`, and copies `FAudio.dll`, `LICENSE` and
-  `THIRD-PARTY-NOTICES.md` into `install-payload/DefaultMods/Asher.Patching.Audio/`.
+  `THIRD-PARTY-NOTICES.md` into `install-payload/DefaultMods/Asher.Patching.MusicReplacer/`.
 - `WindowsRuntimeDeployment` requires `THIRD-PARTY-NOTICES.md` in the runtime file set and copies
-  the audio support files into `<game>/Asher/Mods/Asher.Patching.Audio/`. A payload missing the
+  the MusicReplacer support files into `<game>/Asher/Mods/Asher.Patching.MusicReplacer/`. A payload missing the
   notice fails deployment.
 - `electron-builder` package root gets `LICENSE`, `THIRD-PARTY-NOTICES.md` and
   `licenses/third-party/**` via `build.extraFiles`; Electron/Chromium notices
@@ -149,7 +149,8 @@ XNA into the payload or packages. Linux package verification rejects `FNA.dll` a
   the package root.
 - `Asher.Electron/scripts/payload-smoke-test.mjs` validates the staged payload notices and binaries
   (with a negative test). `Asher.Electron/scripts/verify-windows-package.mjs` validates the built
-  Windows unpacked package/zip and `Distribution/` license layout. `npm run dist` runs it.
+  Windows unpacked package/zip, NSIS installer, and `Distribution/` license layout, plus the
+  generated `LEIA-ME.txt` and manager PE metadata. `npm run dist` runs it.
 
 ### Linux
 
@@ -169,13 +170,13 @@ XNA into the payload or packages. Linux package verification rejects `FNA.dll` a
   legal files, Electron notices (`LICENSE.electron.txt` plus `LICENSES.chromium.html`
   Chromium/Node.js/FFmpeg markers), `resources/asher-host/install-payload/THIRD-PARTY-NOTICES.md`
   and the exact complete module set from `Asher.Linux/expected-modules.txt`. AppImage is required
-  (no skip option). The Linux build does not include the audio module/FAudio, RichPresence or any
+  (no skip option). The Linux build does not include the MusicReplacer module/FAudio, RichPresence or any
   FNA/XNA assembly; unexpected Windows-only modules/binaries fail verification.
 
 ### Installed game folder
 
 - Windows: `<game>/Asher/THIRD-PARTY-NOTICES.md` and
-  `<game>/Asher/Mods/Asher.Patching.Audio/{FAudio.dll,LICENSE,THIRD-PARTY-NOTICES.md}`.
+  `<game>/Asher/Mods/Asher.Patching.MusicReplacer/{FAudio.dll,LICENSE,THIRD-PARTY-NOTICES.md}`.
 - Linux: `<game>/Asher/THIRD-PARTY-NOTICES.md`.
 - The original game executable is not modified by the Linux bootstrap; Windows launcher swap keeps
   the original as `DustAET.real.exe`. No Dust-owned files are bundled.
@@ -218,7 +219,7 @@ XNA into the payload or packages. Linux package verification rejects `FNA.dll` a
    guess an SPDX identifier. Save the unchanged text under `licenses/third-party/<component>/` and
    record source path/URL, SHA-256 and verification status in
    `licensing/third-party-inventory.json`.
-3. **Update notices:** update root `THIRD-PARTY-NOTICES.md`, runtime/audio notices when applicable,
+3. **Update notices:** update root `THIRD-PARTY-NOTICES.md`, runtime/MusicReplacer notices when applicable,
    and this document. Ensure package staging copies the text with the binary.
 4. **Review version updates:** re-check the license text/hash, binary hash (for native/embedded),
    copyright years, additional notices and obligations; update the SBOM and package checks.
@@ -273,7 +274,7 @@ XNA into the payload or packages. Linux package verification rejects `FNA.dll` a
 - **Operational notes:** keep the FFmpeg source archive with every Windows release (`prepare:ffmpeg`
   generates it); when Electron/FFmpeg is updated, update the pinned asset hashes, source tree
   digests, notices, inventory and SBOM together. FAudio's unmodified-source provenance is recorded
-  in `Patches/Asher.Patching.Audio/native/README.md`; if future builds apply patches, mark the
+  in `Patches/Asher.Patching.MusicReplacer/native/README.md`; if future builds apply patches, mark the
   modified source per zlib condition 2. Material Symbols is covered by Apache-2.0 with internal
   Version 2.783 and a locked asset hash. Microsoft XNA Framework 4.0 is an external GAC
   prerequisite, not redistributed; Windows setup instructions are in the README files.

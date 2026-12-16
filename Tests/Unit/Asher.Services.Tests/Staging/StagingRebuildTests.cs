@@ -43,7 +43,12 @@ public sealed class StagingRebuildTests
             AsherState = "installed"
         });
         settings.Current.ActiveInstallationId = "install-1";
-        return (new StagingService(settings, PlatformInfo.Current, builder, sessionActive), settings);
+        return (new StagingService(
+            settings,
+            PlatformInfo.Current,
+            builder,
+            sessionActive,
+            new StagingTestInstaller()), settings);
     }
 
     [Fact]
@@ -289,7 +294,7 @@ public sealed class StagingRebuildTests
             _calls++;
             var result = _inner.Build(request);
             if (_calls >= 2 && result.Success)
-                File.WriteAllText(Path.Combine(request.DestinationRoot, "DustAET.real.exe"), "corrupted");
+                File.WriteAllText(Path.Combine(request.DestinationRoot, "DustAET.exe"), "corrupted");
             return result;
         }
     }

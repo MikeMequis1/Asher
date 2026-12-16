@@ -69,8 +69,26 @@ namespace Asher.Launcher
                 RuntimeEntry.Init(context);
                 WriteLaunchStatus(baseDir, "runtime-initialized", currentStage, null);
 
+                XnaStorageRedirector? stagingStorageRedirector = null;
                 try
                 {
+                    var stagingSavesRoot = Environment.GetEnvironmentVariable(
+                        StagingLaunchEnvironment.SavesRootVariable);
+                    if (!string.IsNullOrWhiteSpace(stagingSavesRoot))
+                    {
+                        var redirectorLog = new StagingFileLog();
+                        redirectorLog.Attach(Path.Combine(logsPath, "staging-saves.log"));
+                        stagingStorageRedirector = new XnaStorageRedirector(
+                            new XnaStorageIdentity(),
+                            new WindowsPathInspector(),
+                            redirectorLog);
+                        var redirect = stagingStorageRedirector.Install(stagingSavesRoot!);
+                        if (!redirect.Success)
+                            throw new InvalidOperationException(
+                                "Falha ao redirecionar saves do staging: " + redirect.Detail);
+                        AsherLog.Info("Staging XNA storage redirect active | saves=" + stagingSavesRoot);
+                    }
+
                     // 2 - Carregar assembly do jogo original
                     var gameAssembly = Assembly.LoadFrom(gameExe);
 
@@ -109,6 +127,15 @@ namespace Asher.Launcher
                 }
                 finally
                 {
+                    try
+                    {
+                        stagingStorageRedirector?.Uninstall();
+                    }
+                    catch (Exception redirectorEx)
+                    {
+                        AsherLog.Warning("Staging storage redirect cleanup failed: " + redirectorEx.Message);
+                    }
+
                     try
                     {
                         RuntimeEntry.Shutdown();

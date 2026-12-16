@@ -8,7 +8,7 @@ namespace Asher.Services.Application
     public interface IAsherApplication
     {
         ApplicationSettingsDto GetSettings();
-        void SaveSettings(ApplicationSettingsDto settings);
+        OperationResult SaveSettings(ApplicationSettingsDto settings);
         ShortcutValidationDto ValidateFullscreenShortcut(string shortcut);
 
         ApplicationMode GetApplicationMode();
@@ -38,6 +38,7 @@ namespace Asher.Services.Application
         StagingFolderDto ResolveStagingFolder(string stagingId);
         StagingValidationDto RefreshStaging(string stagingId);
         OperationResult RemoveStaging(string stagingId, bool confirmed, bool preserveSaves);
+        OperationResult LaunchStaging(string stagingId);
 
         Task<IReadOnlyList<ManagedModDto>> GetModsAsync(CancellationToken cancellationToken = default);
         Task<OperationResult> SetModEnabledAsync(
@@ -50,24 +51,24 @@ namespace Asher.Services.Application
         Task<IReadOnlyList<ContentReplacementDto>> GetContentReplacementsAsync(
             CancellationToken cancellationToken = default);
 
-        Task<AudioManagerStateDto> GetAudioManagerStateAsync(
+        Task<MusicReplacerStateDto> GetMusicReplacerStateAsync(
             CancellationToken cancellationToken = default);
 
-        Task<AudioManagerResultDto> ImportAudioReplacementAsync(
+        Task<MusicReplacerResultDto> ImportMusicReplacementAsync(
             string cue,
             string sourceFilePath,
             CancellationToken cancellationToken = default);
 
-        Task<AudioManagerResultDto> RemoveAudioReplacementAsync(
+        Task<MusicReplacerResultDto> RemoveMusicReplacementAsync(
             string cue,
             CancellationToken cancellationToken = default);
 
-        Task<AudioManagerResultDto> SetAudioReplacementGainAsync(
+        Task<MusicReplacerResultDto> SetMusicReplacementGainAsync(
             string cue,
             double gainDb,
             CancellationToken cancellationToken = default);
 
-        Task<AudioFileInfoDto> InspectAudioFileAsync(
+        Task<MusicReplacerFileInfoDto> InspectMusicFileAsync(
             string sourceFilePath,
             CancellationToken cancellationToken = default);
 
@@ -100,13 +101,22 @@ namespace Asher.Services.Application
         Task<InstallationResultDto> UninstallAsync(
             string? gameFolderPath = null,
             IProgress<InstallationProgressDto>? progress = null,
+            CancellationToken cancellationToken = default,
+            bool complete = false,
+            string? installationId = null);
+
+        IReadOnlyList<PendingUninstallDto> GetPendingUninstalls();
+
+        Task<InstallationResultDto> RetryCompleteUninstallAsync(
+            string operationId,
+            IProgress<InstallationProgressDto>? progress = null,
             CancellationToken cancellationToken = default);
 
         OperationResult LaunchGame();
 
-        void MarkInstalled(string gameFolderPath, string gameVersion);
+        OperationResult MarkInstalled(string gameFolderPath, string gameVersion);
 
-        void MarkUninstalled(string? gameFolderPath = null);
+        OperationResult MarkUninstalled(string? gameFolderPath = null);
     }
 }
 

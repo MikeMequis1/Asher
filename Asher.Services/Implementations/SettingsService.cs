@@ -13,8 +13,26 @@ namespace Asher.Services.Implementations
         {
             settings.Save();
 
-            if (writeGameplayConfig
-                && !string.IsNullOrWhiteSpace(settings.GameFolderPath)
+            if (!writeGameplayConfig)
+                return;
+
+            // Global gameplay preferences are mirrored to every Asher-installed registration, not
+            // only the active one, so switching installations cannot expose stale settings. Each
+            // copy is written from the global settings; no installation's file feeds another.
+            var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var installation in settings.Installations ?? new List<Asher.Core.Models.GameInstallation>())
+            {
+                if (string.IsNullOrWhiteSpace(installation.Path)
+                    || !written.Add(installation.Path)
+                    || !AsherPaths.IsAsherInstalledIn(installation.Path))
+                {
+                    continue;
+                }
+                GameplayConfigWriter.Write(installation.Path, settings);
+            }
+
+            if (!string.IsNullOrWhiteSpace(settings.GameFolderPath)
+                && written.Add(settings.GameFolderPath)
                 && AsherPaths.IsAsherInstalledIn(settings.GameFolderPath))
             {
                 GameplayConfigWriter.Write(settings.GameFolderPath, settings);

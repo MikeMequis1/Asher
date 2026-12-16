@@ -23,6 +23,15 @@ namespace Asher.Runtime.Staging
             "Asher/0Harmony.dll"
         };
 
+        private static readonly string[] FreshInstallExclusions =
+        {
+            "Asher",
+            "Asher.Backup",
+            "Asher.App",
+            "Uninstall-Asher.cmd",
+            "Uninstall-Asher.ps1"
+        };
+
         private readonly IPathInspector _inspector;
         private readonly IStagingLog _log;
         private readonly Func<string, bool> _isReparse;
@@ -89,20 +98,31 @@ namespace Asher.Runtime.Staging
 
                 var entrySource = Path.Combine(source, request.EntryExecutableName);
                 var realExeSource = Path.Combine(source, request.RealExecutableName);
+                var fresh = request.PrepareForFreshInstall;
+                var hasRealExe = File.Exists(realExeSource);
+                var entrySourcePath = fresh && hasRealExe ? realExeSource : entrySource;
+                var entrySourceLabel = fresh && hasRealExe ? request.RealExecutableName : request.EntryExecutableName;
+                var backupConfigSource = fresh && hasRealExe
+                    ? Path.Combine(source, "Asher", "Asher.Backup", request.EntryExecutableName + ".config")
+                    : null;
+                if (backupConfigSource != null && !File.Exists(backupConfigSource))
+                    backupConfigSource = null;
 
                 if (Directory.Exists(destination) && HasEntries(destination))
                 {
                     var previous = SessionManifest.Load(request.ManifestPath);
                     if (previous["result"] == ResultComplete && SameRequest(previous, source, destination))
                     {
-                        var check = VerifyCritical(source, destination, request);
+                        var check = VerifyCritical(source, destination, request, entrySourcePath, fresh);
                         if (check == null)
                         {
                             result.Success = true;
                             result.Status = ResultAlreadyComplete;
                             result.Message = "working copy already complete";
                             result.EntryHash = SeedService.Hash(Path.Combine(destination, request.EntryExecutableName));
-                            result.RealExeHash = SeedService.Hash(Path.Combine(destination, request.RealExecutableName));
+                            result.RealExeHash = fresh
+                                ? string.Empty
+                                : SeedService.Hash(Path.Combine(destination, request.RealExecutableName));
                             _log.Info("[workingcopy] already complete: " + destination);
                             return result;
                         }
@@ -115,10 +135,13 @@ namespace Asher.Runtime.Staging
 
                 // Critical files first: abort before copying gigabytes if the installation is wrong.
                 var missing = new List<string>();
-                RequireFile(entrySource, request.EntryExecutableName, missing);
-                RequireFile(realExeSource, request.RealExecutableName, missing);
-                foreach (var relative in CriticalRelativePaths)
-                    RequireFile(Path.Combine(source, ToSystemPath(relative)), relative, missing);
+                RequireFile(entrySourcePath, entrySourceLabel, missing);
+                if (!fresh)
+                {
+                    RequireFile(realExeSource, request.RealExecutableName, missing);
+                    foreach (var relative in CriticalRelativePaths)
+                        RequireFile(Path.Combine(source, ToSystemPath(relative)), relative, missing);
+                }
                 RequireDirectory(source, "data", missing);
                 RequireDirectory(source, "content", missing);
                 if (missing.Count > 0)
@@ -127,19 +150,49 @@ namespace Asher.Runtime.Staging
                     return Fail(result, "critical files missing: " + string.Join(", ", missing));
                 }
 
+                var entrySourceHash = SeedService.Hash(entrySourcePath);
                 var sourceHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                sourceHashes[request.EntryExecutableName] = SeedService.Hash(entrySource);
-                sourceHashes[request.RealExecutableName] = SeedService.Hash(realExeSource);
-                foreach (var relative in CriticalRelativePaths)
+                if (fresh)
                 {
-                    var path = Path.Combine(source, ToSystemPath(relative));
-                    sourceHashes[relative] = SeedService.Hash(path);
+                    sourceHashes[request.EntryExecutableName] = entrySourceHash;
+                }
+                else
+                {
+                    sourceHashes[request.EntryExecutableName] = entrySourceHash;
+                    sourceHashes[request.RealExecutableName] = SeedService.Hash(realExeSource);
+                    foreach (var relative in CriticalRelativePaths)
+                    {
+                        var path = Path.Combine(source, ToSystemPath(relative));
+                        sourceHashes[relative] = SeedService.Hash(path);
+                    }
                 }
 
                 Directory.CreateDirectory(destination);
                 var copied = 0;
                 long bytes = 0;
                 var ignored = new List<string>();
+
+                if (fresh)
+                {
+                    var target = StagingPaths.CombineUnder(destination, ToSystemPath(request.EntryExecutableName));
+                    var directory = Path.GetDirectoryName(target);
+                    if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+                    _copyFile(entrySourcePath, target);
+                    File.SetLastWriteTimeUtc(target, File.GetLastWriteTimeUtc(entrySourcePath));
+                    copied++;
+                    bytes += new FileInfo(entrySourcePath).Length;
+
+                    if (backupConfigSource != null)
+                    {
+                        var configTarget = StagingPaths.CombineUnder(
+                            destination,
+                            ToSystemPath(request.EntryExecutableName + ".config"));
+                        _copyFile(backupConfigSource, configTarget);
+                        File.SetLastWriteTimeUtc(configTarget, File.GetLastWriteTimeUtc(backupConfigSource));
+                        copied++;
+                        bytes += new FileInfo(backupConfigSource).Length;
+                    }
+                }
 
                 var pendingDirectories = new Stack<string>();
                 pendingDirectories.Push(source);
@@ -149,7 +202,7 @@ namespace Asher.Runtime.Staging
                     if (!string.Equals(currentDirectory, source, StringComparison.OrdinalIgnoreCase))
                     {
                         var directoryRelative = RelativeOf(source, currentDirectory);
-                        if (IsExcluded(directoryRelative, request.ExcludedRelativePaths))
+                        if (IsExcluded(directoryRelative, request))
                             continue;
                         if (_isReparse(currentDirectory))
                             return Fail(result, "source contains a reparse point: " + currentDirectory);
@@ -160,7 +213,8 @@ namespace Asher.Runtime.Staging
                     foreach (var sourceFile in Directory.GetFiles(currentDirectory))
                     {
                         var relative = RelativeOf(source, sourceFile);
-                        if (IsExcluded(relative, request.ExcludedRelativePaths))
+                        if (IsExcluded(relative, request)
+                            || (fresh && IsFreshInstallSkippedFile(relative, request, hasRealExe)))
                         {
                             ignored.Add(relative);
                             continue;
@@ -188,15 +242,17 @@ namespace Asher.Runtime.Staging
                         pendingDirectories.Push(subdirectory);
                 }
 
-                var verification = VerifyCritical(source, destination, request);
+                var verification = VerifyCritical(source, destination, request, entrySourcePath, fresh);
                 if (verification != null)
                     return Fail(result, "post-copy integrity check failed: " + verification);
 
                 foreach (var pair in sourceHashes)
                 {
-                    var sourcePath = Path.Combine(source, ToSystemPath(pair.Key));
+                    var sourcePath = fresh
+                        ? entrySourcePath
+                        : Path.Combine(source, ToSystemPath(pair.Key));
                     if (SeedService.Hash(sourcePath) != pair.Value)
-                        return Fail(result, "source changed during copy: " + pair.Key);
+                        return Fail(result, "source changed during copy: " + (fresh ? entrySourceLabel : pair.Key));
                 }
 
                 result.Success = true;
@@ -206,7 +262,9 @@ namespace Asher.Runtime.Staging
                 result.BytesCopied = bytes;
                 result.Ignored = ignored;
                 result.EntryHash = SeedService.Hash(Path.Combine(destination, request.EntryExecutableName));
-                result.RealExeHash = SeedService.Hash(Path.Combine(destination, request.RealExecutableName));
+                result.RealExeHash = fresh
+                    ? string.Empty
+                    : SeedService.Hash(Path.Combine(destination, request.RealExecutableName));
                 WriteManifest(request, result, null);
                 _log.Info("[workingcopy] copied " + copied + " files (" + bytes + " bytes) to " + destination);
                 return result;
@@ -252,8 +310,28 @@ namespace Asher.Runtime.Staging
             missing.Add(name + "/");
         }
 
-        private static string VerifyCritical(string source, string destination, WorkingCopyRequest request)
+        private static string VerifyCritical(
+            string source,
+            string destination,
+            WorkingCopyRequest request,
+            string entrySourcePath,
+            bool fresh)
         {
+            if (fresh)
+            {
+                var destinationEntry = Path.Combine(destination, request.EntryExecutableName);
+                if (!File.Exists(entrySourcePath))
+                    return "source file missing: " + Path.GetFileName(entrySourcePath);
+                if (!File.Exists(destinationEntry))
+                    return "copied file missing: " + request.EntryExecutableName;
+                if (!string.Equals(
+                        SeedService.Hash(entrySourcePath),
+                        SeedService.Hash(destinationEntry),
+                        StringComparison.OrdinalIgnoreCase))
+                    return "hash mismatch for " + request.EntryExecutableName;
+                return null;
+            }
+
             var files = new List<string>
             {
                 request.EntryExecutableName,
@@ -275,6 +353,25 @@ namespace Asher.Runtime.Staging
             }
 
             return null;
+        }
+
+        private static bool IsFreshInstallSkippedFile(
+            string relative,
+            WorkingCopyRequest request,
+            bool hasRealExe)
+        {
+            var normalized = relative.Replace('\\', '/');
+            if (string.Equals(normalized, request.EntryExecutableName, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(normalized, request.RealExecutableName, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return hasRealExe
+                   && string.Equals(normalized, request.EntryExecutableName + ".config", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsExcluded(string relative, WorkingCopyRequest request)
+        {
+            if (IsExcluded(relative, request.ExcludedRelativePaths)) return true;
+            return request.PrepareForFreshInstall && IsExcluded(relative, FreshInstallExclusions);
         }
 
         private static bool IsExcluded(string relative, IReadOnlyList<string> exclusions)

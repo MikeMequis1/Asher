@@ -393,6 +393,216 @@ namespace Asher.Services.Implementations
             }
         }
 
+        public async Task<InstallationResult> UninstallCompletelyAsync(
+            string gameFolderPath,
+            IProgress<InstallationProgress> progress,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                if (string.IsNullOrWhiteSpace(gameFolderPath) || !Directory.Exists(gameFolderPath))
+                {
+                    return new InstallationResult
+                    {
+                        Success = true,
+                        Message = "The game folder does not exist; nothing to remove.",
+                        Details = "No game files were changed.",
+                        GameFolderPath = gameFolderPath ?? string.Empty
+                    };
+                }
+
+                var installState = GetInstallState(gameFolderPath);
+                var markerPresent = _layout.IsInstalled(gameFolderPath);
+                var partialResidue = installState.State == InstallationState.Partial
+                                     && !markerPresent;
+                if (installState.State != InstallationState.NotInstalled
+                    && !installState.CanUninstall
+                    && !partialResidue)
+                {
+                    return new InstallationResult
+                    {
+                        Success = false,
+                        Message = "Asher cannot be safely removed from this game folder.",
+                        Details = DescribeInstallMarkers(gameFolderPath),
+                        GameFolderPath = gameFolderPath
+                    };
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var shouldRestoreWindowsExecutable = _platform.UsesLauncherSwap
+                    && (markerPresent
+                        || (installState.State != InstallationState.NotInstalled
+                            && _layout.HasRestorableBackup(gameFolderPath)));
+                if (shouldRestoreWindowsExecutable)
+                {
+                    progress?.Report(new InstallationProgress
+                    {
+                        Percentage = 10,
+                        Code = "uninstall.launcher.removing",
+                        Message = "Removing the Asher launcher...",
+                        Details = "Preparing to restore the original executable"
+                    });
+
+                    await Task.Run(() => _layout.RemoveLauncherFiles(gameFolderPath));
+
+                    progress?.Report(new InstallationProgress
+                    {
+                        Percentage = 35,
+                        Code = "uninstall.executable.restoring",
+                        Message = "Restoring the original executable...",
+                        Details = $"Restoring {OriginalExeName} from backup"
+                    });
+
+                    await Task.Run(() => _layout.RestoreOriginalExecutable(gameFolderPath));
+                }
+                else if (!_platform.UsesLauncherSwap)
+                {
+                    progress?.Report(new InstallationProgress
+                    {
+                        Percentage = 10,
+                        Code = "uninstall.files.removing",
+                        Message = "Removing Asher files...",
+                        Details = "The original game executable is not modified"
+                    });
+
+                    await Task.Run(() => _layout.RemoveLauncherFiles(gameFolderPath));
+                }
+                // Windows residual folders (including a retry after a locked-file failure) leave
+                // the game executable untouched because no launcher swap is present to revert.
+
+                progress?.Report(new InstallationProgress
+                {
+                    Percentage = 65,
+                    Code = "uninstall.runtime.removing",
+                    Message = "Removing the Asher folder...",
+                    Details = "Removing runtime, mods, patches, configuration, backups and logs"
+                });
+
+                var removal = await Task.Run(() => RemoveCompleteInstallationData(gameFolderPath));
+                await Task.Run(() => EnsureInstallMarkersRemoved(gameFolderPath));
+
+                var leftovers = FindCompleteUninstallLeftovers(gameFolderPath);
+                if (!removal.Success || leftovers.Count > 0)
+                {
+                    var failures = removal.FailedPaths
+                        .Concat(leftovers)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                    var details = removal.DescribeRemoved()
+                                  + Environment.NewLine
+                                  + "Leftovers: " + string.Join("; ", failures);
+                    return new InstallationResult
+                    {
+                        Success = false,
+                        Message = "Complete uninstallation could not remove every Asher file.",
+                        Details = details,
+                        GameFolderPath = gameFolderPath,
+                        Error = new IOException(details)
+                    };
+                }
+
+                progress?.Report(new InstallationProgress
+                {
+                    Percentage = 100,
+                    Code = "uninstall.restored",
+                    Message = "Restore complete",
+                    Details = "The game was restored and every Asher installation artifact was removed"
+                });
+
+                return new InstallationResult
+                {
+                    Success = true,
+                    Message = "Asher and all installation data were removed successfully.",
+                    Details = removal.DescribeRemoved(),
+                    GameFolderPath = gameFolderPath
+                };
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return new InstallationResult
+                {
+                    Success = false,
+                    Message = "Error during complete uninstallation: " + ex.Message,
+                    Details = ex.Message,
+                    GameFolderPath = gameFolderPath,
+                    Error = ex
+                };
+            }
+        }
+
+        private static ApplicationDataCleanupReport RemoveCompleteInstallationData(string gameFolderPath)
+        {
+            var report = new ApplicationDataCleanupReport();
+            var directories = new[]
+            {
+                AsherPaths.GetRuntimeFolderPath(gameFolderPath),
+                Path.Combine(gameFolderPath, AsherPaths.ManagerFolderName),
+                Path.Combine(gameFolderPath, AsherPaths.BackupFolderName),
+                Path.Combine(gameFolderPath, AsherPaths.PatchesFolderName)
+            };
+
+            foreach (var directory in directories)
+            {
+                if (Directory.Exists(directory))
+                    ApplicationDataCleanup.DeleteDirectoryForCleanup(directory, report);
+            }
+
+            foreach (var file in new[]
+                     {
+                         AsherPaths.GetEmergencyUninstallCmdPath(gameFolderPath),
+                         AsherPaths.GetEmergencyUninstallPowerShellPath(gameFolderPath)
+                     })
+            {
+                if (File.Exists(file))
+                    ApplicationDataCleanup.DeleteFileForCleanup(file, report);
+            }
+
+            return report;
+        }
+
+        private List<string> FindCompleteUninstallLeftovers(string gameFolderPath)
+        {
+            var leftovers = new List<string>();
+            var runtimeFolder = AsherPaths.GetRuntimeFolderPath(gameFolderPath);
+            if (Directory.Exists(runtimeFolder))
+                leftovers.Add(runtimeFolder);
+
+            foreach (var legacy in new[]
+                     {
+                         Path.Combine(gameFolderPath, AsherPaths.ManagerFolderName),
+                         Path.Combine(gameFolderPath, AsherPaths.BackupFolderName),
+                         Path.Combine(gameFolderPath, AsherPaths.PatchesFolderName)
+                     })
+            {
+                if (Directory.Exists(legacy))
+                    leftovers.Add(legacy);
+            }
+
+            foreach (var helper in new[]
+                     {
+                         AsherPaths.GetEmergencyUninstallCmdPath(gameFolderPath),
+                         AsherPaths.GetEmergencyUninstallPowerShellPath(gameFolderPath)
+                     })
+            {
+                if (File.Exists(helper))
+                    leftovers.Add(helper);
+            }
+
+            if (_layout.IsInstalled(gameFolderPath))
+                leftovers.Add(Path.Combine(gameFolderPath, BackupExeName));
+            if (_deployment.HasManagedRuntime(gameFolderPath))
+                leftovers.Add("managed runtime files remain");
+
+            return leftovers;
+        }
+
         public bool HasRestorableBackup(string gameFolderPath) =>
             _layout.HasRestorableBackup(gameFolderPath);
 

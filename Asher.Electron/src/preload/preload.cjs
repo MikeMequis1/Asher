@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('asher', {
   },
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   quitApp: () => ipcRenderer.invoke('app:quit'),
+  scheduleCompleteCleanup: () => ipcRenderer.invoke('app:schedule-complete-cleanup'),
   runEmergencyUninstall: (gameFolderPath) =>
     ipcRenderer.invoke('app:run-emergency-uninstall', gameFolderPath)
 });

@@ -14,8 +14,10 @@ const CODE_KEYS = {
   launcher_timeout: 'error.code.launcher_timeout',
   bootstrap_missing: 'error.code.bootstrap_missing',
   runtime_incomplete: 'error.code.runtime_incomplete',
+  staging_launch_unavailable: 'error.code.staging_launch_unavailable',
   install_failed: 'error.code.install_failed',
-  restore_failed: 'error.code.restore_failed'
+  restore_failed: 'error.code.restore_failed',
+  cleanup_failed: 'error.code.cleanup_failed'
 };
 
 /**

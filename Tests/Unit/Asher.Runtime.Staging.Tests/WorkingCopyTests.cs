@@ -108,6 +108,58 @@ namespace Asher.Runtime.Staging.Tests
         }
 
         [Fact]
+        public void FreshInstallCopyRestoresOriginalExeAndDropsOldAsherFiles()
+        {
+            using (var root = new TempRoot())
+            {
+                var install = CreateInstall(root);
+                var backupDir = Path.Combine(install, "Asher", "Asher.Backup");
+                Directory.CreateDirectory(backupDir);
+                File.WriteAllText(Path.Combine(backupDir, "DustAET.exe.config"), "original-config");
+                var request = CreateRequest(root, install);
+                request.PrepareForFreshInstall = true;
+
+                var result = new WorkingCopyBuilder(new FakeInspector(), new FakeLog()).Build(request);
+
+                Assert.True(result.Success, result.Message);
+                Assert.Equal(
+                    new byte[] { 0x4D, 0x5A, 1, 2, 3 },
+                    File.ReadAllBytes(Path.Combine(request.DestinationRoot, "DustAET.exe")));
+                Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "DustAET.real.exe")));
+                Assert.False(Directory.Exists(Path.Combine(request.DestinationRoot, "Asher")));
+                Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "unins000.exe")));
+                Assert.Equal(
+                    "original-config",
+                    File.ReadAllText(Path.Combine(request.DestinationRoot, "DustAET.exe.config")));
+                Assert.True(File.Exists(Path.Combine(request.DestinationRoot, "data", "dialogue", "prologue.dsc")));
+                Assert.Equal(result.EntryHash, SeedService.Hash(Path.Combine(request.DestinationRoot, "DustAET.exe")));
+                Assert.Equal(SeedService.Hash(Path.Combine(install, "DustAET.real.exe")), result.EntryHash);
+            }
+        }
+
+        [Fact]
+        public void FreshInstallCopyAcceptsAVanillaSourceWithoutRealExe()
+        {
+            using (var root = new TempRoot())
+            {
+                var install = Path.Combine(root.Path, "vanilla");
+                Directory.CreateDirectory(Path.Combine(install, "data"));
+                Directory.CreateDirectory(Path.Combine(install, "content"));
+                File.WriteAllText(Path.Combine(install, "DustAET.exe"), "vanilla-exe");
+                File.WriteAllText(Path.Combine(install, "goggame-1207660094.info"), "{}");
+                var request = CreateRequest(root, install);
+                request.PrepareForFreshInstall = true;
+
+                var result = new WorkingCopyBuilder(new FakeInspector(), new FakeLog()).Build(request);
+
+                Assert.True(result.Success, result.Message);
+                Assert.Equal("vanilla-exe", File.ReadAllText(Path.Combine(request.DestinationRoot, "DustAET.exe")));
+                Assert.False(File.Exists(Path.Combine(request.DestinationRoot, "DustAET.real.exe")));
+                Assert.Equal(GameDistribution.Gog, result.Distribution);
+            }
+        }
+
+        [Fact]
         public void MissingCriticalFileAbortsBeforeCopying()
         {
             using (var root = new TempRoot())

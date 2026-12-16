@@ -15,6 +15,8 @@ namespace Asher.Services.Application.Contracts
         public bool IsActive { get; set; }
         public string Availability { get; set; } = "invalid";
         public bool AsherInstalled { get; set; }
+        public bool CanUninstall { get; set; }
+        public bool CanRestore { get; set; }
         public string AsherState { get; set; } = "notInstalled";
         public string AsherVersion { get; set; } = string.Empty;
     }

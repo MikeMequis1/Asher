@@ -39,10 +39,13 @@ namespace Asher.Core.Models
         public int HashManifestVersion { get; set; }
         public string LastError { get; set; } = string.Empty;
 
-        /// <summary>Runtime launch is not available in the first version; kept explicit.</summary>
+        /// <summary>Legacy execution-gate flag; launchability is derived from Status.</summary>
         public bool ExecutionEnabled { get; set; }
 
-        /// <summary>Active profile for the installation. Previous profiles stay preserved but inactive.</summary>
+        /// <summary>
+        /// Legacy active-profile marker: newest created/rebuilt profile is active. Launch is
+        /// explicit per staging profile and does not change the catalog's active installation.
+        /// </summary>
         public bool IsActive { get; set; } = true;
     }
 

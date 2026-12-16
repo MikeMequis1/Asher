@@ -48,6 +48,7 @@
   <ItemGroup>
     <Compile Include="IntroSkipperLifecycle.cs" />
     <Compile Include="IntroSkipperConfig.cs" />
+    <Compile Include="IntroSkipDriver.cs" />
     <Compile Include="IntroSkipperPatch.cs" />
     <Compile Include="ModInfo.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

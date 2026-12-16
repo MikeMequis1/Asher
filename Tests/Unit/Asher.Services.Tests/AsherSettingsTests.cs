@@ -36,6 +36,37 @@ public class AsherSettingsTests
     }
 
     [Fact]
+    public void UserProfileSettingsTakePrecedenceOverPortableMirror()
+    {
+        var order = AsherSettings.BuildSettingsLoadOrder(
+            @"C:\Users\user\AppData\Roaming\Asher\settings.json",
+            @"C:\Apps\Asher\settings.json",
+            @"C:\Games\Asher\Asher.App\settings.json",
+            isolated: false);
+
+        Assert.Equal(
+            new[]
+            {
+                @"C:\Users\user\AppData\Roaming\Asher\settings.json",
+                @"C:\Apps\Asher\settings.json",
+                @"C:\Games\Asher\Asher.App\settings.json"
+            },
+            order);
+    }
+
+    [Fact]
+    public void IsolatedSettingsIgnorePortableMirrorAndLegacyPaths()
+    {
+        var order = AsherSettings.BuildSettingsLoadOrder(
+            @"C:\isolated\settings.json",
+            @"C:\Apps\Asher\settings.json",
+            @"C:\Games\Asher\Asher.App\settings.json",
+            isolated: true);
+
+        Assert.Equal(new[] { @"C:\isolated\settings.json" }, order);
+    }
+
+    [Fact]
     public void InstallationsAndActiveIdRoundTripThroughJson()
     {
         var settings = new AsherSettings

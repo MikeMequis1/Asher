@@ -16,11 +16,11 @@ const t = (key) => `t:${key}`;
 
 test('known module resolves localized name and description', () => {
   const presentation = resolveModPresentation(
-    { fileName: 'Asher.Patching.Audio.dll', name: '', description: '' },
+    { fileName: 'Asher.Patching.MusicReplacer.dll', name: '', description: '' },
     t
   );
-  assert.equal(presentation.name, 't:mods.audio.name');
-  assert.equal(presentation.description, 't:mods.audio.desc');
+  assert.equal(presentation.name, 't:mods.musicReplacer.name');
+  assert.equal(presentation.description, 't:mods.musicReplacer.desc');
 });
 
 test('localized display name includes the original English patch name in parentheses', () => {
@@ -33,6 +33,19 @@ test('localized display name includes the original English patch name in parenth
   assert.equal(
     formatModDisplayName({ fileName: 'Asher.Patching.PrevStateFix.dll' }, english),
     'State Fix'
+  );
+});
+
+test('MusicReplacer shows localized name plus original English name', () => {
+  const pt = (key) => (key === 'mods.musicReplacer.name' ? 'Gerenciador de Músicas' : `t:${key}`);
+  assert.equal(
+    formatModDisplayName({ fileName: 'Asher.Patching.MusicReplacer.dll' }, pt),
+    'Gerenciador de Músicas (Music Replacer)'
+  );
+  const en = (key) => (key === 'mods.musicReplacer.name' ? 'Music Replacer' : `t:${key}`);
+  assert.equal(
+    formatModDisplayName({ fileName: 'Asher.Patching.MusicReplacer.dll' }, en),
+    'Music Replacer'
   );
 });
 
@@ -61,7 +74,7 @@ test('unknown module without metadata falls back to localized placeholders', () 
 
 test('modules are categorised as feature modules or gameplay patches', () => {
   assert.equal(
-    resolveModCategory({ fileName: 'Asher.Patching.Audio.dll' }),
+    resolveModCategory({ fileName: 'Asher.Patching.MusicReplacer.dll' }),
     'mods.category.feature'
   );
   assert.equal(
@@ -82,7 +95,7 @@ test('modules are categorised as feature modules or gameplay patches', () => {
 test('configurable modules are listed before gameplay patches and keep their order', () => {
   const input = [
     { fileName: 'Asher.Patching.IntroSkipper.dll' },
-    { fileName: 'Asher.Patching.Audio.dll' },
+    { fileName: 'Asher.Patching.MusicReplacer.dll' },
     { fileName: 'Asher.Patching.SwitchLang.dll' },
     { fileName: 'Asher.Patching.PrevStateFix.dll' },
     { fileName: 'Asher.Patching.ContentPatcher.dll' }
@@ -90,7 +103,7 @@ test('configurable modules are listed before gameplay patches and keep their ord
   assert.deepEqual(
     sortModsForDisplay(input).map((mod) => mod.fileName),
     [
-      'Asher.Patching.Audio.dll',
+      'Asher.Patching.MusicReplacer.dll',
       'Asher.Patching.SwitchLang.dll',
       'Asher.Patching.ContentPatcher.dll',
       'Asher.Patching.IntroSkipper.dll',
@@ -101,7 +114,7 @@ test('configurable modules are listed before gameplay patches and keep their ord
 
 test('every shipped module has an entry', () => {
   const expected = [
-    'Asher.Patching.Audio',
+    'Asher.Patching.MusicReplacer',
     'Asher.Patching.ContentPatcher',
     'Asher.Patching.DebugEnabler',
     'Asher.Patching.DisableAirSeek',

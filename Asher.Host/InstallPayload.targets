@@ -86,7 +86,7 @@
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.FullscreenSwitch\bin\x86\$(Configuration)\Asher.Patching.FullscreenSwitch.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableAirSeek\bin\x86\$(Configuration)\Asher.Patching.DisableAirSeek.dll" />
       <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.DisableDropDespawn\bin\x86\$(Configuration)\Asher.Patching.DisableDropDespawn.dll" />
-      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.Audio\bin\x86\$(Configuration)\Asher.Patching.Audio.dll" />
+      <_DefaultModDll Include="$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\bin\x86\$(Configuration)\Asher.Patching.MusicReplacer.dll" />
       <_ExistingDefaultModDll Include="@(_DefaultModDll)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
 
@@ -95,6 +95,8 @@
       <_StagedModDll Include="$(_InstallPayloadModsDir)\*.dll" Condition="Exists('$(_InstallPayloadModsDir)')" />
     </ItemGroup>
     <Delete Files="@(_StagedModDll)" ContinueOnError="true" />
+    <RemoveDir Directories="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+               Condition="Exists('$(_InstallPayloadModsDir)\Asher.Patching.Audio')" />
 
     <!-- Project bin outputs always win -->
     <Copy SourceFiles="@(_ExistingDefaultModDll)"
@@ -103,19 +105,19 @@
           OverwriteReadOnlyFiles="true" />
 
     <!-- Audio support folder: native FAudio only. The replacement config/assets are user content. -->
-    <MakeDir Directories="$(_InstallPayloadModsDir)\Asher.Patching.Audio" />
-    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\FAudio.dll"
-          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+    <MakeDir Directories="$(_InstallPayloadModsDir)\Asher.Patching.MusicReplacer" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\native\FAudio.dll"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.MusicReplacer"
           SkipUnchangedFiles="true"
-          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\FAudio.dll')" />
-    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\LICENSE"
-          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\native\FAudio.dll')" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\native\LICENSE"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.MusicReplacer"
           SkipUnchangedFiles="true"
-          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\LICENSE')" />
-    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.Audio\native\THIRD-PARTY-NOTICES.md"
-          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.Audio"
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\native\LICENSE')" />
+    <Copy SourceFiles="$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\native\THIRD-PARTY-NOTICES.md"
+          DestinationFolder="$(_InstallPayloadModsDir)\Asher.Patching.MusicReplacer"
           SkipUnchangedFiles="true"
-          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.Audio\native\THIRD-PARTY-NOTICES.md')" />
+          Condition="Exists('$(_RepoRoot)Patches\Asher.Patching.MusicReplacer\native\THIRD-PARTY-NOTICES.md')" />
 
     <!-- Distribution fallback: per-mod only when project output is still missing -->
     <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.DebugEnabler.dll"
@@ -158,11 +160,11 @@
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true"
           Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.SessionState.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.SessionState.dll')" />
-    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.Audio.dll"
+    <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.MusicReplacer.dll"
           DestinationFolder="$(_InstallPayloadModsDir)"
           SkipUnchangedFiles="false"
           OverwriteReadOnlyFiles="true"
-          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.Audio.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.Audio.dll')" />
+          Condition="!Exists('$(_InstallPayloadModsDir)\Asher.Patching.MusicReplacer.dll') AND Exists('$(_DistributionOut)DefaultMods\Asher.Patching.MusicReplacer.dll')" />
     <Copy SourceFiles="$(_DistributionOut)DefaultMods\Asher.Patching.PrevStateFix.dll"
           DestinationFolder="$(_InstallPayloadModsDir)"
           SkipUnchangedFiles="false"

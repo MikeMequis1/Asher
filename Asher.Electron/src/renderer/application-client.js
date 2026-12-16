@@ -195,6 +195,14 @@ export class ApplicationClient {
     return this.api.quitApp();
   }
 
+  scheduleCompleteCleanup() {
+    if (!this.api.scheduleCompleteCleanup) {
+      return Promise.resolve({ ok: false });
+    }
+
+    return this.api.scheduleCompleteCleanup();
+  }
+
   /**
    * @param {string} gameFolderPath
    * @returns {Promise<{ ok: boolean, reason?: string, message?: string }>}

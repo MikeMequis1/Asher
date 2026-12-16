@@ -55,22 +55,16 @@ Steam installs of Dust often already place these assemblies on the machine. Linu
 
 ## Included Patches
 
-Eight patch modules ship enabled. Each is an external mod loaded at runtime from `Asher/Mods/`:
+On a fresh installation, the only user-visible patches enabled by default are:
 
-- **Debug Menu Enabler** - `Tab` in the pause menu opens the debug menu
-- **Intro Skipper** - skips the ESRB rating, splash screens, and startup videos
-- **Graphics Deprofiler** - bypasses HiDef GPU profile restrictions
-- **Mute Voice Acting** - mutes voice acting while keeping other SFX
-- **Dust Storm Overheat Disabler** - prevents Dust Storm from overheating
-- **Prev State Fix** - resets the previous input states behind the known `InputKey.IsPressed` crash
 - **Language Switcher** - forces the language selected in Asher Settings
 - **Fullscreen Switch** - toggles fullscreen/window with the shortcut configured in Asher Settings (default `Alt+Enter`; double-click the field to record a new combination, reserved Windows chords are rejected)
+- **Discord Rich Presence** (Windows) - shows the current activity in Discord. Session State is installed enabled as its hidden dependency.
 
-Two optional gameplay mods are installed **disabled** in `Asher/Mods/disabled/` and can be turned
-on from the manager's mod list:
+All other bundled modules are installed **disabled** in `Asher/Mods/disabled/` and can be enabled
+from the Patch Manager's mod list:
 
-- **Disable Aerial Dust Storm Seeking** - stops Dust Storm from tracking airborne targets
-- **Disable Drop Despawn** - keeps dropped coins, equipment and materials in the world
+- **Debug Menu Enabler**, **Intro Skipper**, **Graphics Deprofiler**, **Mute Voice Acting**, **Dust Storm Overheat Disabler**, **Prev State Fix**, **Content Patcher**, **Music Replacer**, **Disable Aerial Dust Storm Seeking** and **Disable Drop Despawn**.
 
 ## Build & Distribution
 
@@ -125,7 +119,7 @@ non-proprietary FFmpeg build. The MIT license grants no rights to *Dust: An Elys
 assets, music, textures, executable or trademarks.
 
 ## AI-assisted development
-Asher is built with heavy AI assistance, primarily through **OpenCode**. AI helps with implementation, investigation, refactoring, testing, debugging, and documentation. Architecture, technical direction, scope, validation, and the final call on what ships stay human-directed. Check [❓ FAQ](https://mikesstash.com.br/asher/faq/) for a more detailed answer.
+Asher is built with AI assistance, helping with implementation, investigation, refactoring, testing, debugging, and documentation. Architecture, technical direction, scope, validation, and the final call on what ships is strictly **human-directed**. Check [❓ FAQ](https://mikesstash.com.br/asher/faq/) for more details.
 
 ## Documentation
 

@@ -1,5 +1,5 @@
 # Intended Linux managed payload modules (single source for build/staging/verification).
-# Windows-only Asher.Patching.Audio and RichPresence are intentionally not listed.
+# Windows-only Asher.Patching.MusicReplacer and RichPresence are intentionally not listed.
 Asher.Patching.ContentPatcher
 Asher.Patching.DebugEnabler
 Asher.Patching.DisableAirSeek

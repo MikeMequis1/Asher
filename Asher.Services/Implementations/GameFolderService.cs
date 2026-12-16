@@ -18,11 +18,21 @@ namespace Asher.Services.Implementations
         public GameFolderInfo DetectGameFolder()
         {
             var settings = AsherSettings.Load();
-            if (!string.IsNullOrWhiteSpace(settings.GameFolderPath))
+            var active = InstallationCatalog.FindActive(settings);
+            var configuredPath = active?.Path
+                                ?? (settings.Installations.Count == 0 ? settings.GameFolderPath : null);
+            var fromConfigured = TryGetValidPath(configuredPath, "Settings");
+            if (fromConfigured != null)
+                return fromConfigured;
+
+            // A stale legacy GameFolderPath never wins over validated catalog entries. Prefer a
+            // registered folder that is actually usable (executable present), never one that only
+            // happens to exist on disk.
+            foreach (var installation in settings.Installations)
             {
-                var fromSettings = TryGetPath(settings.GameFolderPath, "Settings");
-                if (fromSettings != null)
-                    return fromSettings;
+                var fromCatalog = TryGetValidPath(installation.Path, "Catalog");
+                if (fromCatalog != null)
+                    return fromCatalog;
             }
 
             var comparer = InstallationCatalog.GetComparer(PlatformInfo.Current.Kind);
@@ -66,9 +76,12 @@ namespace Asher.Services.Implementations
             return folders;
         }
 
-        private GameFolderInfo? TryGetPath(string? path, string source)
+        private GameFolderInfo? TryGetValidPath(string? path, string source)
         {
-            return !string.IsNullOrEmpty(path) && Directory.Exists(path) ? GetInfo(path, source) : null;
+            if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+                return null;
+            var info = GetInfo(path, source);
+            return info.IsValid ? info : null;
         }
 
         public GameFolderInfo GetInfo(string folderPath)

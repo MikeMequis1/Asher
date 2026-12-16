@@ -18,9 +18,19 @@ import {
   validatePackageListing
 } from './licensing-lib.mjs';
 import { validatePayload } from './payload-smoke-test.mjs';
+import { buildLeiaMe } from './write-leia-me.mjs';
 
 const electronRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(electronRoot, 'dist');
+const electronRequire = createRequire(path.join(electronRoot, 'package.json'));
+const packageJson = JSON.parse(fs.readFileSync(path.join(electronRoot, 'package.json'), 'utf8'));
+const packageVersion = packageJson.version;
+const expectedLeiaMe = buildLeiaMe(packageVersion);
+const expectedLeiaMeBuffer = Buffer.from(expectedLeiaMe, 'utf8');
+const expectedLeiaMeSha256 = crypto.createHash('sha256').update(expectedLeiaMeBuffer).digest('hex');
+const expectedCompanyName =
+  typeof packageJson.author === 'string' ? packageJson.author : packageJson.author?.name ?? null;
+const expectedCopyright = packageJson.build?.copyright ?? null;
 let packageDir = path.join(distDir, 'win-unpacked');
 let listingFile = null;
 
@@ -92,8 +102,85 @@ function validateNoDustGameFiles(dir, label) {
   }
 }
 
+function validateNoRedundantHostRuntime(dir, label) {
+  const duplicateDir = path.join(dir, 'resources', 'asher-host', 'win-x86');
+  if (fs.existsSync(duplicateDir)) {
+    fail(`${label} contains redundant resources/asher-host/win-x86 runtime copy`);
+  } else {
+    pass(`${label} contains no redundant win-x86 host runtime copy`);
+  }
+}
+
+function validateLeiaMeFile(dir, label) {
+  const filePath = path.join(dir, 'LEIA-ME.txt');
+  if (!fs.existsSync(filePath)) {
+    fail(`${label} missing LEIA-ME.txt`);
+    return;
+  }
+  const actual = fs.readFileSync(filePath);
+  if (actual.length !== expectedLeiaMeBuffer.length || !actual.equals(expectedLeiaMeBuffer)) {
+    fail(`${label} LEIA-ME.txt does not match the generated version ${packageVersion}`);
+    return;
+  }
+  pass(`${label} LEIA-ME.txt matches generated version ${packageVersion} (${expectedLeiaMeSha256})`);
+}
+
+function validateExeMetadata(dir, label) {
+  const exePath = path.join(dir, 'Asher.exe');
+  if (!fs.existsSync(exePath)) {
+    fail(`${label} missing Asher.exe for metadata validation`);
+    return;
+  }
+  let resedit;
+  try {
+    resedit = electronRequire('resedit');
+  } catch (err) {
+    fail(`resedit unavailable for ${label} metadata validation: ${err.message}`);
+    return;
+  }
+  try {
+    const executable = resedit.NtExecutable.from(fs.readFileSync(exePath));
+    const resources = resedit.NtExecutableResource.from(executable);
+    const versionList = resedit.Resource.VersionInfo.fromEntries(resources.entries);
+    if (versionList.length === 0) {
+      fail(`${label} Asher.exe has no PE version info`);
+      return;
+    }
+    const version = versionList[0];
+    const languages = version.getAllLanguagesForStringValues();
+    if (languages.length === 0) {
+      fail(`${label} Asher.exe PE version info has no string language`);
+      return;
+    }
+    const values = version.getStringValues(languages[0]);
+    const checks = [
+      ['ProductName', values.ProductName === 'Asher', values.ProductName],
+      ['FileDescription', values.FileDescription === 'Asher', values.FileDescription],
+      ['FileVersion', String(values.FileVersion ?? '').startsWith(packageVersion), values.FileVersion],
+      ['ProductVersion', String(values.ProductVersion ?? '').startsWith(packageVersion), values.ProductVersion],
+      ['InternalName', values.InternalName === 'Asher', values.InternalName],
+      ['OriginalFilename', !String(values.OriginalFilename ?? '').toLowerCase().includes('electron'), values.OriginalFilename],
+      ['CompanyName', !expectedCompanyName || values.CompanyName === expectedCompanyName, values.CompanyName],
+      ['LegalCopyright', !expectedCopyright || values.LegalCopyright === expectedCopyright, values.LegalCopyright]
+    ];
+    const failed = checks.filter(([, ok]) => !ok);
+    if (failed.length > 0) {
+      for (const [field, , actual] of failed) {
+        fail(`${label} Asher.exe PE metadata ${field} unexpected: ${JSON.stringify(actual)}`);
+      }
+    } else {
+      pass(`${label} Asher.exe PE metadata (${values.ProductName} ${values.FileVersion}, ${values.CompanyName})`);
+    }
+  } catch (err) {
+    fail(`could not read ${label} Asher.exe PE metadata: ${err.message}`);
+  }
+}
+
 validateWindowsPackageFiles(packageDir, 'unpacked package');
 validateNoDustGameFiles(packageDir, 'unpacked package');
+validateNoRedundantHostRuntime(packageDir, 'unpacked package');
+validateLeiaMeFile(packageDir, 'unpacked package');
+validateExeMetadata(packageDir, 'unpacked package');
 
 const ffmpegComponent = inventory.components
   .find((component) => component.id === 'electron')
@@ -123,7 +210,7 @@ function validateFfmpegBinary(dir, label) {
 }
 
 function validateFfmpegSourceArchive() {
-  const sourceName = `Asher-${JSON.parse(fs.readFileSync(path.join(electronRoot, 'package.json'), 'utf8')).version}-ffmpeg-source.zip`;
+  const sourceName = `Asher-${packageVersion}-ffmpeg-source.zip`;
   const sourcePath = path.join(distDir, sourceName);
   if (!fs.existsSync(sourcePath)) {
     fail(`missing FFmpeg corresponding-source archive ${sourceName}`);
@@ -235,6 +322,9 @@ if (fs.existsSync(distributionDir)) {
   validatePackagedPayload(distributionDir, 'Distribution/');
   validateWindowsPackageFiles(distributionDir, 'Distribution/');
   validateNoDustGameFiles(distributionDir, 'Distribution/');
+  validateNoRedundantHostRuntime(distributionDir, 'Distribution/');
+  validateLeiaMeFile(distributionDir, 'Distribution/');
+  validateExeMetadata(distributionDir, 'Distribution/');
   validateFfmpegBinary(distributionDir, 'Distribution/');
 }
 
@@ -248,9 +338,6 @@ if (listingFile) {
   if (listingFailures.length === 0) pass(`package listing ${listingFile}`);
   else for (const message of listingFailures) fail(message);
 } else if (fs.existsSync(distDir)) {
-  const packageVersion = JSON.parse(
-    fs.readFileSync(path.join(electronRoot, 'package.json'), 'utf8')
-  ).version;
   const expectedZipName = `Asher-${packageVersion}-win-x64.zip`;
   const zipName = fs.existsSync(path.join(distDir, expectedZipName)) ? expectedZipName : null;
   if (!zipName) {
@@ -268,6 +355,27 @@ if (listingFile) {
       const zipFailures = validatePackageListing(entries, 'windows', inventory);
       if (zipFailures.length === 0) pass(`zip ${zipName}`);
       else for (const message of zipFailures) fail(`${zipName}: ${message}`);
+      const leiaEntry = entries.find((entry) => {
+        const normalized = entry.replace(/\\/g, '/').replace(/^\.\//, '');
+        return normalized === 'LEIA-ME.txt' || normalized.endsWith('/LEIA-ME.txt');
+      });
+      if (!leiaEntry) {
+        fail(`${zipName} missing LEIA-ME.txt`);
+      } else {
+        const extractedLeia = spawnSync('tar', ['-xOf', zipPath, leiaEntry], {
+          maxBuffer: 4 * 1024 * 1024
+        });
+        if (extractedLeia.error || extractedLeia.status !== 0) {
+          fail(`${zipName} could not extract ${leiaEntry}`);
+        } else if (
+          extractedLeia.stdout.length !== expectedLeiaMeBuffer.length ||
+          !Buffer.from(extractedLeia.stdout).equals(expectedLeiaMeBuffer)
+        ) {
+          fail(`${zipName} LEIA-ME.txt does not match the generated version ${packageVersion}`);
+        } else {
+          pass(`${zipName} LEIA-ME.txt matches generated version ${packageVersion}`);
+        }
+      }
       const ffmpegEntry = entries.find((entry) => /(?:^|\/)ffmpeg\.dll$/i.test(entry));
       if (!ffmpegEntry) {
         fail(`${zipName} missing ffmpeg.dll`);
@@ -286,6 +394,39 @@ if (listingFile) {
           }
         }
       }
+    }
+  }
+
+  const setupPath = path.join(distDir, `Asher-Setup-${packageVersion}.exe`);
+  if (fs.existsSync(setupPath)) {
+    try {
+      const { getPath7za } = electronRequire('app-builder-lib/out/toolsets/7zip');
+      const sevenZip = await getPath7za();
+      const listResult = spawnSync(sevenZip, ['l', '-slt', setupPath], {
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024
+      });
+      if (listResult.error || listResult.status !== 0) {
+        fail(`could not list NSIS installer ${path.basename(setupPath)}`);
+      } else if (!listResult.stdout.split(/\r?\n/).some((line) => line.trim() === 'Path = LEIA-ME.txt')) {
+        fail(`${path.basename(setupPath)} missing LEIA-ME.txt`);
+      } else {
+        const extractedLeia = spawnSync(sevenZip, ['e', '-so', setupPath, 'LEIA-ME.txt'], {
+          maxBuffer: 4 * 1024 * 1024
+        });
+        if (extractedLeia.error || extractedLeia.status !== 0) {
+          fail(`could not extract LEIA-ME.txt from ${path.basename(setupPath)}`);
+        } else if (
+          extractedLeia.stdout.length !== expectedLeiaMeBuffer.length ||
+          !Buffer.from(extractedLeia.stdout).equals(expectedLeiaMeBuffer)
+        ) {
+          fail(`${path.basename(setupPath)} LEIA-ME.txt does not match the generated version ${packageVersion}`);
+        } else {
+          pass(`${path.basename(setupPath)} LEIA-ME.txt matches generated version ${packageVersion}`);
+        }
+      }
+    } catch (err) {
+      fail(`could not verify NSIS installer LEIA-ME.txt: ${err.message}`);
     }
   }
 }

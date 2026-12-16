@@ -48,6 +48,7 @@ namespace Asher.Host.Jsonl
             public const string RebuildStaging = "rebuildStaging";
             public const string RefreshStaging = "refreshStaging";
             public const string RemoveStaging = "removeStaging";
+            public const string LaunchStaging = "launchStaging";
             public const string ResolveStagingFolder = "resolveStagingFolder";
             public const string GetMods = "getMods";
             public const string SetModEnabled = "setModEnabled";
@@ -57,13 +58,21 @@ namespace Asher.Host.Jsonl
             public const string UpdateContentReplacement = "updateContentReplacement";
             public const string RemoveContentReplacement = "removeContentReplacement";
             public const string SetContentReplacementEnabled = "setContentReplacementEnabled";
-            public const string GetAudioManagerState = "getAudioManagerState";
-            public const string ImportAudioReplacement = "importAudioReplacement";
-            public const string RemoveAudioReplacement = "removeAudioReplacement";
-            public const string SetAudioReplacementGain = "setAudioReplacementGain";
-            public const string InspectAudioFile = "inspectAudioFile";
+            public const string GetMusicReplacerState = "getMusicReplacerState";
+            public const string ImportMusicReplacement = "importMusicReplacement";
+            public const string RemoveMusicReplacement = "removeMusicReplacement";
+            public const string SetMusicReplacementGain = "setMusicReplacementGain";
+            public const string InspectMusicFile = "inspectMusicFile";
+            // Legacy method names remain accepted during upgrades.
+            public const string LegacyGetAudioManagerState = "getAudioManagerState";
+            public const string LegacyImportAudioReplacement = "importAudioReplacement";
+            public const string LegacyRemoveAudioReplacement = "removeAudioReplacement";
+            public const string LegacySetAudioReplacementGain = "setAudioReplacementGain";
+            public const string LegacyInspectAudioFile = "inspectAudioFile";
             public const string Install = "install";
             public const string Uninstall = "uninstall";
+            public const string ListPendingUninstalls = "listPendingUninstalls";
+            public const string RetryCompleteUninstall = "retryCompleteUninstall";
             public const string LaunchGame = "launchGame";
             public const string MarkInstalled = "markInstalled";
             public const string MarkUninstalled = "markUninstalled";

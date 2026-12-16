@@ -86,7 +86,8 @@ namespace Asher.Host.TestClient
             failures += TestDetectGameFolder(writer, reader);
             failures += TestGetInstallState(writer, reader);
             failures += TestGetMods(writer, reader);
-            failures += TestGetAudioManagerState(writer, reader);
+            failures += TestGetMusicReplacerState(writer, reader);
+            failures += TestGetLegacyAudioManagerState(writer, reader);
             failures += TestInvalidRequest(writer, reader);
             failures += TestInstallProgress(writer, reader);
             failures += TestCancellation(writer, reader);
@@ -259,16 +260,29 @@ namespace Asher.Host.TestClient
             return response.Success ? 0 : 1;
         }
 
-        private static int TestGetAudioManagerState(StreamWriter writer, StreamReader reader)
+        private static int TestGetMusicReplacerState(StreamWriter writer, StreamReader reader)
         {
-            WriteRequest(writer, "audio-state", "getAudioManagerState");
+            WriteRequest(writer, "audio-state", "getMusicReplacerState");
             var response = ReadResponse(reader, "audio-state");
             if (response.Success)
             {
-                Console.Error.WriteLine("[OK] getAudioManagerState");
+                Console.Error.WriteLine("[OK] getMusicReplacerState");
                 return 0;
             }
-            Console.Error.WriteLine("[FAIL] getAudioManagerState");
+            Console.Error.WriteLine("[FAIL] getMusicReplacerState");
+            return 1;
+        }
+
+        private static int TestGetLegacyAudioManagerState(StreamWriter writer, StreamReader reader)
+        {
+            WriteRequest(writer, "audio-state-legacy", "getAudioManagerState");
+            var response = ReadResponse(reader, "audio-state-legacy");
+            if (response.Success)
+            {
+                Console.Error.WriteLine("[OK] legacy getAudioManagerState alias");
+                return 0;
+            }
+            Console.Error.WriteLine("[FAIL] legacy getAudioManagerState alias");
             return 1;
         }
 

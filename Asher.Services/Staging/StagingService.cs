@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using Asher.Core;
 using Asher.Core.Installations;
 using Asher.Core.Models;
 using Asher.Core.Platform;
 using Asher.Runtime.Staging;
 using Asher.Services.Application;
+using Asher.Services.Installations;
 using Asher.Services.Interfaces;
 
 namespace Asher.Services.Staging
@@ -22,6 +24,7 @@ namespace Asher.Services.Staging
         StagingValidation Refresh(string stagingId);
         OperationResult Remove(string stagingId, bool confirmed, bool preserveSaves);
         OperationResult ResolveFolder(string stagingId, out string path);
+        OperationResult ResolveLaunch(string stagingId, out string workingCopyPath, out string savesPath);
         bool IsSessionActive();
         string DefaultStagingRoot { get; }
     }
@@ -34,6 +37,7 @@ namespace Asher.Services.Staging
         public const string StatusIncomplete = "incomplete";
         public const string StatusCorrupted = "corrupted";
         public const string StatusFailed = "failed";
+        public const int CurrentFingerprintVersion = 3;
 
         private static readonly string[] CriticalRelativePaths =
         {
@@ -42,7 +46,23 @@ namespace Asher.Services.Staging
             "Asher/0Harmony.dll"
         };
 
-        private static readonly string[] FingerprintExclusions =
+        // Source GOG files that the staging copy is derived from. The old Asher install is not
+        // copied into a fresh staging, so it must not affect the source-change fingerprint.
+        private static readonly string[] SourceFingerprintExclusions =
+        {
+            "Asher",
+            "Asher.Backup",
+            "Asher.App",
+            "unins000.dat",
+            "unins000.exe",
+            "unins000.ini",
+            "unins000.msg",
+            "Uninstall-Asher.cmd",
+            "Uninstall-Asher.ps1"
+        };
+
+        // Files generated or changed while the staging copy runs.
+        private static readonly string[] WorkingCopyExclusions =
         {
             "Asher/AsherLogs",
             "Asher/Asher.Backup",
@@ -60,18 +80,23 @@ namespace Asher.Services.Staging
         private readonly IStagingLog _log = new NullLog();
         private readonly IWorkingCopyBuilder? _builder;
         private readonly Func<bool>? _sessionActiveProbe;
-        private readonly object _operationLock = new object();
+        private readonly IGameInstallationService? _installer;
+        private readonly OperationGate _gate;
 
         public StagingService(
             ISettingsService settings,
             IPlatformInfo platform,
             IWorkingCopyBuilder? builder = null,
-            Func<bool>? sessionActiveProbe = null)
+            Func<bool>? sessionActiveProbe = null,
+            IGameInstallationService? installer = null,
+            OperationGate? gate = null)
         {
             _settings = settings;
             _platform = platform;
             _builder = builder;
             _sessionActiveProbe = sessionActiveProbe;
+            _installer = installer;
+            _gate = gate ?? new OperationGate();
         }
 
         public string DefaultStagingRoot =>
@@ -131,6 +156,25 @@ namespace Asher.Services.Staging
             string installationId,
             string? stagingRoot = null,
             string? displayName = null)
+        {
+            if (!_gate.TryEnter())
+                return FailedProfile(string.Empty, installationId, string.Empty,
+                    "another staging operation is already running");
+
+            try
+            {
+                return CreateCore(installationId, stagingRoot, displayName);
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
+        private StagingProfile CreateCore(
+            string installationId,
+            string? stagingRoot,
+            string? displayName)
         {
             var settings = _settings.Load();
             var installation = settings.Installations?.FirstOrDefault(i => i.Id == installationId);
@@ -197,7 +241,7 @@ namespace Asher.Services.Staging
             {
                 var source = CaptureSource(sourcePath);
                 profile.SourceFingerprint = source.Fingerprint;
-                profile.FingerprintVersion = 2;
+                profile.FingerprintVersion = CurrentFingerprintVersion;
                 profile.SourceFileCount = source.FileCount;
                 profile.SourceByteCount = source.ByteCount;
 
@@ -209,7 +253,10 @@ namespace Asher.Services.Staging
                     layout.GameCopyPath,
                     layout.WorkingCopyManifestPath,
                     _platform.GameExecutableName,
-                    _platform.RealGameExecutableName);
+                    _platform.RealGameExecutableName)
+                {
+                    PrepareForFreshInstall = true
+                };
 
                 var builder = _builder ?? new WorkingCopyBuilder(new WindowsPathInspector(), _log);
                 var copy = builder.Build(request);
@@ -218,19 +265,24 @@ namespace Asher.Services.Staging
                 if (copy.Distribution != GameDistribution.Gog)
                     return MarkFailed(profile, "distribution changed during staging creation: " + copy.Distribution);
 
-                profile.FileCount = copy.FilesCopied;
-                profile.ByteCount = copy.BytesCopied;
+                var installed = InstallFreshAsher(layout.GameCopyPath);
+                if (!installed.Success)
+                    return MarkFailed(profile, "fresh install failed: " + installed.ErrorMessage);
+                var exeError = VerifyInstalledOriginalExecutable(layout.GameCopyPath, copy.EntryHash);
+                if (exeError != null)
+                    return MarkFailed(profile, exeError);
+                if (SourceChangedSince(sourcePath, profile.SourceFingerprint))
+                    return MarkFailed(profile, "source changed during staging creation");
+
                 profile.CriticalHashes = CaptureCriticalHashes(layout.GameCopyPath);
 
-                // Full-hash baseline for non-critical files.
+                // Full-hash baseline for non-critical files. The fresh install writes the current
+                // build's runtime/mods, so this baseline is the working copy itself, not the old GOG
+                // Asher folder.
                 var fullCheck = new FullCopyCheck();
                 var copyHashes = CaptureWorkingCopyHashes(layout.GameCopyPath, fullCheck);
-                foreach (var pair in copyHashes)
-                {
-                    var sourceFile = Path.Combine(sourcePath, pair.Key.Replace('/', Path.DirectorySeparatorChar));
-                    if (!File.Exists(sourceFile) || !string.Equals(Hash(sourceFile), pair.Value, StringComparison.OrdinalIgnoreCase))
-                        return MarkFailed(profile, "full integrity check failed during creation: " + pair.Key);
-                }
+                profile.FileCount = fullCheck.FilesChecked;
+                profile.ByteCount = fullCheck.BytesChecked;
                 WriteHashManifest(Path.Combine(layout.Root, "hashes.txt"), copyHashes);
                 profile.HashManifestVersion = 1;
                 profile.Status = StatusReady;
@@ -247,11 +299,21 @@ namespace Asher.Services.Staging
 
         public StagingProfile Rebuild(string stagingId)
         {
-            if (!Monitor.TryEnter(_operationLock))
+            if (!_gate.TryEnter())
                 return FailedProfile(string.Empty, string.Empty, string.Empty, "another staging operation is already running");
 
             try
             {
+                return RebuildCore(stagingId);
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
+        private StagingProfile RebuildCore(string stagingId)
+        {
                 var settings = _settings.Load();
                 var previous = settings.StagingProfiles?.FirstOrDefault(p => string.Equals(p.Id, stagingId, StringComparison.Ordinal));
                 if (previous == null)
@@ -316,7 +378,7 @@ namespace Asher.Services.Staging
                 {
                     var source = CaptureSource(sourcePath);
                     next.SourceFingerprint = source.Fingerprint;
-                    next.FingerprintVersion = 2;
+                    next.FingerprintVersion = CurrentFingerprintVersion;
                     next.SourceFileCount = source.FileCount;
                     next.SourceByteCount = source.ByteCount;
 
@@ -326,7 +388,10 @@ namespace Asher.Services.Staging
                         layout.GameCopyPath,
                         layout.WorkingCopyManifestPath,
                         _platform.GameExecutableName,
-                        _platform.RealGameExecutableName);
+                        _platform.RealGameExecutableName)
+                    {
+                        PrepareForFreshInstall = true
+                    };
                     var builder = _builder ?? new WorkingCopyBuilder(new WindowsPathInspector(), _log);
                     var copy = builder.Build(request);
                     if (!copy.Success)
@@ -342,26 +407,32 @@ namespace Asher.Services.Staging
                             "distribution changed during rebuild: " + copy.Distribution);
                     }
 
-                    next.FileCount = copy.FilesCopied;
-                    next.ByteCount = copy.BytesCopied;
+                    var installed = InstallFreshAsher(layout.GameCopyPath);
+                    if (!installed.Success)
+                    {
+                        Cleanup(layout.Root);
+                        return FailedProfile(string.Empty, previous.SourceInstallationId, sourcePath,
+                            "rebuild fresh install failed: " + installed.ErrorMessage);
+                    }
+                    var exeError = VerifyInstalledOriginalExecutable(layout.GameCopyPath, copy.EntryHash);
+                    if (exeError != null)
+                    {
+                        Cleanup(layout.Root);
+                        return FailedProfile(string.Empty, previous.SourceInstallationId, sourcePath, exeError);
+                    }
+                    if (SourceChangedSince(sourcePath, next.SourceFingerprint))
+                    {
+                        Cleanup(layout.Root);
+                        return FailedProfile(string.Empty, previous.SourceInstallationId, sourcePath,
+                            "source changed during rebuild");
+                    }
+
                     next.CriticalHashes = CaptureCriticalHashes(layout.GameCopyPath);
 
                     var fullCheck = new FullCopyCheck();
                     var copyHashes = CaptureWorkingCopyHashes(layout.GameCopyPath, fullCheck);
-                    foreach (var pair in copyHashes)
-                    {
-                        var sourceFile = Path.Combine(
-                            sourcePath,
-                            pair.Key.Replace('/', Path.DirectorySeparatorChar));
-                        if (!File.Exists(sourceFile)
-                            || !string.Equals(Hash(sourceFile), pair.Value, StringComparison.OrdinalIgnoreCase))
-                        {
-                            Cleanup(layout.Root);
-                            return FailedProfile(string.Empty, previous.SourceInstallationId, sourcePath,
-                                "rebuild integrity check failed: " + pair.Key);
-                        }
-                    }
-
+                    next.FileCount = fullCheck.FilesChecked;
+                    next.ByteCount = fullCheck.BytesChecked;
                     WriteHashManifest(Path.Combine(layout.Root, "hashes.txt"), copyHashes);
                     next.HashManifestVersion = 1;
                     next.Status = StatusReady;
@@ -400,12 +471,43 @@ namespace Asher.Services.Staging
                     return FailedProfile(string.Empty, previous.SourceInstallationId, sourcePath,
                         ex.GetType().Name + ": " + ex.Message);
                 }
-            }
-            finally
-            {
-                Monitor.Exit(_operationLock);
-            }
         }
+
+        private OperationResult InstallFreshAsher(string workingCopyPath)
+        {
+            if (_installer == null)
+                return OperationResult.Failed("Fresh staging installer is not configured.");
+
+            var result = _installer.InstallAsync(
+                new GameFolderInfo
+                {
+                    Path = workingCopyPath,
+                    IsValid = true,
+                    Source = "staging"
+                },
+                new Progress<InstallationProgress>(_ => { })).GetAwaiter().GetResult();
+            if (result.Success)
+                return OperationResult.Succeeded();
+            return OperationResult.Failed(result.Message ?? "Asher installation failed.");
+        }
+
+        private string? VerifyInstalledOriginalExecutable(string workingCopyPath, string? expectedHash)
+        {
+            if (!_platform.UsesLauncherSwap || string.IsNullOrWhiteSpace(_platform.RealGameExecutableName))
+                return null;
+
+            var realExePath = Path.Combine(workingCopyPath, _platform.RealGameExecutableName);
+            if (!File.Exists(realExePath))
+                return "Fresh install did not preserve the original game executable.";
+
+            if (!string.IsNullOrWhiteSpace(expectedHash)
+                && !string.Equals(Hash(realExePath), expectedHash, StringComparison.OrdinalIgnoreCase))
+                return "Fresh install changed the preserved original game executable.";
+            return null;
+        }
+
+        private static bool SourceChangedSince(string sourcePath, string expectedFingerprint) =>
+            !string.Equals(CaptureSource(sourcePath).Fingerprint, expectedFingerprint, StringComparison.OrdinalIgnoreCase);
 
         private static void Cleanup(string root)
         {
@@ -419,6 +521,30 @@ namespace Asher.Services.Staging
         }
 
         public StagingValidation Validate(string stagingId, bool full = false)
+        {
+            if (!_gate.TryEnter())
+            {
+                return new StagingValidation
+                {
+                    StagingId = stagingId,
+                    Status = StatusFailed,
+                    Message = "another staging operation is already running",
+                    FullValidation = full,
+                    CheckedAtUtc = DateTime.UtcNow
+                };
+            }
+
+            try
+            {
+                return ValidateCore(stagingId, full);
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
+        private StagingValidation ValidateCore(string stagingId, bool full)
         {
             var profile = ReloadProfile(stagingId);
             if (profile == null)
@@ -492,7 +618,7 @@ namespace Asher.Services.Staging
 
                 if (fullResult.BaselineCreated)
                 {
-                    validation.Diagnosis = "hash baseline created from the original installation; ";
+                    validation.Diagnosis = "hash baseline created from the working copy; ";
                 }
             }
 
@@ -506,16 +632,18 @@ namespace Asher.Services.Staging
             var source = CaptureSource(profile.SourcePath);
             validation.SourceChanged = !string.Equals(source.Fingerprint, profile.SourceFingerprint, StringComparison.OrdinalIgnoreCase);
 
-            // One-time migration for profiles created before fingerprint policy v2 (which excludes
-            // runtime-managed Asher config). Only runs while the copy is intact.
-            if (validation.SourceChanged && profile.FingerprintVersion < 2 && validation.CopyIntact)
+            // One-time migration for profiles created before fingerprint policy v3 (which ignores
+            // the old Asher install that fresh staging no longer copies). Only runs while intact.
+            if (validation.SourceChanged
+                && profile.FingerprintVersion < CurrentFingerprintVersion
+                && validation.CopyIntact)
             {
                 profile.SourceFingerprint = source.Fingerprint;
                 profile.SourceFileCount = source.FileCount;
                 profile.SourceByteCount = source.ByteCount;
-                profile.FingerprintVersion = 2;
+                profile.FingerprintVersion = CurrentFingerprintVersion;
                 validation.SourceChanged = false;
-                validation.Diagnosis = "fingerprint policy migrated to v2; " + validation.Diagnosis;
+                validation.Diagnosis = "fingerprint policy migrated to v" + CurrentFingerprintVersion + "; " + validation.Diagnosis;
                 profile.LastError = string.Empty;
             }
 
@@ -526,8 +654,8 @@ namespace Asher.Services.Staging
 
             validation.Status = validation.SourceChanged ? StatusOutdated : StatusReady;
             validation.Message = validation.SourceChanged
-                ? "The original installation changed since this staging was created."
-                : "Staging is ready and matches the original installation.";
+                ? "The source game files changed since this staging was created."
+                : "Staging is ready and matches the source game files.";
             return PersistValidation(profile, validation);
         }
 
@@ -568,6 +696,69 @@ namespace Asher.Services.Staging
             return Validate(stagingId, full: false);
         }
 
+        public static bool IsLaunchableStatus(string status) =>
+            string.Equals(status, StatusReady, StringComparison.Ordinal)
+            || string.Equals(status, StatusOutdated, StringComparison.Ordinal);
+
+        public OperationResult ResolveLaunch(string stagingId, out string workingCopyPath, out string savesPath)
+        {
+            workingCopyPath = string.Empty;
+            savesPath = string.Empty;
+            var profile = ReloadProfile(stagingId);
+            if (profile == null)
+                return OperationResult.Failed("Staging profile not found.");
+            return ResolveLaunchProfile(profile, out workingCopyPath, out savesPath);
+        }
+
+        private OperationResult ResolveLaunchProfile(
+            StagingProfile profile,
+            out string workingCopyPath,
+            out string savesPath)
+        {
+            workingCopyPath = string.Empty;
+            savesPath = string.Empty;
+            if (!IsLaunchableStatus(profile.Status))
+                return OperationResult.Failed("Staging profile is not ready to launch (" + profile.Status + ").");
+
+            try
+            {
+                var root = StagingPaths.RequireAbsolute(profile.RootPath, "staging root");
+                var stagingRoot = StagingPaths.RequireAbsolute(
+                    Path.GetDirectoryName(Path.GetDirectoryName(root)!)!, "staging root");
+                if (!StagingPaths.IsUnder(stagingRoot, root)
+                    || string.Equals(stagingRoot, root, StringComparison.OrdinalIgnoreCase))
+                    return OperationResult.Failed("Staging root escapes the validated staging directory.");
+
+                var workingCopy = StagingPaths.RequireAbsolute(profile.WorkingCopyPath, "working copy");
+                var saves = StagingPaths.RequireAbsolute(profile.SavesPath, "staging saves");
+                if (!StagingPaths.IsUnder(root, workingCopy)
+                    || string.Equals(root, workingCopy, StringComparison.OrdinalIgnoreCase))
+                    return OperationResult.Failed("Staging working copy escapes the validated staging directory.");
+                if (!StagingPaths.IsUnder(root, saves)
+                    || string.Equals(root, saves, StringComparison.OrdinalIgnoreCase))
+                    return OperationResult.Failed("Staging saves folder escapes the validated staging directory.");
+
+                if (!Directory.Exists(workingCopy))
+                    return OperationResult.Failed("Staging working copy is missing.");
+                if (!File.Exists(Path.Combine(workingCopy, _platform.GameExecutableName)))
+                    return OperationResult.Failed("Staging working copy executable is missing.");
+                if (!Directory.Exists(saves))
+                    return OperationResult.Failed("Staging saves folder is missing.");
+
+                var reparse = new WindowsPathInspector().FindReparsePoint(root);
+                if (reparse != null)
+                    return OperationResult.Failed("Staging folder contains a reparse point.");
+
+                workingCopyPath = workingCopy;
+                savesPath = saves;
+                return OperationResult.Succeeded();
+            }
+            catch (StagingPathException ex)
+            {
+                return OperationResult.Failed(ex.Message);
+            }
+        }
+
         public bool IsSessionActive()
         {
             if (_sessionActiveProbe != null) return _sessionActiveProbe();
@@ -589,6 +780,21 @@ namespace Asher.Services.Staging
         }
 
         public OperationResult Remove(string stagingId, bool confirmed, bool preserveSaves)
+        {
+            if (!_gate.TryEnter())
+                return OperationResult.Failed("another staging operation is already running");
+
+            try
+            {
+                return RemoveCore(stagingId, confirmed, preserveSaves);
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
+        private OperationResult RemoveCore(string stagingId, bool confirmed, bool preserveSaves)
         {
             var profile = ReloadProfile(stagingId);
             if (profile == null) return OperationResult.Failed("Staging profile not found.");
@@ -628,9 +834,11 @@ namespace Asher.Services.Staging
                 if (Directory.Exists(root)) Directory.Delete(root, true);
 
                 var settings = _settings.Load();
+                var removedActive = settings.StagingProfiles?.Any(
+                    p => string.Equals(p.Id, stagingId, StringComparison.Ordinal) && p.IsActive) ?? false;
                 var removed = settings.StagingProfiles?.RemoveAll(
                     p => string.Equals(p.Id, stagingId, StringComparison.Ordinal)) ?? 0;
-                if (removed > 0 && !settings.StagingProfiles!.Any(
+                if (removed > 0 && removedActive && !settings.StagingProfiles!.Any(
                         p => string.Equals(p.SourceInstallationId, profile.SourceInstallationId, StringComparison.Ordinal)
                              && p.IsActive))
                 {
@@ -672,24 +880,10 @@ namespace Asher.Services.Staging
 
                 if (expected.Count == 0)
                 {
-                    // Compatibility with profiles created before the full-hash manifest: use the
-                    // original installation as the baseline, but only when every file matches.
-                    foreach (var pair in actual)
-                    {
-                        var sourcePath = Path.Combine(profile.SourcePath, pair.Key.Replace('/', Path.DirectorySeparatorChar));
-                        if (!File.Exists(sourcePath))
-                        {
-                            check.Incomplete = true;
-                            check.Message = "Working copy has a file that is not in the original installation: " + pair.Key;
-                            return check;
-                        }
-                        if (!string.Equals(Hash(sourcePath), pair.Value, StringComparison.OrdinalIgnoreCase))
-                        {
-                            check.Message = "Working copy differs from the original installation: " + pair.Key;
-                            return check;
-                        }
-                    }
-
+                    // Legacy profiles (or a deleted manifest) get a baseline from the working copy.
+                    // Fresh staging intentionally contains the current build's Asher files, which
+                    // differ from the original GOG installation, so comparing them to source would
+                    // be wrong.
                     WriteHashManifest(manifestPath, actual);
                     profile.HashManifestVersion = 1;
                     check.BaselineCreated = true;
@@ -741,18 +935,25 @@ namespace Asher.Services.Staging
 
         private static Dictionary<string, string> CaptureWorkingCopyHashes(string root, FullCopyCheck check)
         {
-            var hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            var hashes = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            long filesChecked = 0;
+            long bytesChecked = 0;
+            var files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToArray();
+            Parallel.ForEach(files, file =>
             {
                 var attributes = File.GetAttributes(file);
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                     throw new IOException("reparse point inside working copy: " + file);
                 var relative = file.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar).Replace('\\', '/');
+                // Logs, config, cache and backups are written while the staging copy runs.
+                if (IsExcluded(relative, WorkingCopyExclusions)) return;
                 hashes[relative] = Hash(file);
-                check.FilesChecked++;
-                check.BytesChecked += new FileInfo(file).Length;
-            }
-            return hashes;
+                Interlocked.Increment(ref filesChecked);
+                Interlocked.Add(ref bytesChecked, new FileInfo(file).Length);
+            });
+            check.FilesChecked = (int)filesChecked;
+            check.BytesChecked = bytesChecked;
+            return new Dictionary<string, string>(hashes, StringComparer.OrdinalIgnoreCase);
         }
 
         private static Dictionary<string, string> ReadHashManifest(string path)
@@ -817,7 +1018,7 @@ namespace Asher.Services.Staging
             foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
             {
                 var relative = file.Substring(source.Length).TrimStart(Path.DirectorySeparatorChar);
-                if (IsExcluded(relative)) continue;
+                if (IsExcluded(relative, SourceFingerprintExclusions)) continue;
                 var info = new FileInfo(file);
                 snapshot.FileCount++;
                 snapshot.ByteCount += info.Length;
@@ -833,10 +1034,10 @@ namespace Asher.Services.Staging
             return snapshot;
         }
 
-        private static bool IsExcluded(string relative)
+        private static bool IsExcluded(string relative, string[] exclusions)
         {
             var normalized = relative.Replace('\\', '/');
-            foreach (var exclusion in FingerprintExclusions)
+            foreach (var exclusion in exclusions)
             {
                 if (string.Equals(normalized, exclusion, StringComparison.OrdinalIgnoreCase)) return true;
                 if (normalized.StartsWith(exclusion + "/", StringComparison.OrdinalIgnoreCase)) return true;

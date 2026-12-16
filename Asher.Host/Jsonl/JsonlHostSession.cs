@@ -75,17 +75,23 @@ namespace Asher.Host.Jsonl
                 or JsonlProtocol.Methods.SetModEnabled
                 or JsonlProtocol.Methods.GetContentPatcherState
                 or JsonlProtocol.Methods.GetContentReplacements
-                or JsonlProtocol.Methods.GetAudioManagerState
-                or JsonlProtocol.Methods.ImportAudioReplacement
-                or JsonlProtocol.Methods.RemoveAudioReplacement
-                or JsonlProtocol.Methods.SetAudioReplacementGain
-                or JsonlProtocol.Methods.InspectAudioFile
+                or JsonlProtocol.Methods.GetMusicReplacerState
+                or JsonlProtocol.Methods.LegacyGetAudioManagerState
+                or JsonlProtocol.Methods.ImportMusicReplacement
+                or JsonlProtocol.Methods.LegacyImportAudioReplacement
+                or JsonlProtocol.Methods.RemoveMusicReplacement
+                or JsonlProtocol.Methods.LegacyRemoveAudioReplacement
+                or JsonlProtocol.Methods.SetMusicReplacementGain
+                or JsonlProtocol.Methods.LegacySetAudioReplacementGain
+                or JsonlProtocol.Methods.InspectMusicFile
+                or JsonlProtocol.Methods.LegacyInspectAudioFile
                 or JsonlProtocol.Methods.AddContentReplacement
                 or JsonlProtocol.Methods.UpdateContentReplacement
                 or JsonlProtocol.Methods.RemoveContentReplacement
                 or JsonlProtocol.Methods.SetContentReplacementEnabled
                 or JsonlProtocol.Methods.Install
                 or JsonlProtocol.Methods.Uninstall
+                or JsonlProtocol.Methods.RetryCompleteUninstall
                 or JsonlProtocol.Methods.DetectGameFolder
                 or JsonlProtocol.Methods.ScanInstallations
                 or JsonlProtocol.Methods.CreateStaging
@@ -93,6 +99,7 @@ namespace Asher.Host.Jsonl
                 or JsonlProtocol.Methods.RemoveStaging
                 or JsonlProtocol.Methods.ValidateStaging
                 or JsonlProtocol.Methods.RefreshStaging
+                or JsonlProtocol.Methods.LaunchStaging
                 or JsonlProtocol.Methods.SaveSettings
                 or JsonlProtocol.Methods.MarkInstalled
                 or JsonlProtocol.Methods.MarkUninstalled
@@ -217,7 +224,18 @@ namespace Asher.Host.Jsonl
 
                     try
                     {
-                        _application.SaveSettings(settings);
+                        var saveResult = _application.SaveSettings(settings);
+                        if (!saveResult.Success)
+                        {
+                            await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                            {
+                                Code = string.IsNullOrWhiteSpace(saveResult.ErrorCode)
+                                    ? JsonlProtocol.ErrorCodes.ApplicationError
+                                    : saveResult.ErrorCode!,
+                                Message = saveResult.ErrorMessage ?? "Settings could not be saved."
+                            });
+                            return;
+                        }
                     }
                     catch (ArgumentException ex)
                     {
@@ -494,6 +512,40 @@ namespace Asher.Host.Jsonl
                     return;
                 }
 
+                case JsonlProtocol.Methods.LaunchStaging:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("stagingId", out var stagingElement)
+                        || string.IsNullOrWhiteSpace(stagingElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "launchStaging requires params.stagingId.");
+                        return;
+                    }
+
+                    var result = _application.LaunchStaging(stagingElement.GetString()!);
+                    if (result.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, true, result, null);
+                        return;
+                    }
+
+                    var code = string.IsNullOrWhiteSpace(result.ErrorCode)
+                        ? JsonlProtocol.ErrorCodes.ApplicationError
+                        : result.ErrorCode!;
+                    var parameters = result.ErrorParams?.ToDictionary(pair => pair.Key, pair => pair.Value);
+                    LogDiagnostic($"launchStaging failed code={code}: {result.ErrorMessage}");
+                    string? detail = null;
+                    parameters?.TryGetValue("detail", out detail);
+                    await WriteResponseAsync(request.RequestId, false, result, new JsonlError
+                    {
+                        Code = code,
+                        Message = result.ErrorMessage ?? "Staging launch failed.",
+                        Params = parameters,
+                        Details = detail
+                    });
+                    return;
+                }
+
                 case JsonlProtocol.Methods.ValidateStaging:
                 case JsonlProtocol.Methods.RefreshStaging:
                 {
@@ -630,21 +682,23 @@ namespace Asher.Host.Jsonl
                     });
                     return;
 
-                case JsonlProtocol.Methods.GetAudioManagerState:
+                case JsonlProtocol.Methods.GetMusicReplacerState:
+                case JsonlProtocol.Methods.LegacyGetAudioManagerState:
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
-                        var state = await _application.GetAudioManagerStateAsync(ct);
+                        var state = await _application.GetMusicReplacerStateAsync(ct);
                         return (object)state;
                     });
                     return;
 
-                case JsonlProtocol.Methods.ImportAudioReplacement:
+                case JsonlProtocol.Methods.ImportMusicReplacement:
+                case JsonlProtocol.Methods.LegacyImportAudioReplacement:
                 {
                     if (!request.Params.TryGetProperty("cue", out var cueElement)
                         || !request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
                     {
                         await WriteInvalidParamsAsync(request.RequestId,
-                            "importAudioReplacement requires params.cue and params.sourceFilePath.");
+                            "importMusicReplacement requires params.cue and params.sourceFilePath.");
                         return;
                     }
                     var cue = cueElement.GetString();
@@ -657,18 +711,19 @@ namespace Asher.Host.Jsonl
                     }
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
-                        var result = await _application.ImportAudioReplacementAsync(cue, sourceFilePath, ct);
+                        var result = await _application.ImportMusicReplacementAsync(cue, sourceFilePath, ct);
                         return (object)result;
                     });
                     return;
                 }
 
-                case JsonlProtocol.Methods.RemoveAudioReplacement:
+                case JsonlProtocol.Methods.RemoveMusicReplacement:
+                case JsonlProtocol.Methods.LegacyRemoveAudioReplacement:
                 {
                     if (!request.Params.TryGetProperty("cue", out var cueElement))
                     {
                         await WriteInvalidParamsAsync(request.RequestId,
-                            "removeAudioReplacement requires params.cue.");
+                            "removeMusicReplacement requires params.cue.");
                         return;
                     }
                     var cue = cueElement.GetString();
@@ -680,19 +735,20 @@ namespace Asher.Host.Jsonl
                     }
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
-                        var result = await _application.RemoveAudioReplacementAsync(cue, ct);
+                        var result = await _application.RemoveMusicReplacementAsync(cue, ct);
                         return (object)result;
                     });
                     return;
                 }
 
-                case JsonlProtocol.Methods.SetAudioReplacementGain:
+                case JsonlProtocol.Methods.SetMusicReplacementGain:
+                case JsonlProtocol.Methods.LegacySetAudioReplacementGain:
                 {
                     if (!request.Params.TryGetProperty("cue", out var cueElement)
                         || !request.Params.TryGetProperty("gainDb", out var gainElement))
                     {
                         await WriteInvalidParamsAsync(request.RequestId,
-                            "setAudioReplacementGain requires params.cue and params.gainDb.");
+                            "setMusicReplacementGain requires params.cue and params.gainDb.");
                         return;
                     }
                     var cue = cueElement.GetString();
@@ -710,18 +766,19 @@ namespace Asher.Host.Jsonl
                     }
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
-                        var result = await _application.SetAudioReplacementGainAsync(cue, gainDb, ct);
+                        var result = await _application.SetMusicReplacementGainAsync(cue, gainDb, ct);
                         return (object)result;
                     });
                     return;
                 }
 
-                case JsonlProtocol.Methods.InspectAudioFile:
+                case JsonlProtocol.Methods.InspectMusicFile:
+                case JsonlProtocol.Methods.LegacyInspectAudioFile:
                 {
                     if (!request.Params.TryGetProperty("sourceFilePath", out var sourceElement))
                     {
                         await WriteInvalidParamsAsync(request.RequestId,
-                            "inspectAudioFile requires params.sourceFilePath.");
+                            "inspectMusicFile requires params.sourceFilePath.");
                         return;
                     }
                     var sourceFilePath = sourceElement.GetString();
@@ -733,7 +790,7 @@ namespace Asher.Host.Jsonl
                     }
                     await RunCancellableAsync(request.RequestId, async ct =>
                     {
-                        var result = await _application.InspectAudioFileAsync(sourceFilePath, ct);
+                        var result = await _application.InspectMusicFileAsync(sourceFilePath, ct);
                         return (object)result;
                     });
                     return;
@@ -867,14 +924,48 @@ namespace Asher.Host.Jsonl
                 case JsonlProtocol.Methods.Uninstall:
                 {
                     string? path = null;
-                    if (request.Params.ValueKind == JsonValueKind.Object
-                        && request.Params.TryGetProperty("gameFolderPath", out var pathElement))
+                    string? installationId = null;
+                    var complete = false;
+                    if (request.Params.ValueKind == JsonValueKind.Object)
                     {
-                        path = pathElement.GetString();
+                        if (request.Params.TryGetProperty("gameFolderPath", out var pathElement))
+                            path = pathElement.GetString();
+                        if (request.Params.TryGetProperty("installationId", out var installationElement))
+                            installationId = installationElement.GetString();
+                        if (request.Params.TryGetProperty("complete", out var completeElement))
+                        {
+                            if (completeElement.ValueKind != JsonValueKind.True
+                                && completeElement.ValueKind != JsonValueKind.False)
+                            {
+                                await WriteInvalidParamsAsync(request.RequestId, "params.complete must be a boolean.");
+                                return;
+                            }
+                            complete = completeElement.GetBoolean();
+                        }
                     }
 
                     await RunCancellableWithProgressAsync(request.RequestId, (progress, ct) =>
-                        _application.UninstallAsync(path, progress, ct));
+                        _application.UninstallAsync(path, progress, ct, complete, installationId));
+                    return;
+                }
+
+                case JsonlProtocol.Methods.ListPendingUninstalls:
+                    await WriteResponseAsync(request.RequestId, true, _application.GetPendingUninstalls(), null);
+                    return;
+
+                case JsonlProtocol.Methods.RetryCompleteUninstall:
+                {
+                    if (request.Params.ValueKind != JsonValueKind.Object
+                        || !request.Params.TryGetProperty("operationId", out var operationElement)
+                        || string.IsNullOrWhiteSpace(operationElement.GetString()))
+                    {
+                        await WriteInvalidParamsAsync(request.RequestId, "retryCompleteUninstall requires params.operationId.");
+                        return;
+                    }
+
+                    var operationId = operationElement.GetString()!;
+                    await RunCancellableWithProgressAsync(request.RequestId, (progress, ct) =>
+                        _application.RetryCompleteUninstallAsync(operationId, progress, ct));
                     return;
                 }
 
@@ -920,7 +1011,18 @@ namespace Asher.Host.Jsonl
                         return;
                     }
 
-                    _application.MarkInstalled(gameFolderPath, versionElement.GetString() ?? string.Empty);
+                    var markResult = _application.MarkInstalled(gameFolderPath, versionElement.GetString() ?? string.Empty);
+                    if (!markResult.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                        {
+                            Code = string.IsNullOrWhiteSpace(markResult.ErrorCode)
+                                ? JsonlProtocol.ErrorCodes.ApplicationError
+                                : markResult.ErrorCode!,
+                            Message = markResult.ErrorMessage ?? "Installation could not be marked as installed."
+                        });
+                        return;
+                    }
                     await WriteResponseAsync(request.RequestId, true, new { marked = true }, null);
                     return;
                 }
@@ -934,7 +1036,18 @@ namespace Asher.Host.Jsonl
                         path = pathElement.GetString();
                     }
 
-                    _application.MarkUninstalled(path);
+                    var unmarkResult = _application.MarkUninstalled(path);
+                    if (!unmarkResult.Success)
+                    {
+                        await WriteResponseAsync(request.RequestId, false, null, new JsonlError
+                        {
+                            Code = string.IsNullOrWhiteSpace(unmarkResult.ErrorCode)
+                                ? JsonlProtocol.ErrorCodes.ApplicationError
+                                : unmarkResult.ErrorCode!,
+                            Message = unmarkResult.ErrorMessage ?? "Installation could not be marked as uninstalled."
+                        });
+                        return;
+                    }
                     await WriteResponseAsync(request.RequestId, true, new { marked = true }, null);
                     return;
                 }
