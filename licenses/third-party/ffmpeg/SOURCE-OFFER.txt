@@ -16,7 +16,7 @@ The exact corresponding source is distributed alongside the Windows release as:
 
 The source bundle contains the official archives verified by source-tree SHA-256 digest:
   - electron-v45.7.0.tar.gz
-    tree digest 9c2248e87bee8297fe8a89a29ee02abdf5306eb9638dec67deee53769f33c281
+    tree digest 65a459c8e00b10c9226404d37b626837566f9956cf02a31be8150e45bf607bdc
     (3,697 files; Electron tag v45.7.0)
   - chromium-ffmpeg-9db86ce5b5b454dfc96c435f9f0723012980c37f.tar.gz
     tree digest 97fc014bf365149abdfed3911247e5e883675641cd3959794855f0b686fea46c

@@ -46,7 +46,7 @@
     "smoke:payload": "node scripts/payload-smoke-test.mjs",
     "smoke:platform": "node scripts/platform-smoke-test.mjs",
     "smoke:preflight": "node scripts/preflight-smoke-test.mjs",
-    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs scripts/error-localization-test.mjs scripts/leia-me-test.mjs",
+    "test:main": "node --test scripts/host-client-test.mjs scripts/main-security-test.mjs scripts/error-localization-test.mjs scripts/leia-me-test.mjs scripts/tar-tree-digest-test.mjs",
     "licenses:verify": "node scripts/licensing-verify.mjs",
     "licenses:test": "node --test scripts/licensing-test.mjs",
     "sbom": "node scripts/generate-sbom.mjs",

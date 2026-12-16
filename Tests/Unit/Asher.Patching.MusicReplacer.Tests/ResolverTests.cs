@@ -157,6 +157,44 @@ namespace Asher.Patching.MusicReplacer.Tests
         }
     }
 
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class AudioHardwareFactAttribute : FactAttribute
+    {
+        public AudioHardwareFactAttribute()
+        {
+            string reason = FAudioHardwareProbe.NoDeviceReason();
+            if (reason != null) Skip = reason;
+        }
+    }
+
+    internal static class FAudioHardwareProbe
+    {
+        public static string NoDeviceReason()
+        {
+            string nativePath = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory, "native", "FAudio.dll");
+            string error;
+            if (!NativeLoader.Ensure(nativePath, out error)) return null;
+
+            IntPtr audio;
+            uint hr = FAudioNative.FAudioCreate(out audio, 0, FAudioNative.DefaultProcessor);
+            if (hr != 0) return null;
+            try
+            {
+                uint count;
+                hr = FAudioNative.GetDeviceCount(audio, out count);
+                if (hr != 0) return null;
+                return count == 0
+                    ? "No audio output device is available for the FAudio hardware integration test."
+                    : null;
+            }
+            finally
+            {
+                FAudioNative.Release(audio);
+            }
+        }
+    }
+
     public sealed class FAudioBackendVolumeTests
     {
         [DllImport(FAudioNative.Dll, CallingConvention = CallingConvention.Cdecl, EntryPoint = "FAudioVoice_GetVolume")]
@@ -182,7 +220,7 @@ namespace Asher.Patching.MusicReplacer.Tests
             Assert.Equal(FAudioNative.MaxVolumeLevel, FAudioBackend.NormalizeVolume(float.MaxValue));
         }
 
-        [Fact]
+        [AudioHardwareFact]
         public void RealBackendReceivesGainThroughPlaybackForAllFormats()
         {
             string nativePath = Path.Combine(
@@ -241,7 +279,7 @@ namespace Asher.Patching.MusicReplacer.Tests
             }
         }
 
-        [Fact]
+        [AudioHardwareFact]
         public void PositiveGainAboveUnityIsPreservedByBackend()
         {
             string nativePath = Path.Combine(

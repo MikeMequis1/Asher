@@ -62,7 +62,7 @@ done
 if [ "$needs_managed_build" -ne 0 ]; then
     echo "[build] Managed assemblies/modules missing -> running build-managed.sh"
     export ASHER_LINUX_OUT="$out"
-    "$here/build-managed.sh"
+    bash "$here/build-managed.sh"
 fi
 
 for module in "${expected_modules[@]}"; do

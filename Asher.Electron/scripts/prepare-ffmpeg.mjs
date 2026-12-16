@@ -2,7 +2,8 @@
  * Prepares the official Electron FFmpeg build without proprietary codecs and the exact
  * corresponding source bundle for the Windows x64 distribution.
  *
- * Downloads are pinned by URL + SHA-256; cached under Asher.Electron/build/ffmpeg/ (gitignored).
+ * Downloads are pinned by URL and verified against recorded hashes/tree digests;
+ * cached under Asher.Electron/build/ffmpeg/ (gitignored).
  * Run: node scripts/prepare-ffmpeg.mjs
  */
 import crypto from 'node:crypto';
@@ -12,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { treeDigestFromTarGz } from './tar-tree-digest.mjs';
 
 const electronRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(electronRoot, '..');
@@ -23,7 +25,7 @@ const ELECTRON_VERSION = '45.7.0';
 const CHROMIUM_VERSION = '156.0.8078.129';
 const FFMPEG_REVISION = '9db86ce5b5b454dfc96c435f9f0723012980c37f';
 const ELECTRON_SOURCE_TREE_SHA =
-  '9c2248e87bee8297fe8a89a29ee02abdf5306eb9638dec67deee53769f33c281';
+  '65a459c8e00b10c9226404d37b626837566f9956cf02a31be8150e45bf607bdc';
 const FFMPEG_SOURCE_TREE_SHA =
   '97fc014bf365149abdfed3911247e5e883675641cd3959794855f0b686fea46c';
 const FFMPEG_ASSET_URL =
@@ -33,29 +35,6 @@ const FFMPEG_DLL_SHA = '747984599af003ef90a65df370362ae70d98f314a2a15c19a389c59c
 
 function sha256File(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
-
-function treeDigest(root) {
-  const files = [];
-  const walk = (dir, relative = '') => {
-    const entries = fs
-      .readdirSync(dir, { withFileTypes: true })
-      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      const rel = relative ? `${relative}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walk(full, rel);
-      else if (entry.isFile()) files.push(rel);
-    }
-  };
-  walk(root);
-  const hash = crypto.createHash('sha256');
-  for (const relative of files) {
-    const bytes = fs.readFileSync(path.join(root, relative));
-    const fileHash = crypto.createHash('sha256').update(bytes).digest('hex');
-    hash.update(`${relative}\0${bytes.length}\0${fileHash}\n`);
-  }
-  return { count: files.length, digest: hash.digest('hex') };
 }
 
 async function downloadTo(url, dest) {
@@ -86,15 +65,10 @@ async function downloadTo(url, dest) {
 
 async function ensureSourceArchive(url, dest, expectedTreeSha, label) {
   const verify = () => {
-    const extractDir = fs.mkdtempSync(path.join(cacheDir, 'verify-'));
     try {
-      const result = spawnSync('tar', ['-xzf', dest, '-C', extractDir], { encoding: 'utf8' });
-      if (result.status !== 0) return null;
-      const entries = fs.readdirSync(extractDir, { withFileTypes: true });
-      const onlyDirectory = entries.length === 1 && entries[0].isDirectory();
-      return treeDigest(onlyDirectory ? path.join(extractDir, entries[0].name) : extractDir);
-    } finally {
-      fs.rmSync(extractDir, { recursive: true, force: true });
+      return treeDigestFromTarGz(dest);
+    } catch {
+      return null;
     }
   };
   if (fs.existsSync(dest)) {
