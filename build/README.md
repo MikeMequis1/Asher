@@ -57,18 +57,28 @@ binary content unambiguous.
 
 ## CI
 
-`.github/workflows/docs-api.yml` builds and validates the reference on Windows Server 2022 for
-pull requests, pushes to `develop`, manual dispatches and published
-releases. It installs .NET 10, resolves the SDK through the root `global.json`, verifies the
-.NET Framework 4.7.2 targeting pack, builds the host, runs `GenerateApiReference`, validates the
-artifact and uploads `docs/api/site/` as `asher-api-docs-<sha>-<run_attempt>` with 14-day retention.
+`.github/workflows/ci.yml` is the main quality gate; its independent jobs run .NET tests and
+solution builds, Node renderer/main tests, licensing and SBOM checks, and Windows/Linux package
+builds.
 
-The workflow does not publish to Mike's Stash or deploy anything. It requires no secrets, has
-read-only repository contents, and requests `actions: write` only for the artifact upload.
+`.github/workflows/docs-api.yml` is independent of that workflow. It builds and validates the
+reference on Windows Server 2022 for pull requests, pushes to `develop`, manual dispatches and
+published releases. It installs .NET 10, resolves the SDK through the root `global.json`, verifies
+the .NET Framework 4.7.2 targeting pack, builds the host, runs `GenerateApiReference`, validates
+the artifact and uploads `docs/api/site/` as `asher-api-docs-<sha>-<run_attempt>` with 14-day
+retention.
+
+The build job requires no secrets and has read-only repository contents. On pushes to `develop`,
+or on a manual `workflow_dispatch` from `develop` with `publish=true`, the separate
+`publish-api-reference` job (using environment `asher-publish` and the configured publishing app)
+publishes the validated artifact to Mike's Stash under `docs/asher-api/` by creating or reusing an
+automation PR; it never auto-merges. The artifact manifest, hash verification and destination
+contract are unchanged.
 
 ## Limitations
 
 - The build requires Windows because `Asher.SDK` targets .NET Framework 4.7.2 and x86.
 - Only `Asher.SDK` is documented in this version.
-- The command does not publish or open a pull request.
+- The generator command itself does not publish or open a pull request; publishing is performed by
+  the workflow's publish job on `develop` or an explicit manual dispatch from `develop`.
 - The normal Asher npm build and packaging scripts are unchanged.
