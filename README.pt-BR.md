@@ -6,6 +6,8 @@
 
 Inspirado em mod loaders como o **SMAPI**, o Asher prioriza uma ordem de inicialização explícita, controle do ciclo de vida em runtime e depuração limpa, em vez de injeção precoce frágil.
 
+O Asher é um projeto comunitário não oficial. Não é afiliado, patrocinado ou endossado pelos criadores ou publicadores de *Dust: An Elysian Tail*.
+
 ## O que inclui
 
 - **Launcher para Windows** — substitui o `DustAET.exe` e controla a ordem de inicialização (o original é mantido como `DustAET.real.exe`)
@@ -25,9 +27,24 @@ Inspirado em mod loaders como o **SMAPI**, o Asher prioriza uma ordem de inicial
    ```
    No Linux, o Electron também precisa das bibliotecas de sistema (NSS/NSPR/ALSA, GTK e FUSE para o AppImage) — veja [dependências Linux](docs/Cross-Platform-Architecture.md#linux-dependencies).
 2. Use **Setup** para detectar e salvar a pasta do jogo e depois **Install**.
-3. Inicie o jogo pela **Steam** ou pelo botão **Launch Game** do gerenciador (no Linux, inicie pelo gerenciador — o **Play** da Steam abre o jogo sem patches; lançamento externo via Steam/atalho ainda não foi implementado).
+3. Inicie o jogo pela **Steam** ou pelo botão **Launch Game** do gerenciador (no Linux, inicie pelo gerenciador - o **Play** da Steam abre o jogo sem patches; lançamento externo via Steam/atalho ainda não foi implementado).
 
-### Adendo — XNA Framework (dependência de build)
+### Distribuição e instalação no Windows
+
+- Artefatos: execute `Asher-Setup-<version>.exe` (instalador NSIS), extraia o
+  `Asher-<version>-win-x64.zip` portátil ou use `Distribution/`.
+- Requisitos: Windows 10 x64 ou superior, uma cópia legítima de *Dust: An Elysian Tail* (Steam, GOG
+  ou Humble Bundle) e o runtime **Microsoft XNA Framework 4.0** do jogo (normalmente instalado junto
+  com o Dust; os links oficiais do redistributable estão no adendo abaixo).
+- O gerenciador é **Windows x64** (Electron 45.7.0); `Asher.Host`, launcher, runtime e módulos de
+  patch são componentes **x86** self-contained mantidos para compatibilidade com o Dust 32 bits.
+- Nenhum executável, asset ou dado do Dust é empacotado. O Asher detecta e usa a instalação
+  fornecida pelo usuário.
+- O instalador/zip é acompanhado por `Asher-<version>-ffmpeg-source.zip`, o código-fonte
+  correspondente do FFmpeg não proprietário do Electron; veja
+  `licenses/third-party/ffmpeg/SOURCE-OFFER.txt`.
+
+### Adendo - XNA Framework (dependência de build)
 
 `Asher.Runtime` e os projetos de patching referenciam os assemblies do **Microsoft XNA Framework 4.0** no GAC (o mesmo runtime que o Dust usa) no Windows. Sem eles, `npm run build:host` / builds de patching falham ou avisam sobre `Microsoft.Xna.Framework*` ausente.
 
@@ -39,13 +56,16 @@ Instalações Steam do Dust costumam já trazer esses assemblies. No Linux usa-s
 
 ## Patches Incluídos
 
-Cinco patches são criados por padrão. Cada um é um mod externo carregado em tempo de execução de `Asher/Mods/`:
+Em uma instalação nova, os únicos patches visíveis habilitados por padrão são:
 
-- **Debug Menu Enabler** — `Tab` no menu de pausa abre o menu de depuração
-- **Intro Skipper** — pula a classificação ESRB, telas de abertura e vídeos iniciais
-- **Graphics Deprofiler** — contorna restrições de perfil de GPU HiDef
-- **Mute Voice Acting** — silencia a dublagem mantendo outros SFX
-- **Dust Storm Overheat Disabler** — impede o Dust Storm de superaquecer
+- **Language Switcher** — força o idioma escolhido nas Configurações do Asher
+- **Fullscreen Switch** — alterna tela cheia/janela com o atalho configurado nas Configurações (padrão `Alt+Enter`; clique duas vezes no campo para gravar uma nova combinação; combinações reservadas do Windows são recusadas)
+- **Discord Rich Presence** (Windows) — mostra a atividade atual no Discord. O Session State é instalado habilitado como dependência oculta.
+
+Os demais módulos incluídos são instalados **desabilitados** em `Asher/Mods/disabled/` e podem ser
+habilitados na lista de mods do Gerenciador de Patches:
+
+- **Debug Menu Enabler**, **Intro Skipper**, **Graphics Deprofiler**, **Mute Voice Acting**, **Dust Storm Overheat Disabler**, **Prev State Fix**, **Content Patcher**, **Music Replacer**, **Disable Aerial Dust Storm Seeking** e **Disable Drop Despawn**.
 
 ## Build & Distribuição
 
@@ -56,11 +76,15 @@ cd Asher.Electron
 npm run build:host         # backend Release (Host + runtime + patches)
 npm run build:host:debug   # backend Debug para trabalhar na UI localmente
 npm start                  # executa o gerenciador em desenvolvimento
-npm run dist               # instalador NSIS + zip portátil + latest.yml + sincroniza Distribution/
+npm run dist               # instalador NSIS x64 + zip portátil + bundle-fonte FFmpeg + latest.yml + sincroniza Distribution/
 npm run publish            # publica um GitHub Release (requer private/GH_TOKEN)
 ```
 
-O usuário roda o instalador NSIS (`Asher-Setup-<version>.exe`) ou extrai o zip portátil (ou usa `Distribution/`) e instala na pasta do jogo. O gerenciador permanece em `Distribution`; a pasta do jogo recebe o runtime e o `Uninstall-Asher.cmd` ao lado do `DustAET.exe` para restauração de emergência.
+`npm run dist` executa `prepare:ffmpeg`, que fixa a biblioteca FFmpeg x64 não proprietária oficial
+do Electron e o archive exato do código-fonte correspondente. O usuário roda o instalador NSIS
+(`Asher-Setup-<version>.exe`) ou extrai o zip portátil (ou usa `Distribution/`) e instala na pasta
+do jogo. O gerenciador permanece em `Distribution`; a pasta do jogo recebe o runtime e o
+`Uninstall-Asher.cmd` ao lado do `DustAET.exe` para restauração de emergência.
 
 O Linux é empacotado em um host Linux: `npm run dist:linux` / `npm run publish:linux` geram `Asher-<version>-linux-x86_64.AppImage`, `Asher-<version>-linux-x64.tar.gz` e `latest-linux.yml`. Atualizações no Linux são downloads manuais do GitHub Releases.
 
@@ -73,12 +97,36 @@ O Linux é empacotado em um host Linux: `npm run dist:linux` / `npm run publish:
 >
 > Detalhes e assinaturas de erro: [Linux VM troubleshooting](docs/Linux-VM-Troubleshooting.md).
 
+## Independência do projeto e respeito aos direitos autorais
+
+Asher é um projeto independente, desenvolvido e distribuído sem afiliação, patrocínio ou endosso oficial dos criadores de Dust: An Elysian Tail, de seus titulares de direitos ou das lojas responsáveis por sua distribuição.
+
+O projeto tem como objetivo fornecer uma ferramenta independente de gerenciamento, integração e extensão de funcionalidades. Não pretende substituir, reproduzir ou redistribuir o jogo original, seus executáveis, assets, músicas, mapas ou outros conteúdos proprietários.
+
+O Asher respeita os direitos de propriedade intelectual de terceiros. Caso Dean Dodrill, identificado como criador de Dust: An Elysian Tail, ou outro representante devidamente autorizado dos titulares de direitos solicite a remoção do projeto, de funcionalidades específicas ou de materiais relacionados, a solicitação será analisada com a devida atenção e prioridade.
+
+Confirmada a legitimidade e o escopo da solicitação, o responsável pelo Asher adotará as medidas apropriadas, que poderão incluir a remoção ou suspensão dos materiais, funcionalidades, binários ou repositórios envolvidos, conforme necessário para atender à solicitação.
+
+O objetivo é manter uma relação respeitosa com os criadores e titulares de direitos, sem reivindicar propriedade, autorização ou afiliação que não tenha sido concedida.
+
+## Licenciamento
+
+O código autoral e os binários do Asher são licenciados sob a [Licença MIT](LICENSE). Os componentes
+de terceiros continuam sujeitos às suas próprias licenças; a licença MIT do Asher não substitui nem
+absorve essas licenças. Consulte [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) para o índice de
+componentes, `licenses/third-party/` para os textos integrais e [docs/Licensing.md](docs/Licensing.md)
+para a política de distribuição e conformidade. Releases Windows incluem
+`Asher-<version>-ffmpeg-source.zip` para o build FFmpeg não proprietário. A licença MIT não concede
+direitos sobre *Dust: An Elysian Tail*, seus assets, músicas, texturas, executável ou marcas.
+
 ## Desenvolvimento assistido por IA
 
-O Asher é desenvolvido com forte apoio de IA, principalmente via OpenCode. A IA ajuda na implementação, investigação, refatoração, testes, depuração e documentação. Arquitetura, direção técnica, escopo, validação e a decisão final sobre o que entra continuam sendo humanas. Consulte [❓ FAQ](https://mikesstash.com.br/asher/faq/) para uma resposta mais completa.
+O Asher é desenvolvido com apoio de IA, auxiliando na implementação, investigação, refatoração, testes, depuração e documentação. Arquitetura, direção técnica, escopo, validação e a decisão final sobre o que entra é estritamente **humana**. Consulte [❓ FAQ](https://mikesstash.com.br/asher/faq/) para mais detalhes.
 
 ## Documentação
 
 - **Site** — https://mikesstash.com.br/asher/ (guia do usuário, arquitetura, status, FAQ)
-- [Arquitetura multiplataforma](docs/Cross-Platform-Architecture.md) — contratos de plataforma, layout/build/pacotes Linux
-- [Bootstrap Linux](Asher.Linux/README.md) — entrada nativa via `LD_PRELOAD` + orquestração de patches
+- [Arquitetura multiplataforma](docs/Cross-Platform-Architecture.md) - contratos de plataforma, layout/build/pacotes Linux
+- [Bootstrap Linux](Asher.Linux/README.md) - entrada nativa via `LD_PRELOAD` + orquestração de patches
+- [Licenciamento](docs/Licensing.md) - licença MIT, obrigações de terceiros, SBOM e avisos nos pacotes
+- [Licença](LICENSE) e [avisos de terceiros](THIRD-PARTY-NOTICES.md)

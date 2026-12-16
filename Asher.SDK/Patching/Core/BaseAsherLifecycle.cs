@@ -1,8 +1,7 @@
 ﻿#nullable enable annotations
 
-using Asher.SDK.Logging;
-using Asher.SDK.Patching;
 using System.Reflection;
+using Asher.SDK.Logging;
 
 namespace Asher.SDK.Patching.Core
 {

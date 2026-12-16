@@ -1,6 +1,8 @@
-﻿using Asher.Core.Platform;
+using Asher.Core.Installations;
+using Asher.Core.Models;
+using Asher.Core.Platform;
+using Asher.Core.Shortcuts;
 using Newtonsoft.Json;
-using System.IO;
 
 namespace Asher.Core
 {
@@ -9,12 +11,20 @@ namespace Asher.Core
     /// </summary>
     public class AsherSettings
     {
-        private static readonly string AppDataSettingsPath = Path.Combine(
-            PlatformInfo.Current.UserSettingsDirectory,
-            AsherPaths.SettingsFileName
-        );
+        private static string AppDataSettingsPath => AsherPaths.GetUserSettingsPath();
 
         public string GameFolderPath { get; set; } = string.Empty;
+        public List<GameInstallation> Installations { get; set; } = new();
+
+        /// <summary>Persistent staging profiles derived from GOG installations.</summary>
+        public List<StagingProfile> StagingProfiles { get; set; } = new();
+
+        /// <summary>Default folder for new staging copies (empty = Asher app data Staging).</summary>
+        public string StagingRootPath { get; set; } = string.Empty;
+
+        /// <summary>Complete-uninstall operations awaiting completion or retry.</summary>
+        public List<PendingCompleteUninstall> PendingUninstalls { get; set; } = new();
+        public string ActiveInstallationId { get; set; } = string.Empty;
         public bool IsInstalled { get; set; }
         public DateTime? InstallationDate { get; set; }
         public string GameVersion { get; set; } = string.Empty;
@@ -25,13 +35,41 @@ namespace Asher.Core
         public string Theme { get; set; } = "Light";
         public bool CheckForUpdatesEnabled { get; set; } = true;
 
+        /// <summary>Language forced by the Language Switcher mod (empty = system language).</summary>
+        public string GameLanguage { get; set; } = string.Empty;
+
+        /// <summary>Enables the Language Switcher mod.</summary>
+        public bool GameLanguageEnabled { get; set; }
+
+        /// <summary>Keyboard shortcut handled by the Fullscreen Switch mod, e.g. "Alt+Enter".</summary>
+        public string FullscreenShortcut { get; set; } = ShortcutPolicy.DefaultShortcut;
+
+        /// <summary>Enables the Fullscreen Switch shortcut.</summary>
+        public bool FullscreenShortcutEnabled { get; set; } = true;
+
+        /// <summary>Enables Discord Rich Presence for the active installation.</summary>
+        public bool RichPresenceEnabled { get; set; } = true;
+
+        /// <summary>UI preset: minimal, standard, detailed or custom.</summary>
+        public string RichPresencePreset { get; set; } = "standard";
+
+        public bool RichPresenceShowRegion { get; set; } = true;
+        public bool RichPresenceShowLevel { get; set; } = true;
+        public bool RichPresenceShowProgress { get; set; }
+        public bool RichPresenceShowGold { get; set; }
+        public bool RichPresenceShowQuests { get; set; }
+        public bool RichPresenceShowTimer { get; set; } = true;
+
         public static AsherSettings Load()
         {
             foreach (var path in GetSettingsLoadOrder())
             {
                 var settings = TryLoadFrom(path);
                 if (settings != null)
+                {
+                    InstallationCatalog.Normalize(settings);
                     return settings;
+                }
             }
 
             return new AsherSettings();
@@ -39,8 +77,20 @@ namespace Asher.Core
 
         public void Save()
         {
+            InstallationCatalog.Normalize(this);
+
+            // Explicit isolation: --data-dir replaces both the user-profile settings path and the
+            // app-local mirror. Nothing is written to %APPDATA% in this mode.
+            if (AsherPaths.ConfigDirectoryOverride != null)
+            {
+                SaveToPath(Path.Combine(AsherPaths.GetConfigDirectory(), AsherPaths.SettingsFileName));
+                return;
+            }
+
             SaveToPath(AppDataSettingsPath);
 
+            // Portable/mirror mode is not a data-isolation mechanism: it writes an additional copy
+            // next to the host executable while the user-profile copy above remains authoritative.
             var localPath = AsherPaths.GetLocalSettingsPath();
             if (string.Equals(localPath, AppDataSettingsPath, StringComparison.OrdinalIgnoreCase))
                 return;
@@ -59,23 +109,25 @@ namespace Asher.Core
 
         public void MarkAsInstalled(string gameFolderPath, string gameVersion)
         {
-            GameFolderPath = gameFolderPath;
-            IsInstalled = true;
-            InstallationDate = DateTime.Now;
-            GameVersion = gameVersion ?? string.Empty;
+            InstallationCatalog.MarkInstalled(
+                this,
+                gameFolderPath,
+                gameVersion,
+                PlatformInfo.Current);
             FirstRun = false;
             Save();
         }
 
         public void MarkAsUninstalled()
         {
-            IsInstalled = false;
-            InstallationDate = null;
+            InstallationCatalog.MarkUninstalled(this, GameFolderPath);
             Save();
         }
 
         public void Clear()
         {
+            Installations.Clear();
+            ActiveInstallationId = string.Empty;
             GameFolderPath = string.Empty;
             IsInstalled = false;
             InstallationDate = null;
@@ -84,14 +136,33 @@ namespace Asher.Core
             Save();
         }
 
-        private static IEnumerable<string> GetSettingsLoadOrder()
-        {
-            yield return AsherPaths.GetLocalSettingsPath();
-            yield return AppDataSettingsPath;
+        private static IEnumerable<string> GetSettingsLoadOrder() =>
+            BuildSettingsLoadOrder(
+                AppDataSettingsPath,
+                AsherPaths.GetLocalSettingsPath(),
+                TryGetLegacyManagerSettingsPath(),
+                AsherPaths.ConfigDirectoryOverride != null);
 
-            var legacyPath = TryGetLegacyManagerSettingsPath();
-            if (legacyPath != null)
-                yield return legacyPath;
+        /// <summary>
+        /// The user-profile settings are authoritative; the executable-adjacent mirror is only a
+        /// fallback (and omitted in explicit --data-dir isolation).
+        /// </summary>
+        internal static IReadOnlyList<string> BuildSettingsLoadOrder(
+            string appDataSettingsPath,
+            string? localSettingsPath,
+            string? legacyPath,
+            bool isolated)
+        {
+            var order = new List<string> { appDataSettingsPath };
+            if (isolated)
+                return order;
+
+            if (!string.IsNullOrWhiteSpace(localSettingsPath)
+                && !string.Equals(localSettingsPath, appDataSettingsPath, StringComparison.OrdinalIgnoreCase))
+                order.Add(localSettingsPath);
+            if (!string.IsNullOrWhiteSpace(legacyPath))
+                order.Add(legacyPath);
+            return order;
         }
 
         private static string? TryGetLegacyManagerSettingsPath()
@@ -115,29 +186,56 @@ namespace Asher.Core
                     return null;
 
                 var json = File.ReadAllText(path);
-                return JsonConvert.DeserializeObject<AsherSettings>(json);
+                var settings = JsonConvert.DeserializeObject<AsherSettings>(json);
+                if (settings != null)
+                    return settings;
+
+                PreserveUnreadableSettings(path);
+                return null;
+            }
+            catch (Exception ex)
+            {
+                PreserveUnreadableSettings(path);
+                Console.Error.WriteLine($"Settings não puderam ser lidos em {path}: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static void PreserveUnreadableSettings(string path)
+        {
+            try
+            {
+                if (!File.Exists(path))
+                    return;
+
+                var preserved = path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+                File.Move(path, preserved);
             }
             catch
             {
-                return null;
+                // Best effort: defaults still allow the manager to start.
             }
         }
 
         private void SaveToPath(string path)
         {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                Directory.CreateDirectory(directory);
+
+            var json = JsonConvert.SerializeObject(this, Formatting.Indented);
+            var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                var directory = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                    Directory.CreateDirectory(directory);
-
-                var json = JsonConvert.SerializeObject(this, Formatting.Indented);
-                File.WriteAllText(path, json);
+                File.WriteAllText(temporaryPath, json);
+                File.Move(temporaryPath, path, overwrite: true);
             }
-            catch (Exception ex)
+            finally
             {
-                Console.WriteLine($"Erro ao salvar settings em {path}: {ex.Message}");
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
             }
         }
     }
 }
+

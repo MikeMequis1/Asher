@@ -37,14 +37,17 @@ export async function refreshDiagnosticLogFooter(client) {
 
   try {
     const logPath = await client.getLogPath();
-    pathEl.textContent = logPath
-      ? t('common.logFile', { path: logPath })
-      : t('settings.logUnavailable');
+    if (!logPath) {
+      pathEl.hidden = true;
+      pathEl.textContent = '';
+      return null;
+    }
+    pathEl.textContent = t('common.logFile', { path: logPath });
+    pathEl.hidden = false;
     return logPath;
-  } catch (err) {
-    pathEl.textContent = t('settings.logError', {
-      message: err instanceof Error ? err.message : String(err)
-    });
+  } catch {
+    pathEl.hidden = true;
+    pathEl.textContent = '';
     return null;
   }
 }

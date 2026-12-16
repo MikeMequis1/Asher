@@ -1,6 +1,3 @@
-using Asher.Core;
-using Asher.Core.Platform;
-
 namespace Asher.Services.Platform
 {
     /// <summary>

@@ -195,13 +195,57 @@ async function fileExists(filePath) {
 }
 
 /**
+ * Pure decision step: which requirements are missing, and with which installable packages.
+ * Exported for tests so the Linux rules can be covered without faking process.platform.
+ *
+ * @param {{
+ *   requirements: Array<{id: string, label: string, reason: string, packages: string[], sonames: string[]}>,
+ *   isPresent: (soname: string) => boolean,
+ *   forced?: Set<string>,
+ *   knownPackages?: Set<string>
+ * }} input
+ * @returns {MissingComponent[]}
+ */
+export function evaluateLinuxRequirements({ requirements, isPresent, forced = new Set(), knownPackages = new Set() }) {
+  const missing = [];
+  for (const requirement of requirements) {
+    const present = requirement.sonames.some((soname) => isPresent(soname));
+    if (present && !forced.has(requirement.id)) {
+      continue;
+    }
+    missing.push({
+      id: requirement.id,
+      kind: 'package',
+      label: requirement.label,
+      reason: requirement.reason,
+      packages: resolvePackages(requirement.packages, knownPackages)
+    });
+  }
+  return missing;
+}
+
+/**
+ * Pure result shape for the shell. Unknown/absent elevation means manual installation only.
+ * @param {string} platform
+ * @param {MissingComponent[]} missing
+ * @param {{ command: string, args: string[] } | null} elevation
+ */
+export function buildPreflightResult(platform, missing, elevation) {
+  const requires = missing.length > 0;
+  return {
+    platform,
+    requiresComponents: requires,
+    missing,
+    canAutoInstall: requires && elevation !== null,
+    packageManager: requires ? 'apt' : null
+  };
+}
+
+/**
  * Build the list of missing Linux components.
  * @returns {Promise<MissingComponent[]>}
  */
 async function collectMissingLinuxComponents() {
-  /** @type {MissingComponent[]} */
-  const missing = [];
-
   // Support/test hook: force specific component ids to appear missing (comma-separated).
   // Example: ASHER_PREFLIGHT_FORCE_MISSING=nss,nspr
   const forced = new Set(
@@ -217,26 +261,19 @@ async function collectMissingLinuxComponents() {
   }
 
   const known = await getKnownAptPackages();
-
+  const presence = new Map();
   for (const requirement of LINUX_LIBRARY_REQUIREMENTS) {
-    let present = false;
     for (const soname of requirement.sonames) {
-      if (await hasSharedLibrary(soname)) {
-        present = true;
-        break;
-      }
-    }
-
-    if (!present || forced.has(requirement.id)) {
-      missing.push({
-        id: requirement.id,
-        kind: 'package',
-        label: requirement.label,
-        reason: requirement.reason,
-        packages: resolvePackages(requirement.packages, known)
-      });
+      presence.set(soname, await hasSharedLibrary(soname));
     }
   }
+
+  const missing = evaluateLinuxRequirements({
+    requirements: LINUX_LIBRARY_REQUIREMENTS,
+    isPresent: (soname) => presence.get(soname) === true,
+    forced,
+    knownPackages: known
+  });
 
   // A running session DBus is optional for the manager but is a common VM gap; do not treat it
   // as a blocking requirement. Only report it through diagnostics.
@@ -254,25 +291,12 @@ async function collectMissingLinuxComponents() {
  */
 export async function runEnvironmentPreflight() {
   if (process.platform !== 'linux') {
-    return {
-      platform: process.platform,
-      requiresComponents: false,
-      missing: [],
-      canAutoInstall: false,
-      packageManager: null
-    };
+    return buildPreflightResult(process.platform, [], null);
   }
 
   const missing = await collectMissingLinuxComponents();
   const elevation = missing.length > 0 ? await resolveElevationCommand() : null;
-
-  const result = {
-    platform: process.platform,
-    requiresComponents: missing.length > 0,
-    missing,
-    canAutoInstall: missing.length > 0 && elevation !== null,
-    packageManager: missing.length > 0 ? 'apt' : null
-  };
+  const result = buildPreflightResult(process.platform, missing, elevation);
 
   writeDiagnosticLog('info', 'preflight', 'environment preflight', {
     requiresComponents: result.requiresComponents,
@@ -289,10 +313,44 @@ export async function runEnvironmentPreflight() {
  * @returns {{ command: string, packages: string[] }}
  */
 function buildAptInstall(components) {
-  const packages = [...new Set(components.flatMap((entry) => entry.packages))].sort();
+  const requested = Array.isArray(components)
+    ? components.flatMap((entry) => (Array.isArray(entry?.packages) ? entry.packages : []))
+    : [];
+  for (const name of requested) {
+    if (typeof name !== 'string' || !/^[a-z0-9][a-z0-9+.-]*$/.test(name)) {
+      throw new Error(`Invalid package name: ${String(name)}`);
+    }
+  }
+  const packages = [...new Set(requested)].sort();
   return {
     command: `apt-get install -y ${packages.join(' ')}`,
     packages
+  };
+}
+
+function resolveRequestedComponents(components, requirements = LINUX_LIBRARY_REQUIREMENTS) {
+  if (!Array.isArray(components)) {
+    return { ok: false, message: 'Invalid component selection.' };
+  }
+
+  const byId = new Map(requirements.map((entry) => [entry.id, entry]));
+  const selected = [];
+  const seen = new Set();
+  for (const entry of components) {
+    const id = typeof entry === 'string' ? entry : entry?.id;
+    if (typeof id !== 'string' || !byId.has(id)) {
+      return { ok: false, message: 'Unknown component in install request.' };
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      selected.push(byId.get(id));
+    }
+  }
+
+  return {
+    ok: true,
+    components: selected,
+    packages: [...new Set(selected.flatMap((entry) => entry.packages))]
   };
 }
 
@@ -307,8 +365,11 @@ export async function installMissingComponents(components, onProgress) {
     return { ok: false, message: 'Automatic installation is only available on Linux.' };
   }
 
-  const list = Array.isArray(components) ? components : [];
-  if (list.length === 0) {
+  const selection = resolveRequestedComponents(components);
+  if (!selection.ok) {
+    return { ok: false, message: selection.message };
+  }
+  if (selection.components.length === 0) {
     return { ok: true, message: 'No missing components.' };
   }
 
@@ -321,8 +382,13 @@ export async function installMissingComponents(components, onProgress) {
     };
   }
 
-  const { command, packages } = buildAptInstall(list);
-  const args = [...elevation.args, 'apt-get', 'install', '-y', ...packages];
+  const known = await getKnownAptPackages();
+  const canonical = selection.components.map((entry) => ({
+    ...entry,
+    packages: resolvePackages(entry.packages, known)
+  }));
+  const { command, packages } = buildAptInstall(canonical);
+  const args = [...elevation.args, 'apt-get', 'install', '-y', '--', ...packages];
 
   onProgress?.({ message: 'Requesting permission to install components...' });
 
@@ -388,5 +454,6 @@ export function pathExists(filePath) {
 export const __testOnly = {
   LINUX_LIBRARY_REQUIREMENTS,
   buildAptInstall,
+  resolveRequestedComponents,
   resolvePackages
 };

@@ -28,7 +28,12 @@ contextBridge.exposeInMainWorld('asher', {
     ipcRenderer.on('asher:progress', listener);
     return () => ipcRenderer.removeListener('asher:progress', listener);
   },
+  openStagingFolder: (stagingId) => ipcRenderer.invoke('staging:open-folder', stagingId),
+  openInstallationFolder: (installationId) =>
+    ipcRenderer.invoke('installation:open-folder', installationId),
   pickFolder: () => ipcRenderer.invoke('dialog:pick-folder'),
+  pickFile: () => ipcRenderer.invoke('dialog:pick-file'),
+  pickAudioFile: () => ipcRenderer.invoke('dialog:pick-audio-file'),
   relocateLogs: () => ipcRenderer.invoke('asher:relocate-logs'),
   getAppVersion: () => ipcRenderer.invoke('app:get-version'),
   checkForUpdates: (options) => ipcRenderer.invoke('updater:check', options),
@@ -48,6 +53,8 @@ contextBridge.exposeInMainWorld('asher', {
   },
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   quitApp: () => ipcRenderer.invoke('app:quit'),
+  scheduleCompleteCleanup: () => ipcRenderer.invoke('app:schedule-complete-cleanup'),
   runEmergencyUninstall: (gameFolderPath) =>
     ipcRenderer.invoke('app:run-emergency-uninstall', gameFolderPath)
 });
+

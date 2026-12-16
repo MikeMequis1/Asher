@@ -2,7 +2,7 @@
  * Headless smoke test for uninstallation flow (no GUI).
  * Run: node scripts/uninstall-smoke-test.mjs
  */
-import { HostManager } from '../src/main/host-manager.js';
+import { createIsolatedHostManager } from './smoke-host.js';
 
 let failures = 0;
 
@@ -16,7 +16,7 @@ function pass(message) {
 }
 
 async function main() {
-  const host = new HostManager();
+  const host = createIsolatedHostManager();
 
   try {
     await host.start();
@@ -37,7 +37,7 @@ async function main() {
   try {
     const result = await client.request(
       'uninstall',
-      { gameFolderPath: 'C:\\nonexistent\\asher-uninstall-smoke' },
+      { gameFolderPath: 'X:\\nonexistent\\asher-uninstall-smoke' },
       {
         allowFailure: true,
         onStarted: (id) => {
@@ -76,7 +76,7 @@ async function main() {
 
   try {
     const installed = await client.request('isGameInstalled', {
-      gameFolderPath: 'C:\\nonexistent\\asher-uninstall-smoke'
+      gameFolderPath: 'X:\\nonexistent\\asher-uninstall-smoke'
     });
     if (installed?.installed) {
       fail('isGameInstalled should be false for invalid path');
@@ -89,7 +89,7 @@ async function main() {
 
   try {
     const backup = await client.request('hasRestorableBackup', {
-      gameFolderPath: 'C:\\nonexistent\\asher-uninstall-smoke'
+      gameFolderPath: 'X:\\nonexistent\\asher-uninstall-smoke'
     });
     if (backup?.hasBackup) {
       fail('hasRestorableBackup should be false for invalid path');

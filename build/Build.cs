@@ -73,24 +73,18 @@ internal sealed class Build : AnarchyBuild
     private void PrepareArtifact()
     {
         foreach (var map in Directory.EnumerateFiles(SiteDirectory.ToString(), "*.map", SearchOption.AllDirectories))
-        {
             File.Delete(map);
-        }
 
         var docfxManifest = Path.Combine(SiteDirectory.ToString(), "manifest.json");
         if (File.Exists(docfxManifest))
-        {
             File.Delete(docfxManifest);
-        }
 
         var root = RootDirectory.ToString();
         var rootWithForwardSlashes = root.Replace('\\', '/');
         foreach (var file in Directory.EnumerateFiles(SiteDirectory.ToString(), "*", SearchOption.AllDirectories))
         {
             if (!IsText(file))
-            {
                 continue;
-            }
 
             var content = File.ReadAllText(file);
             if (content.Contains(root, StringComparison.OrdinalIgnoreCase) ||
@@ -137,9 +131,7 @@ internal sealed class Build : AnarchyBuild
         };
 
         if (sourceDiffHash is not null)
-        {
             manifest["sourceDiffHash"] = sourceDiffHash;
-        }
 
         File.WriteAllText(manifestPath, manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
     }
@@ -173,9 +165,7 @@ internal sealed class Build : AnarchyBuild
             var buffer = new byte[81920];
             int read;
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-            {
                 hash.AppendData(buffer, 0, read);
-            }
         }
 
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
@@ -207,9 +197,7 @@ internal sealed class Build : AnarchyBuild
             var buffer = new byte[81920];
             int read;
             while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-            {
                 hash.AppendData(buffer, 0, read);
-            }
         }
 
         return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();

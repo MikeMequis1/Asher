@@ -47,6 +47,18 @@ export class LaunchGameController {
    * @returns {Promise<boolean>}
    */
   async launchGame(canLaunch) {
+    return this.#launch('launchGame', undefined, canLaunch);
+  }
+
+  /**
+   * @param {string} stagingId
+   * @returns {Promise<boolean>}
+   */
+  async launchStaging(stagingId) {
+    return this.#launch('launchStaging', { stagingId }, Boolean(stagingId));
+  }
+
+  async #launch(method, params, canLaunch) {
     if (this.#launching) {
       return false;
     }
@@ -64,7 +76,7 @@ export class LaunchGameController {
     this.#notify();
 
     try {
-      const { result } = await this.client.invoke('launchGame');
+      const { result } = await this.client.invoke(method, params);
 
       if (result?.success) {
         this.#successMessage = t('home.launchSuccess');

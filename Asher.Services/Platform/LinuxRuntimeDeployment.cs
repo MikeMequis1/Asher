@@ -1,8 +1,8 @@
-using Asher.Core;
-using Asher.Core.Platform;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Asher.Core;
+using Asher.Core.Platform;
 
 namespace Asher.Services.Platform
 {
@@ -29,7 +29,9 @@ namespace Asher.Services.Platform
         {
             "Asher.Runtime.dll",
             "Asher.SDK.dll",
-            "0Harmony.dll"
+            "0Harmony.dll",
+            // MIT notice for 0Harmony and the MonoMod/Cecil code merged into it.
+            "THIRD-PARTY-NOTICES.md"
         };
 
         private readonly IPlatformInfo _platform;
@@ -46,11 +48,22 @@ namespace Asher.Services.Platform
 
         public override IReadOnlyList<string> DefaultModFiles { get; } = new[]
         {
+            "Asher.Patching.SwitchLang.dll",
+            "Asher.Patching.FullscreenSwitch.dll"
+        };
+
+        public override IReadOnlyList<string> DefaultDisabledModFiles { get; } = new[]
+        {
             "Asher.Patching.DebugEnabler.dll",
             "Asher.Patching.IntroSkipper.dll",
             "Asher.Patching.GraphicsDeprofiler.dll",
             "Asher.Patching.MuteVoiceActing.dll",
-            "Asher.Patching.OverheatDisabler.dll"
+            "Asher.Patching.OverheatDisabler.dll",
+            "Asher.Patching.PrevStateFix.dll",
+            "Asher.Patching.ContentPatcher.dll",
+            "Asher.Patching.SessionState.dll",
+            "Asher.Patching.DisableAirSeek.dll",
+            "Asher.Patching.DisableDropDespawn.dll"
         };
 
         public override IReadOnlyList<string> DefaultModsSourceFolderNames { get; } = new[]
@@ -103,9 +116,9 @@ namespace Asher.Services.Platform
                 GameArchitecture = gameArchitecture
             };
 
-            File.WriteAllText(
-                GetManifestPath(gameFolderPath),
-                JsonSerializer.Serialize(manifest, ManifestOptions));
+            var manifestPath = GetManifestPath(gameFolderPath);
+            File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, ManifestOptions));
+            RecordInstalledFile(gameFolderPath, manifestPath);
         }
 
         private static string? TryReadPayloadVersion(string runtimeAssemblyPath)

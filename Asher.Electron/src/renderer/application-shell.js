@@ -5,7 +5,7 @@ import { logDiagnostic, refreshDiagnosticLogFooter } from './diagnostic-log.js';
 /** @typedef {import('./application-state.js').ApplicationState} ApplicationState */
 /** @typedef {import('./environment-preflight.js').PreflightResult} PreflightResult */
 /** @typedef {'booting' | 'connecting' | 'loading-app' | 'ready' | 'host-error' | 'preflight'} ShellPhase */
-/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'settings' | 'install' | 'uninstall'} AppScreen */
+/** @typedef {'welcome' | 'setup' | 'home' | 'manager' | 'patchConfig' | 'settings' | 'install' | 'uninstall'} AppScreen */
 
 /**
  * Central application shell — startup, host lifecycle, navigation, shared state.
@@ -69,6 +69,10 @@ export class ApplicationShell {
     return Boolean(this.#applicationState?.isConfigured);
   }
 
+  get activeHasAsher() {
+    return Boolean(this.#applicationState?.activeInstalled);
+  }
+
   get needsInstallation() {
     return Boolean(this.#applicationState?.needsInstallation);
   }
@@ -86,7 +90,7 @@ export class ApplicationShell {
   }
 
   get isManagerMode() {
-    return this.#applicationState?.mode === 'manager';
+    return this.#applicationState?.mode === 'manager' && !this.#wizardActive;
   }
 
   get canShowHome() {
@@ -103,6 +107,10 @@ export class ApplicationShell {
 
   /** @type {boolean} */
   #sidebarCollapsed = false;
+
+  /** First-run wizard keeps its own navigation until Finish even after registration. */
+  /** @type {boolean} */
+  #wizardActive = false;
 
   get isEditingSetup() {
     return this.#editingSetup;
@@ -240,7 +248,10 @@ export class ApplicationShell {
 
   async #loadApplicationState(options = {}) {
     const reenterScreen = options.reenterScreen === true;
-    this.#setPhase('loading-app');
+    const background = options.background === true;
+    if (!background) {
+      this.#setPhase('loading-app');
+    }
     this.#errorMessage = null;
 
     logDiagnostic('info', 'shell', 'loadApplicationState start', {
@@ -250,6 +261,9 @@ export class ApplicationShell {
 
     try {
       const state = await fetchApplicationState(this.client);
+      if (state.mode === 'installWizard') {
+        this.#wizardActive = true;
+      }
       this.#applicationState = state;
       await refreshDiagnosticLogFooter(this.client);
 
@@ -264,13 +278,18 @@ export class ApplicationShell {
       if (
         !this.#screen ||
         (this.#screen === 'manager' && !state.isConfigured) ||
+        (this.#screen === 'patchConfig' && !state.isConfigured) ||
         (this.#screen === 'home' && !state.isConfigured) ||
         (this.#screen === 'welcome' && state.mode === 'manager' && state.isConfigured)
       ) {
         this.#screen = state.recommendedScreen;
       }
 
-      this.#setPhase('ready');
+      if (background) {
+        this.#notify();
+      } else {
+        this.#setPhase('ready');
+      }
 
       if (reenterScreen) {
         await this.#enterScreen(this.#screen);
@@ -294,7 +313,9 @@ export class ApplicationShell {
       return;
     }
 
-    await this.#loadApplicationState({ reenterScreen: false });
+    // Refresh shared state without flipping the shell to loading-app; that would hide the active
+    // page, reset its scroll position and look like a reload after every settings change.
+    await this.#loadApplicationState({ reenterScreen: false, background: true });
   }
 
   /**
@@ -304,6 +325,10 @@ export class ApplicationShell {
   async navigateTo(screen, options = {}) {
     if (!this.isApplicationReady) {
       return;
+    }
+
+    if (screen === 'contentPatcher' || screen === 'audio') {
+      screen = 'patchConfig';
     }
 
     if (screen === 'home' && !this.canShowHome && !options.force) {
@@ -324,6 +349,13 @@ export class ApplicationShell {
       return;
     }
 
+    if (screen === 'patchConfig' && !this.canShowManager && !options.force) {
+      this.#screen = 'setup';
+      this.#notify();
+      await this.#enterScreen('setup');
+      return;
+    }
+
     if (screen === 'install' && !this.canShowManager) {
       this.#screen = 'setup';
       this.#notify();
@@ -331,7 +363,7 @@ export class ApplicationShell {
       return;
     }
 
-    if (screen === 'uninstall' && !this.canUninstall) {
+    if (screen === 'uninstall' && !this.canUninstall && !options.force) {
       this.#screen = 'settings';
       this.#notify();
       await this.#enterScreen('settings');
@@ -366,6 +398,8 @@ export class ApplicationShell {
       await this.navigateTo('install');
       return;
     }
+    this.#wizardActive = false;
+    this.#notify();
     if (this.canShowManager) {
       await this.navigateTo(this.canShowHome ? 'home' : 'manager');
     }
@@ -378,12 +412,13 @@ export class ApplicationShell {
   }
 
   async returnToSetup(reason = null) {
-    this.#screen = 'welcome';
+    // Recovery must land where the message can be seen and the folder re-validated.
+    this.#screen = 'setup';
     if (reason) {
       this.#errorMessage = reason;
     }
     this.#notify();
-    await this.#enterScreen('welcome');
+    await this.#enterScreen('setup');
   }
 
   /**
@@ -403,6 +438,7 @@ export class ApplicationShell {
    * Finish the install wizard and enter manager mode.
    */
   async finishInstallation() {
+    this.#wizardActive = false;
     await this.refreshApplicationState();
     await this.navigateTo(this.canShowHome ? 'home' : 'manager');
   }

@@ -4,6 +4,8 @@
 
 import { t } from './localization.js';
 
+const MAX_VISIBLE_NOTIFICATIONS = 4;
+
 /** @type {HTMLElement | null} */
 let hostEl = null;
 
@@ -50,6 +52,9 @@ export function showActionBanner(kind, message, options = {}) {
   dismissButton.addEventListener('click', () => removeToast(toast));
   toast.appendChild(dismissButton);
 
+  while (hostEl.children.length >= MAX_VISIBLE_NOTIFICATIONS) {
+    hostEl.firstElementChild?.remove();
+  }
   hostEl.appendChild(toast);
 
   const timeoutMs = options.timeoutMs ?? (kind === 'error' ? 8000 : 4500);
@@ -76,14 +81,4 @@ function removeToast(toast) {
     },
     { once: true }
   );
-}
-
-export function hideActionBanner() {
-  if (!hostEl) {
-    return;
-  }
-
-  hostEl.querySelectorAll('.action-banner').forEach((toast) => {
-    removeToast(/** @type {HTMLElement} */ (toast));
-  });
 }

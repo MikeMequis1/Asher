@@ -6,6 +6,16 @@
 # Shell scripts must keep LF line endings even on Windows checkouts.
 *.sh text eol=lf
 
+# License files are SHA-256 verified; preserve their canonical line endings.
+licenses/third-party/** text eol=lf
+licenses/build-tools/** text eol=lf
+licenses/third-party/newtonsoft-json/LICENSE.md text eol=crlf
+licenses/third-party/system-reflection-metadataloadcontext/LICENSE.TXT text eol=crlf
+licenses/third-party/system-reflection-metadataloadcontext/THIRD-PARTY-NOTICES.TXT text eol=crlf
+licenses/third-party/dotnet-runtime/LICENSE.TXT text eol=crlf
+licenses/third-party/dotnet-runtime/THIRD-PARTY-NOTICES.TXT text eol=crlf
+Patches/Asher.Patching.MusicReplacer/native/LICENSE text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

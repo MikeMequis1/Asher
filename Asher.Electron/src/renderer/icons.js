@@ -1,20 +1,4 @@
 /**
- * Material Symbols Outlined helpers (self-hosted font).
- * @param {string} name
- * @param {{ className?: string }} [options]
- * @returns {HTMLSpanElement}
- */
-export function icon(name, options = {}) {
-  const el = document.createElement('span');
-  el.className = options.className
-    ? `material-symbols-outlined ${options.className}`
-    : 'material-symbols-outlined';
-  el.setAttribute('aria-hidden', 'true');
-  el.textContent = name;
-  return el;
-}
-
-/**
  * @param {string} name
  * @param {string} [className]
  * @returns {string}
@@ -28,6 +12,7 @@ export function iconHtml(name, className = '') {
 export const NAV_ICONS = {
   home: 'home',
   manager: 'build',
+  contentPatcher: 'palette',
   settings: 'settings',
   welcome: 'star',
   gameDetection: 'search',

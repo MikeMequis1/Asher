@@ -1,7 +1,7 @@
-﻿using Asher.SDK.Logging;
+﻿using System;
+using Asher.SDK.Logging;
 using Asher.SDK.Patching.Core;
 using Microsoft.Xna.Framework.Graphics;
-using System;
 
 namespace Asher.Patching.GraphicsDeprofiler
 {

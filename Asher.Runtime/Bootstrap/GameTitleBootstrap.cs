@@ -1,6 +1,6 @@
-using HarmonyLib;
 using System;
 using System.Reflection;
+using HarmonyLib;
 
 namespace Asher.Runtime.Bootstrap
 {
@@ -26,11 +26,18 @@ namespace Asher.Runtime.Bootstrap
                 return;
             }
 
-            harmony.Patch(
-                initializeMethod,
-                postfix: new HarmonyMethod(typeof(GameTitleBootstrap), nameof(SetWindowTitle)));
-
-            RuntimeLogger.Info("[GameTitle] Patch de título da janela aplicado.");
+            try
+            {
+                harmony.Patch(
+                    initializeMethod,
+                    postfix: new HarmonyMethod(typeof(GameTitleBootstrap), nameof(SetWindowTitle)));
+                RuntimeLogger.Info("[GameTitle] Patch de título da janela aplicado.");
+            }
+            catch (Exception ex)
+            {
+                // The title is cosmetic; never abort game startup because this hook failed.
+                RuntimeLogger.Warning("[GameTitle] Falha ao aplicar patch de título: " + ex.Message);
+            }
         }
 
         private static void SetWindowTitle(object __instance)

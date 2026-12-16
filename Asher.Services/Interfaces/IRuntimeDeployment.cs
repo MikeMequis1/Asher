@@ -24,8 +24,9 @@ namespace Asher.Services.Interfaces
 
         /// <summary>
         /// True when the platform considers the runtime deployment complete (sufficient for
-        /// an <c>installed</c> state). Windows preserves the legacy "any runtime file" meaning;
-        /// Linux requires the manifest and the full bootstrap + managed file set.
+        /// an <c>installed</c> state). Windows requires the legacy core managed files so older
+        /// installations remain usable; Linux requires the manifest and the full bootstrap +
+        /// managed file set.
         /// </summary>
         bool IsRuntimeInstalled(string gameFolderPath);
 

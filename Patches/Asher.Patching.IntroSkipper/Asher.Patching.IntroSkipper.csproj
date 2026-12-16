@@ -48,9 +48,13 @@
   <ItemGroup>
     <Compile Include="IntroSkipperLifecycle.cs" />
     <Compile Include="IntroSkipperConfig.cs" />
+    <Compile Include="IntroSkipDriver.cs" />
     <Compile Include="IntroSkipperPatch.cs" />
     <Compile Include="ModInfo.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="..\..\SharedAssemblyInfo.cs">
+      <Link>Properties\SharedAssemblyInfo.cs</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Asher.SDK\Asher.SDK.csproj">

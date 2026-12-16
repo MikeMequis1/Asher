@@ -1,13 +1,18 @@
-﻿using Asher.SDK.Patching;
-using HarmonyLib;
-using System;
+﻿using System;
 using System.Linq;
+using Asher.SDK.Patching;
+using HarmonyLib;
 
 namespace Asher.Runtime.Bootstrap
 {
     public static class PatchModuleLoader
     {
         private static bool _loaded = false;
+
+        public static void ResetForShutdown()
+        {
+            _loaded = false;
+        }
 
         public static void Load()
         {
@@ -25,7 +30,11 @@ namespace Asher.Runtime.Bootstrap
                 .SelectMany(a =>
                 {
                     try { return a.GetTypes(); }
-                    catch { return Array.Empty<Type>(); }
+                    catch (Exception ex)
+                    {
+                        RuntimeLogger.Warning($"[PatchModuleLoader] Não foi possível ler tipos de {a.GetName().Name}: {ex.Message}");
+                        return Array.Empty<Type>();
+                    }
                 })
                 .Where(t =>
                     typeof(IAsherPatchModule).IsAssignableFrom(t) &&
@@ -59,9 +68,7 @@ namespace Asher.Runtime.Bootstrap
                 HarmonyLifecycleBootstrap.InitializeIfNeeded();
             }
             else
-            {
                 RuntimeLogger.Info("[PatchModuleLoader] Nenhum módulo de lifecycle detectado, hooks não serão aplicados.");
-            }
 
             _loaded = true;
         }

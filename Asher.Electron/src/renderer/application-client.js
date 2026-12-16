@@ -12,38 +12,44 @@ export class ApplicationClient {
 
     this.api = api;
     this.#operationStartedUnsubscribe = this.api.onOperationStarted((payload) => {
-      if (this.#operationStartedHandler) {
-        this.#operationStartedHandler(payload);
+      for (const handler of this.#operationStartedHandlers) {
+        handler(payload);
       }
     });
     this.#progressUnsubscribe = this.api.onProgress((payload) => {
-      if (this.#progressHandler) {
-        this.#progressHandler(payload);
+      for (const handler of this.#progressHandlers) {
+        handler(payload);
       }
     });
   }
 
-  /** @type {((payload: { method: string, requestId: string }) => void) | null} */
-  #operationStartedHandler = null;
-  /** @type {((payload: { method: string, requestId: string, progress: object }) => void) | null} */
-  #progressHandler = null;
+  /** @type {Set<(payload: { method: string, requestId: string }) => void>} */
+  #operationStartedHandlers = new Set();
+  /** @type {Set<(payload: { method: string, requestId: string, progress: object }) => void>} */
+  #progressHandlers = new Set();
   /** @type {(() => void) | null} */
   #operationStartedUnsubscribe = null;
   /** @type {(() => void) | null} */
   #progressUnsubscribe = null;
 
   /**
+   * Progress and operation events are broadcast to every controller; a single handler slot would
+   * let the last controller (uninstall) swallow install events.
    * @param {(payload: { method: string, requestId: string }) => void} handler
+   * @returns {() => void} unsubscribe
    */
   onOperationStarted(handler) {
-    this.#operationStartedHandler = handler;
+    this.#operationStartedHandlers.add(handler);
+    return () => this.#operationStartedHandlers.delete(handler);
   }
 
   /**
    * @param {(payload: { method: string, requestId: string, progress: object }) => void} handler
+   * @returns {() => void} unsubscribe
    */
   onProgress(handler) {
-    this.#progressHandler = handler;
+    this.#progressHandlers.add(handler);
+    return () => this.#progressHandlers.delete(handler);
   }
 
   getHostStatus() {
@@ -116,6 +122,22 @@ export class ApplicationClient {
     return this.api.pickFolder();
   }
 
+  pickFile() {
+    if (!this.api.pickFile) {
+      return Promise.resolve(null);
+    }
+
+    return this.api.pickFile();
+  }
+
+  pickAudioFile() {
+    if (!this.api.pickAudioFile) {
+      return Promise.resolve(null);
+    }
+
+    return this.api.pickAudioFile();
+  }
+
   getAppVersion() {
     if (!this.api.getAppVersion) {
       return Promise.resolve('0.1.0');
@@ -173,6 +195,14 @@ export class ApplicationClient {
     return this.api.quitApp();
   }
 
+  scheduleCompleteCleanup() {
+    if (!this.api.scheduleCompleteCleanup) {
+      return Promise.resolve({ ok: false });
+    }
+
+    return this.api.scheduleCompleteCleanup();
+  }
+
   /**
    * @param {string} gameFolderPath
    * @returns {Promise<{ ok: boolean, reason?: string, message?: string }>}
@@ -218,8 +248,25 @@ export class ApplicationClient {
    * @param {object} [params]
    * @param {{ trackProgress?: boolean, allowFailure?: boolean }} [options]
    */
-  invoke(method, params, options) {
-    return this.api.invoke(method, params, options);
+  async invoke(method, params, options) {
+    const response = await this.api.invoke(method, params, options);
+    if (response && response.ok === false) {
+      const error = new Error(response.error?.message || 'Request failed');
+      if (response.error?.code) {
+        error.code = response.error.code;
+      }
+      if (response.error?.params) {
+        error.params = response.error.params;
+      }
+      if (response.error?.details) {
+        error.details = response.error.details;
+      }
+      throw error;
+    }
+    if (response && Object.prototype.hasOwnProperty.call(response, 'ok')) {
+      return { requestId: response.requestId ?? null, result: response.result };
+    }
+    return response;
   }
 
   /**

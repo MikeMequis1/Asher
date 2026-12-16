@@ -1,0 +1,36 @@
+FFmpeg corresponding source availability
+
+This distribution includes ffmpeg.dll from the official Electron 45.7.0 non-proprietary FFmpeg
+build: ffmpeg-v45.7.0-win32-x64.zip (SHA-256
+8f978142f682b048c9b592d44d21d460fd82fdd8b67de5601dd9f69e4a9ae67f); ffmpeg.dll SHA-256
+747984599af003ef90a65df370362ae70d98f314a2a15c19a389c59caefa167d (PE32 x64). Asher does not
+modify the binary. FFmpeg is licensed under LGPL-2.1-or-later; the license texts and copyright
+notices are included in LICENSES.chromium.html and in the source bundle.
+
+Corresponding source
+--------------------
+The exact corresponding source is distributed alongside the Windows release as:
+
+  Asher-2.2.0-ffmpeg-source.zip
+  https://github.com/MikeMequis/Asher/releases/download/v2.2.0/Asher-2.2.0-ffmpeg-source.zip
+
+The source bundle contains the official archives verified by source-tree SHA-256 digest:
+  - electron-v45.7.0.tar.gz
+    tree digest 65a459c8e00b10c9226404d37b626837566f9956cf02a31be8150e45bf607bdc
+    (3,697 files; Electron tag v45.7.0)
+  - chromium-ffmpeg-9db86ce5b5b454dfc96c435f9f0723012980c37f.tar.gz
+    tree digest 97fc014bf365149abdfed3911247e5e883675641cd3959794855f0b686fea46c
+    (11,114 files; chromium/third_party/ffmpeg revision 9db86ce5b5b454dfc96c435f9f0723012980c37f)
+  - README.md with build instructions and the exact revision/build-argument record.
+Tree digest = SHA-256 over sorted file entries "<relative-path>\\0<size>\\0<sha256(file)>\\n".
+
+Exact revisions: Electron tag v45.7.0, Chromium 156.0.8078.129, Node.js v24.23.0 and
+chromium/third_party/ffmpeg revision 9db86ce5b5b454dfc96c435f9f0723012980c37f.
+Build configuration: Electron build/args/ffmpeg.gn (proprietary_codecs=false,
+ffmpeg_branding="Chromium", is_component_ffmpeg=true, is_official_build=true), with Electron's
+FFmpeg patch set applied by the official Electron build. Asher makes no source changes.
+
+Written offer: a copy of the corresponding source is available at no charge from the release
+page above and will be made available for at least three years from the date of distribution, or
+as required by LGPL-2.1. If you received the application without the source archive, download it
+from the release page or request it from the project maintainer.

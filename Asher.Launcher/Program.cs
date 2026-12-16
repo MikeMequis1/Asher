@@ -1,10 +1,12 @@
-﻿using Asher.Runtime;
-using Asher.Runtime.Bootstrap;
-using Asher.Runtime.Core;
-using Asher.SDK.Logging;
+﻿using System.Diagnostics;
 using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
+using Asher.Runtime;
+using Asher.Runtime.Bootstrap;
+using Asher.Runtime.Core;
+using Asher.Runtime.Staging;
+using Asher.SDK.Logging;
 
 namespace Asher.Launcher
 {
@@ -18,18 +20,34 @@ namespace Asher.Launcher
         private const string ModsFolderName = "Mods";
         private const string LogsFolderName = "AsherLogs";
         private const string OriginalGameExe = "DustAET.real.exe";
+        private const string LaunchIdVariable = "ASHER_LAUNCH_ID";
 
         static void Main(string[] args)
         {
             var baseDir = AppDomain.CurrentDomain.BaseDirectory;
             var asherDir = Path.Combine(baseDir, AsherFolderName);
-
-            AppDomain.CurrentDomain.AssemblyResolve += (sender, resolveArgs) =>
-                ResolveAsherAssembly(asherDir, resolveArgs);
+            var currentStage = "bootstrap";
 
             try
             {
+                WriteLaunchStatus(baseDir, "launcher-started", currentStage, null);
                 ValidateInstallation(baseDir);
+
+                // Staging is an explicit opt-in (Asher/staging.cfg). When disabled this call
+                // returns false before touching any path, so the normal flow is unchanged.
+                StagingLaunchResult stagingResult;
+                if (Asher.Runtime.Staging.StagingLauncher.TryRun(baseDir, args, new StagingGameEntryPoint(), out stagingResult))
+                {
+                    ReportStagingResult(stagingResult, args);
+                    if (stagingResult.Status == StagingLaunchStatus.Failed || stagingResult.Status == StagingLaunchStatus.Blocked)
+                        Environment.ExitCode = 1;
+                    return;
+                }
+
+                // Register the normal-install resolver only after the staging path has declined, so
+                // a staged run cannot resolve runtime/mod assemblies from the original install first.
+                AppDomain.CurrentDomain.AssemblyResolve += (sender, resolveArgs) =>
+                    ResolveAsherAssembly(asherDir, resolveArgs);
 
                 // Caminhos da estrutura Asher/
                 var modsPath = Path.Combine(asherDir, ModsFolderName);
@@ -38,6 +56,8 @@ namespace Asher.Launcher
 
                 // 1 - Inicializar Runtime
                 AsherLog.Info($"Launcher started | game={baseDir}");
+                currentStage = "runtime";
+                WriteLaunchStatus(baseDir, "runtime-initializing", currentStage, null);
 
                 var context = new RuntimeContext(
                     gamePath: baseDir,
@@ -47,37 +67,205 @@ namespace Asher.Launcher
                 );
 
                 RuntimeEntry.Init(context);
+                WriteLaunchStatus(baseDir, "runtime-initialized", currentStage, null);
 
-                // 2 - Carregar assembly do jogo original
-                var gameAssembly = Assembly.LoadFrom(gameExe);
+                XnaStorageRedirector? stagingStorageRedirector = null;
+                try
+                {
+                    var stagingSavesRoot = Environment.GetEnvironmentVariable(
+                        StagingLaunchEnvironment.SavesRootVariable);
+                    if (!string.IsNullOrWhiteSpace(stagingSavesRoot))
+                    {
+                        var redirectorLog = new StagingFileLog();
+                        redirectorLog.Attach(Path.Combine(logsPath, "staging-saves.log"));
+                        stagingStorageRedirector = new XnaStorageRedirector(
+                            new XnaStorageIdentity(),
+                            new WindowsPathInspector(),
+                            redirectorLog);
+                        var redirect = stagingStorageRedirector.Install(stagingSavesRoot!);
+                        if (!redirect.Success)
+                            throw new InvalidOperationException(
+                                "Falha ao redirecionar saves do staging: " + redirect.Detail);
+                        AsherLog.Info("Staging XNA storage redirect active | saves=" + stagingSavesRoot);
+                    }
 
-                // 3 - Carregar Mods
-                AssemblyLoader.LoadAssembliesFrom(modsPath);
+                    // 2 - Carregar assembly do jogo original
+                    var gameAssembly = Assembly.LoadFrom(gameExe);
 
-                // 4 - Executar PreInit de todos os módulos
-                PreInitBootstrap.ExecutePreInitModules();
+                    // 3 - Carregar Mods
+                    currentStage = "modules";
+                    AssemblyLoader.LoadAssembliesFrom(modsPath);
 
-                // 5 - Aplicar patches (Harmony)
-                GameTitleBootstrap.Apply(gameAssembly);
-                PatchModuleLoader.Load();
+                    // 4 - Executar PreInit de todos os módulos
+                    PreInitBootstrap.ExecutePreInitModules();
 
-                // 6 - Executar Dust.Program.Main
-                var programType = gameAssembly.GetType("Dust.Program");
-                if (programType == null)
-                    throw new InvalidOperationException("Tipo 'Dust.Program' não encontrado no assembly do jogo.");
+                    // 5 - Aplicar patches (Harmony)
+                    GameTitleBootstrap.Apply(gameAssembly);
+                    PatchModuleLoader.Load();
 
-                var mainMethod = programType.GetMethod("Main",
-                    BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic
-                );
-                if (mainMethod == null)
-                    throw new InvalidOperationException("Método 'Dust.Program.Main' não encontrado.");
+                    // 6 - Executar Dust.Program.Main
+                    var programType = gameAssembly.GetType("Dust.Program");
+                    if (programType == null)
+                        throw new InvalidOperationException("Tipo 'Dust.Program' não encontrado no assembly do jogo.");
 
-                AsherLog.Info("Starting game");
-                mainMethod.Invoke(null, new object[] { args });
+                    var mainMethod = programType.GetMethod("Main",
+                        BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic
+                    );
+                    if (mainMethod == null)
+                        throw new InvalidOperationException("Método 'Dust.Program.Main' não encontrado.");
+
+                    // Identity for the Taskbar: the game runs in this process, so Windows would use the
+                    // launcher's icon and AppUserModelID. Apply the real game's identity before the
+                    // first game window exists.
+                    TaskbarIcon.Apply(gameExe);
+
+                    currentStage = "game";
+                    WriteLaunchStatus(baseDir, "game-starting", currentStage, null);
+                    AsherLog.Info("Starting game");
+                    mainMethod.Invoke(null, new object[] { args });
+                    WriteLaunchStatus(baseDir, "game-exited", currentStage, null);
+                }
+                finally
+                {
+                    try
+                    {
+                        stagingStorageRedirector?.Uninstall();
+                    }
+                    catch (Exception redirectorEx)
+                    {
+                        AsherLog.Warning("Staging storage redirect cleanup failed: " + redirectorEx.Message);
+                    }
+
+                    try
+                    {
+                        RuntimeEntry.Shutdown();
+                    }
+                    catch (Exception shutdownEx)
+                    {
+                        AsherLog.Warning("Runtime shutdown failed: " + shutdownEx.Message);
+                    }
+                }
             }
             catch (Exception ex)
             {
-                HandleFatalError(ex);
+                var actual = ex is TargetInvocationException tie && tie.InnerException != null
+                    ? tie.InnerException
+                    : ex;
+                var errorCode = actual is FileNotFoundException || actual is DirectoryNotFoundException
+                    ? "launcher_missing_file"
+                    : "launcher_fatal";
+                WriteLaunchStatus(baseDir, "fatal", currentStage, actual.Message, errorCode);
+                HandleFatalError(actual);
+            }
+        }
+
+        private static void WriteLaunchStatus(
+            string baseDir,
+            string stage,
+            string failureStage,
+            string message,
+            string errorCode = "")
+        {
+            try
+            {
+                var logsDir = Path.Combine(baseDir, AsherFolderName, LogsFolderName);
+                Directory.CreateDirectory(logsDir);
+                var statusPath = Path.Combine(logsDir, "launch-status.txt");
+                var temporaryPath = statusPath + "." + Process.GetCurrentProcess().Id + ".tmp";
+                var launchId = Environment.GetEnvironmentVariable(LaunchIdVariable) ?? string.Empty;
+                var encodedMessage = Convert.ToBase64String(Encoding.UTF8.GetBytes(message ?? string.Empty));
+                var content = new StringBuilder();
+                content.AppendLine("launchId=" + launchId);
+                content.AppendLine("stage=" + stage);
+                content.AppendLine("failureStage=" + failureStage);
+                content.AppendLine("errorCode=" + errorCode);
+                content.AppendLine("messageB64=" + encodedMessage);
+                content.AppendLine("processId=" + Process.GetCurrentProcess().Id);
+                content.AppendLine("timestampUtc=" + DateTime.UtcNow.ToString("o"));
+                var text = content.ToString();
+                for (var attempt = 0; attempt < 5; attempt++)
+                {
+                    try
+                    {
+                        File.WriteAllText(temporaryPath, text, new UTF8Encoding(false));
+                        if (File.Exists(statusPath))
+                            File.Replace(temporaryPath, statusPath, null);
+                        else
+                            File.Move(temporaryPath, statusPath);
+                        return;
+                    }
+                    catch (IOException) when (attempt < 4)
+                    {
+                        Thread.Sleep(50);
+                    }
+                    catch (UnauthorizedAccessException) when (attempt < 4)
+                    {
+                        Thread.Sleep(50);
+                    }
+                }
+            }
+            catch
+            {
+                // Launch status reporting must never prevent the game from starting.
+            }
+        }
+
+        /// <summary>
+        /// Reports a staging preparation result. The experimental flow never starts the game, so
+        /// the message says that explicitly.
+        /// </summary>
+        private static void ReportStagingResult(StagingLaunchResult result, string[] args)
+        {
+            var prepared = result.Status == StagingLaunchStatus.Prepared
+                           || result.Status == StagingLaunchStatus.Completed;
+            var run = result.Run;
+            var builder = new StringBuilder();
+            builder.AppendLine("Asher Staging Runtime (experimental)");
+            builder.AppendLine();
+            builder.AppendLine("Resultado: " + result.Status);
+            builder.AppendLine(result.Message);
+
+            if (run != null && run.Layout != null)
+            {
+                builder.AppendLine();
+                builder.AppendLine("Sessão: " + run.Layout.SessionId);
+                builder.AppendLine("Working copy: " + run.Layout.GameCopyPath);
+                builder.AppendLine("Saves de staging: " + run.Layout.SavesPath);
+                builder.AppendLine("Manifesto: " + run.Layout.ManifestPath);
+            }
+
+            if (result.Status == StagingLaunchStatus.Prepared)
+            {
+                builder.AppendLine();
+                builder.AppendLine("A execução do jogo NÃO está habilitada nesta versão experimental.");
+            }
+
+            var message = builder.ToString();
+            try
+            {
+                Console.Error.WriteLine(message);
+            }
+            catch
+            {
+            }
+
+            var noUi = !result.ShowUi
+                       || Environment.GetEnvironmentVariable("ASHER_STAGING_NO_UI") == "1"
+                       || Array.IndexOf(args ?? new string[0], "--staging-no-ui") >= 0;
+            if (noUi || !Environment.UserInteractive)
+                return;
+
+            try
+            {
+                MessageBox.Show(
+                    message,
+                    "Asher Staging Runtime",
+                    MessageBoxButtons.OK,
+                    prepared ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            }
+            catch
+            {
+                // Last-resort path already wrote to stderr.
             }
         }
 
@@ -138,18 +326,14 @@ namespace Asher.Launcher
                 var assemblyPath = Path.Combine(asherDir, assemblyName + ".dll");
 
                 if (File.Exists(assemblyPath))
-                {
                     return Assembly.LoadFrom(assemblyPath);
-                }
 
                 // Procura na pasta Mods/
                 var modsPath = Path.Combine(asherDir, ModsFolderName);
                 var modAssemblyPath = Path.Combine(modsPath, assemblyName + ".dll");
 
                 if (File.Exists(modAssemblyPath))
-                {
                     return Assembly.LoadFrom(modAssemblyPath);
-                }
             }
             catch (Exception ex)
             {

@@ -8,7 +8,7 @@ import {
   relocateDiagnosticLogger,
   writeDiagnosticLog
 } from './diagnostic-logger.js';
-import { HostManager } from './host-manager.js';
+import { HostManager, resolveHostDataDir } from './host-manager.js';
 import {
   checkForUpdates,
   downloadAndApplyUpdate,
@@ -16,6 +16,8 @@ import {
   openReleasePage
 } from './auto-updater.js';
 import { installMissingComponents, runEnvironmentPreflight } from './environment-preflight.js';
+import { resolveEmergencyTarget } from './emergency-uninstall.js';
+import { schedulePathCleanup } from './post-quit-helper.js';
 
 const EMERGENCY_UNINSTALL_CMD = 'Uninstall-Asher.cmd';
 
@@ -23,7 +25,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
-const hostManager = new HostManager();
+const hostDataDir = resolveHostDataDir(process.argv.slice(1));
+const hostManager = new HostManager({ dataDir: hostDataDir });
+
+// An explicit --data-dir is an isolation boundary for the whole manager, including Electron's
+// Chromium userData/cache/log directory.
+if (hostDataDir && fs.existsSync(hostDataDir)) {
+  const isolatedUserData = path.join(path.resolve(hostDataDir), 'electron-user-data');
+  fs.mkdirSync(isolatedUserData, { recursive: true });
+  app.setPath('userData', isolatedUserData);
+}
 
 function broadcast(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -45,7 +56,11 @@ function broadcastHostStatus() {
 const LOG_RELOCATE_METHODS = new Set([
   'saveSettings',
   'markInstalled',
-  'markUninstalled'
+  'markUninstalled',
+  'addInstallation',
+  'removeInstallation',
+  'setActiveInstallation',
+  'uninstall'
 ]);
 
 async function relocateLogsFromHost() {
@@ -59,10 +74,6 @@ async function relocateLogsFromHost() {
     const logsDirectory = typeof result?.logsDirectory === 'string'
       ? result.logsDirectory.trim()
       : '';
-    if (!logsDirectory) {
-      return getDiagnosticLogPath();
-    }
-
     return relocateDiagnosticLogger(logsDirectory);
   } catch (err) {
     writeDiagnosticLog('warn', 'main', 'manager log directory unavailable', {
@@ -153,6 +164,21 @@ ipcMain.handle('app:quit', () => {
   app.quit();
 });
 
+let completeCleanupScheduled = false;
+ipcMain.handle('app:schedule-complete-cleanup', () => {
+  if (completeCleanupScheduled) {
+    return { ok: true, scheduled: true };
+  }
+  completeCleanupScheduled = true;
+  const userData = app.getPath('userData');
+  const script = schedulePathCleanup([userData], { label: 'asher-complete-cleanup' });
+  writeDiagnosticLog('info', 'uninstall', 'scheduled Electron user data cleanup', {
+    userData,
+    script: Boolean(script)
+  });
+  return { ok: Boolean(script), userData };
+});
+
 /**
  * Launch the game-folder emergency uninstall helper (Uninstall-Asher.cmd).
  * @param {unknown} _event
@@ -170,19 +196,39 @@ ipcMain.handle('app:run-emergency-uninstall', async (_event, gameFolderPath) => 
     };
   }
 
-  const folder = typeof gameFolderPath === 'string' ? gameFolderPath.trim() : '';
-  if (!folder) {
-    return { ok: false, reason: 'missing', message: 'Game folder path is required.' };
+  const client = hostManager.client;
+  if (!client || hostManager.status !== 'ready') {
+    return { ok: false, reason: 'unavailable', message: 'Asher.Host is not ready.' };
   }
 
-  const cmdPath = path.join(folder, EMERGENCY_UNINSTALL_CMD);
+  let activeFolder = '';
+  try {
+    const resolved = await client.request('resolveGameFolderPath');
+    activeFolder = typeof resolved?.path === 'string' ? resolved.path : '';
+  } catch (err) {
+    return {
+      ok: false,
+      reason: 'error',
+      message: err instanceof Error ? err.message : String(err)
+    };
+  }
+
+  const target = resolveEmergencyTarget(activeFolder);
+  if (!target.ok) {
+    return { ok: false, reason: target.reason, message: target.message };
+  }
+
+  const cmdPath = target.cmdPath;
   if (!fs.existsSync(cmdPath)) {
     writeDiagnosticLog('warn', 'uninstall', 'emergency helper missing', { cmdPath });
     return { ok: false, reason: 'missing', message: `${EMERGENCY_UNINSTALL_CMD} was not found.` };
   }
 
   try {
-    // Open in a new console via ShellExecute so the helper survives when this app quits.
+    // Stop file logging before the external helper deletes the game AsherLogs folder.
+    relocateDiagnosticLogger('');
+    // ShellExecute via shell.openPath keeps the console helper alive after this app quits;
+    // detached child_process children stay in Electron's Windows job and are terminated.
     const openError = await shell.openPath(cmdPath);
     if (openError) {
       writeDiagnosticLog('error', 'uninstall', 'emergency helper open failed', { cmdPath, openError });
@@ -228,6 +274,57 @@ ipcMain.handle('host:start', async () => {
   }
 });
 
+ipcMain.handle('installation:open-folder', async (_event, installationId) => {
+  const client = hostManager.client;
+  if (!client || hostManager.status !== 'ready') {
+    return { success: false, errorMessage: 'Asher.Host is not ready.' };
+  }
+  if (typeof installationId !== 'string' || installationId.trim().length === 0) {
+    return { success: false, errorMessage: 'An installation id is required.' };
+  }
+  try {
+    const installations = await client.request('listInstallations');
+    const installation = Array.isArray(installations)
+      ? installations.find((entry) => entry?.id === installationId)
+      : null;
+    if (!installation?.asherInstalled) {
+      return { success: false, errorMessage: 'Asher is not installed in this installation.' };
+    }
+    const asherFolder = path.join(installation.path, 'Asher');
+    if (!fs.existsSync(asherFolder)) {
+      return { success: false, errorMessage: 'The Asher folder does not exist.' };
+    }
+    const openError = await shell.openPath(asherFolder);
+    return openError
+      ? { success: false, errorMessage: openError }
+      : { success: true, path: asherFolder };
+  } catch (err) {
+    return { success: false, errorMessage: String(err?.message ?? err) };
+  }
+});
+
+ipcMain.handle('staging:open-folder', async (_event, stagingId) => {
+  const client = hostManager.client;
+  if (!client || hostManager.status !== 'ready') {
+    return { success: false, errorMessage: 'Asher.Host is not ready.' };
+  }
+  if (typeof stagingId !== 'string' || stagingId.trim().length === 0) {
+    return { success: false, errorMessage: 'A staging profile id is required.' };
+  }
+  try {
+    const resolved = await client.request('resolveStagingFolder', { stagingId });
+    if (!resolved?.success) {
+      return { success: false, errorMessage: resolved?.errorMessage ?? 'Staging folder is not available.' };
+    }
+    const openError = await shell.openPath(resolved.path);
+    return openError
+      ? { success: false, errorMessage: openError }
+      : { success: true, path: resolved.path };
+  } catch (err) {
+    return { success: false, errorMessage: String(err?.message ?? err) };
+  }
+});
+
 ipcMain.handle('dialog:pick-folder', async () => {
   const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
     title: 'Select Dust: An Elysian Tail installation folder',
@@ -241,12 +338,46 @@ ipcMain.handle('dialog:pick-folder', async () => {
   return result.filePaths[0];
 });
 
+ipcMain.handle('dialog:pick-file', async () => {
+  const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
+    title: 'Select a replacement asset',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'bmp'] },
+      { name: 'All files', extensions: ['*'] }
+    ]
+  });
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+
+  return result.filePaths[0];
+});
+
+ipcMain.handle('dialog:pick-audio-file', async () => {
+  const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
+    title: 'Select an audio file',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Supported audio', extensions: ['wav', 'mp3', 'm4a', 'aac'] },
+      { name: 'All files', extensions: ['*'] }
+    ]
+  });
+
+  if (result.canceled || result.filePaths.length === 0) {
+    return null;
+  }
+
+  return result.filePaths[0];
+});
+
 ipcMain.handle('asher:invoke', async (_event, { method, params, trackProgress, allowFailure }) => {
   const client = hostManager.client;
   if (!client || hostManager.status !== 'ready') {
-    const error = new Error('Host is not available. Wait for connection or restart the application.');
+    const message = 'Host is not available. Wait for connection or restart the application.';
     writeDiagnosticLog('error', 'ipc', `${method} blocked`, { hostStatus: hostManager.status });
-    throw error;
+    return { ok: false, error: { code: 'host_unavailable', message, params: null, details: null } };
   }
 
   /** @type {string | null} */
@@ -270,13 +401,16 @@ ipcMain.handle('asher:invoke', async (_event, { method, params, trackProgress, a
       await relocateLogsFromHost();
     }
 
-    return { requestId, result };
+    return { ok: true, requestId, result };
   } catch (err) {
-    writeDiagnosticLog('error', 'ipc', `${method} failed`, {
-      requestId,
-      error: err instanceof Error ? err.message : String(err)
-    });
-    throw err;
+    const message = err instanceof Error ? err.message : String(err);
+    const code = err instanceof Error && err.code ? err.code : 'application_error';
+    const params = err && typeof err === 'object' && err.params ? err.params : null;
+    const details = err && typeof err === 'object' && err.details ? err.details : null;
+    writeDiagnosticLog('error', 'ipc', `${method} failed`, { requestId, code, error: message });
+    // Electron's IPC serialization drops custom Error fields; return a tagged payload so the
+    // preload can recreate the error with its code and the renderer can show the real message.
+    return { ok: false, error: { code, message, params, details } };
   }
 });
 
@@ -308,3 +442,4 @@ app.on('before-quit', async (event) => {
   await hostManager.stop();
   app.exit(0);
 });
+

@@ -1,8 +1,8 @@
-﻿using Asher.Runtime.Lifecycle;
-using Asher.SDK.Patching;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Asher.Runtime.Lifecycle;
+using Asher.SDK.Patching;
 
 namespace Asher.Runtime.Bootstrap
 {
@@ -11,6 +11,12 @@ namespace Asher.Runtime.Bootstrap
         private static readonly List<IAsherLifecycleModule> _modules = new List<IAsherLifecycleModule>();
         private static bool _loaded = false;
         public static bool HasModules => _modules.Count > 0;
+
+        public static void ResetForShutdown()
+        {
+            _modules.Clear();
+            _loaded = false;
+        }
 
         public static void Load()
         {
@@ -26,7 +32,11 @@ namespace Asher.Runtime.Bootstrap
                 .SelectMany(a =>
                 {
                     try { return a.GetTypes(); }
-                    catch { return Array.Empty<Type>(); }
+                    catch (Exception ex)
+                    {
+                        RuntimeLogger.Warning($"[LifecycleModuleLoader] Não foi possível ler tipos de {a.GetName().Name}: {ex.Message}");
+                        return Array.Empty<Type>();
+                    }
                 })
                 .Where(t =>
                     typeof(IAsherLifecycleModule).IsAssignableFrom(t) &&

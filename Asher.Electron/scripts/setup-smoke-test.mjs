@@ -4,7 +4,7 @@
  */
 import os from 'node:os';
 import path from 'node:path';
-import { HostManager } from '../src/main/host-manager.js';
+import { createIsolatedHostManager } from './smoke-host.js';
 
 let failures = 0;
 
@@ -18,7 +18,7 @@ function pass(message) {
 }
 
 async function main() {
-  const host = new HostManager();
+  const host = createIsolatedHostManager();
 
   try {
     await host.start();
@@ -75,10 +75,12 @@ async function main() {
     await client.request('saveSettings', updated);
     const loaded = await client.request('getSettings');
 
-    if (loaded?.gameFolderPath !== probePath) {
-      fail('saveSettings persistence mismatch');
+    // The active installation is owned by listInstallations/setActiveInstallation; the legacy
+    // saveSettings path must not re-activate an installation.
+    if (loaded?.gameFolderPath === probePath) {
+      fail('saveSettings changed the active installation through the legacy path');
     } else {
-      pass('saveSettings persistence');
+      pass('saveSettings ignores legacy gameFolderPath');
     }
 
     await client.request('saveSettings', originalSettings);

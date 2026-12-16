@@ -8,6 +8,7 @@ import { app, shell } from 'electron';
 import { writeDiagnosticLog } from './diagnostic-logger.js';
 import { getAppExecutablePath, getAppInstallRoot } from './manager-paths.js';
 import { scheduleReplaceAndRelaunch } from './post-quit-helper.js';
+import { isTrustedUpdateUrl, validateUpdateDownload } from './update-policy.js';
 
 const GITHUB_OWNER = 'MikeMequis';
 const GITHUB_REPO = 'Asher';
@@ -25,6 +26,7 @@ function isUpdaterSupported() {
 
 /** @type {((channel: string, payload: unknown) => boolean) | null} */
 let broadcast = null;
+let approvedUpdateUrl = null;
 
 /**
  * @param {(channel: string, payload: unknown) => boolean} broadcastFn
@@ -140,7 +142,7 @@ async function extractZip(zipPath, destDir) {
 }
 
 /**
- * electron-builder zip often contains a single top-level folder (e.g. win-ia32-unpacked).
+ * electron-builder zip often contains a single top-level folder (e.g. win-unpacked).
  * @param {string} extractRoot
  */
 function resolveUnpackedAppDir(extractRoot) {
@@ -177,6 +179,7 @@ export async function checkForUpdates(options = {}) {
     return emit('unavailable', { message: 'Updates are only available in packaged builds.', silent });
   }
 
+  approvedUpdateUrl = null;
   emit('checking', { silent });
 
   try {
@@ -204,9 +207,14 @@ export async function checkForUpdates(options = {}) {
       });
     }
 
+    if (!isTrustedUpdateUrl(zipAsset.browser_download_url)) {
+      throw new Error('Latest release asset URL is not trusted');
+    }
+    approvedUpdateUrl = zipAsset.browser_download_url;
+
     return emit('available', {
       version: remoteVersion,
-      downloadUrl: zipAsset.browser_download_url,
+      downloadUrl: approvedUpdateUrl,
       assetName: zipAsset.name,
       releaseUrl: release.html_url,
       canApplyInPlace: app.isPackaged,
@@ -222,9 +230,7 @@ export async function checkForUpdates(options = {}) {
  * Download the zip update and schedule replace+relaunch for the Distribution folder.
  * @param {{ downloadUrl: string }} params
  */
-export async function downloadAndApplyUpdate(params) {
-  const { downloadUrl } = params;
-
+export async function downloadAndApplyUpdate(params = {}) {
   if (!isUpdaterSupported()) {
     return emit('error', { message: UPDATER_UNSUPPORTED_MESSAGE });
   }
@@ -233,9 +239,11 @@ export async function downloadAndApplyUpdate(params) {
     return emit('error', { message: 'Updates are only available in packaged builds.' });
   }
 
-  if (!downloadUrl) {
-    return emit('error', { message: 'Missing download URL.' });
+  const validation = validateUpdateDownload(params?.downloadUrl, approvedUpdateUrl);
+  if (!validation.ok) {
+    return emit('error', { message: validation.message });
   }
+  const downloadUrl = validation.url;
 
   emit('downloading');
 
@@ -253,7 +261,7 @@ export async function downloadAndApplyUpdate(params) {
     const appExe = getAppExecutablePath(destDir);
 
     emit('ready-to-install');
-    scheduleReplaceAndRelaunch(unpacked, destDir, appExe);
+    scheduleReplaceAndRelaunch(unpacked, destDir, appExe, tempRoot);
 
     setImmediate(() => {
       app.quit();

@@ -1,5 +1,5 @@
-using Asher.Services.Interfaces;
 using System.Diagnostics;
+using Asher.Services.Interfaces;
 
 namespace Asher.Services.Platform
 {

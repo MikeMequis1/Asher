@@ -1,0 +1,283 @@
+name: CI
+
+# Main quality gate: .NET and Node tests, licensing/SBOM, and Windows/Linux packages.
+# The independent API documentation workflow lives in docs-api.yml.
+#
+# No path filters: shared files (.gitattributes, *.csproj, lockfiles, workflow files,
+# build/config files) must always run the complete verification instead of being skipped.
+on:
+  pull_request:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  dotnet-tests:
+    name: .NET tests and solution build
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: dotnet info
+        run: |
+          dotnet --info
+          dotnet --list-sdks
+
+      - name: Services tests
+        run: dotnet test Tests/Unit/Asher.Services.Tests/Asher.Services.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      - name: Staging runtime tests
+        run: dotnet test Tests/Unit/Asher.Runtime.Staging.Tests/Asher.Runtime.Staging.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      - name: MusicReplacer module tests (net472 x86)
+        run: dotnet test Tests/Unit/Asher.Patching.MusicReplacer.Tests/Asher.Patching.MusicReplacer.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      # The game-facing projects reference the XNA Framework assemblies installed in the GAC
+      # ($(WINDIR)\Microsoft.NET\assembly\GAC_32\...). GitHub's windows-2022 image does not ship
+      # them, which produced MSB3245/CS0234. Install the official redistributable and fail loudly
+      # if the GAC assembly is still missing, instead of masking the build.
+      - name: Install XNA Framework 4.0 Refresh
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'xnafx40_redist.msi'
+          Invoke-WebRequest -Uri 'https://download.microsoft.com/download/5/3/A/53A804C8-EC78-43CD-A0F0-2FB4D45603D3/xnafx40_redist.msi' -OutFile $msi
+          $process = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          Write-Host "msiexec exit code: $($process.ExitCode)"
+          $gac = Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_32\Microsoft.Xna.Framework.Game\v4.0_4.0.0.0__842cf8be1de50553\Microsoft.Xna.Framework.Game.dll'
+          if (-not (Test-Path $gac)) {
+            throw "XNA Framework 4.0 Refresh did not register Microsoft.Xna.Framework.Game in the GAC."
+          }
+
+      - name: IntroSkipper module tests (net472 x86)
+        run: dotnet test Tests/Unit/Asher.Patching.IntroSkipper.Tests/Asher.Patching.IntroSkipper.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      - name: Solution builds (Debug and Release, x86)
+        run: |
+          dotnet build Asher.sln -c Debug -p:Platform=x86
+          dotnet build Asher.sln -c Release -p:Platform=x86
+
+  node-tests:
+    name: Node tests (renderer and main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Renderer tests
+        working-directory: Asher.Electron
+        run: npm run test:ui
+
+      - name: Main tests
+        working-directory: Asher.Electron
+        run: npm run test:main
+
+  licensing-sbom:
+    name: Licensing and SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Repository licensing checks
+        run: |
+          node --version
+          node Asher.Electron/scripts/licensing-verify.mjs
+          node --test Asher.Electron/scripts/licensing-test.mjs
+
+      - name: Generate and validate SBOM
+        run: |
+          dotnet tool restore
+          node Asher.Electron/scripts/generate-sbom.mjs
+          node Asher.Electron/scripts/validate-sbom.mjs
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asher-sbom-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/sbom/Asher.cdx.json
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-package:
+    name: Windows packages and notices
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Install XNA Framework 4.0 Refresh
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'xnafx40_redist.msi'
+          Invoke-WebRequest -Uri 'https://download.microsoft.com/download/5/3/A/53A804C8-EC78-43CD-A0F0-2FB4D45603D3/xnafx40_redist.msi' -OutFile $msi
+          $process = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          Write-Host "msiexec exit code: $($process.ExitCode)"
+          $gac = Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_32\Microsoft.Xna.Framework.Game\v4.0_4.0.0.0__842cf8be1de50553\Microsoft.Xna.Framework.Game.dll'
+          if (-not (Test-Path $gac)) { throw 'XNA Framework did not register Microsoft.Xna.Framework.Game in the GAC.' }
+
+      - name: Install npm dependencies
+        working-directory: Asher.Electron
+        run: npm ci
+
+      - name: Verify repository license files (Windows checkout)
+        run: node Asher.Electron/scripts/licensing-verify.mjs
+
+      - name: Build host and staged payload
+        working-directory: Asher.Electron
+        run: |
+          npm run build:host
+          node scripts/payload-smoke-test.mjs
+
+      - name: Prepare FFmpeg sources
+        working-directory: Asher.Electron
+        run: npm run prepare:ffmpeg
+
+      - name: Build Windows packages
+        working-directory: Asher.Electron
+        run: npx electron-builder --win dir zip nsis --x64 --publish never
+
+      - name: Verify Windows package notices
+        working-directory: Asher.Electron
+        run: node scripts/verify-windows-package.mjs
+
+  linux-package:
+    name: Linux packages and notices
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Install Linux build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl mono-devel python3
+
+      - name: Install npm dependencies
+        working-directory: Asher.Electron
+        run: npm ci
+
+      - name: Linux build guard tests (missing compiler and FNA checks)
+        working-directory: Asher.Electron
+        run: node --test scripts/linux-build-guards-test.mjs
+
+      - name: Build Linux host
+        working-directory: Asher.Electron
+        run: npm run build:host:linux
+
+      - name: Build Linux bootstrap and managed modules
+        working-directory: Asher.Electron
+        run: bash ../Asher.Linux/build.sh
+
+      - name: Stage Linux install payload
+        working-directory: Asher.Electron
+        run: node scripts/stage-linux-payload.mjs --source ../Asher.Linux/out --dest build/linux-host/install-payload
+
+      - name: Build Linux packages
+        working-directory: Asher.Electron
+        run: npx electron-builder --linux AppImage tar.gz --x64 --publish never
+
+      - name: Verify Linux packages
+        working-directory: Asher.Electron
+        run: node scripts/verify-linux-package.mjs
+
+      - name: Upload Linux package artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asher-linux-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            Asher.Electron/dist/Asher-*-linux-*
+            Asher.Electron/dist/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 14

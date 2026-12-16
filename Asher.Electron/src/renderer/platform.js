@@ -14,7 +14,7 @@
  */
 
 /** @type {PlatformInfo} */
-export const UNKNOWN_PLATFORM = {
+const UNKNOWN_PLATFORM = {
   kind: 'unknown',
   gameExecutableName: '',
   realGameExecutableName: '',

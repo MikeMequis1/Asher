@@ -1,7 +1,9 @@
-﻿using Asher.Runtime.Core;
+﻿using System;
+using Asher.Runtime.Bootstrap;
+using Asher.Runtime.Core;
 using Asher.Runtime.Logging;
+using Asher.SDK;
 using Asher.SDK.Logging;
-using System;
 
 namespace Asher.Runtime
 {
@@ -18,6 +20,7 @@ namespace Asher.Runtime
             if (context == null)
                 throw new ArgumentNullException(nameof(context));
 
+            AsherEnvironment.GamePath = context.GamePath;
             AsherLog.Logger = new RuntimeLoggerAdapter();
             RuntimeLogger.Info("Asher SDK Logger conectado ao Runtime.");
 
@@ -55,6 +58,9 @@ namespace Asher.Runtime
                     _controller.Shutdown();
                     _controller = null;
                     _isInitialized = false;
+                    PatchModuleLoader.ResetForShutdown();
+                    LifecycleModuleLoader.ResetForShutdown();
+                    HarmonyLifecycleBootstrap.ResetForShutdown();
                     RuntimeLogger.Shutdown();
                 }
             }

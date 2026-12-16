@@ -102,7 +102,10 @@ export class ModManagerController {
         fileName: mod.fileName ?? '',
         name: mod.name || mod.fileName || 'Unknown mod',
         description: mod.description ?? '',
-        isEnabled: Boolean(mod.isEnabled)
+        isEnabled: Boolean(mod.isEnabled),
+        state: mod.state ?? (mod.isEnabled ? 'enabled' : 'disabled'),
+        reasonCode: mod.reasonCode ?? null,
+        reason: mod.reason ?? null
       }));
 
       this.#setLoadState(this.#mods.length === 0 ? 'empty' : 'loaded');
@@ -120,6 +123,12 @@ export class ModManagerController {
   async toggleMod(fileName, enabled) {
     const mod = this.#mods.find((item) => item.fileName === fileName);
     if (!mod || this.#togglingFileName) {
+      return false;
+    }
+
+    if (mod.state === 'invalid' || mod.state === 'unavailable' || mod.state === 'missing') {
+      this.#toggleError = mod.reason || 'This module is not valid and cannot be enabled.';
+      this.#notify({ scope: 'chrome', fileName });
       return false;
     }
 

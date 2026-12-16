@@ -38,6 +38,7 @@ bld/
 
 ## Build results
 *.dll
+!Patches/Asher.Patching.MusicReplacer/native/FAudio.dll
 *.exe
 *.pdb
 *.cache

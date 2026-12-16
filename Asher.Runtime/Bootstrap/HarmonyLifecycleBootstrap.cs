@@ -1,8 +1,7 @@
-﻿using Asher.SDK.Patching;
-using HarmonyLib;
-using System;
+﻿using System;
 using System.Linq;
-using System.Reflection;
+using Asher.SDK.Patching;
+using HarmonyLib;
 
 namespace Asher.Runtime.Bootstrap
 {
@@ -14,6 +13,11 @@ namespace Asher.Runtime.Bootstrap
     {
         private static bool _initialized;
         private static readonly Harmony _lifecycleHarmony = new("com.asher.runtime.lifecycle");
+
+        public static void ResetForShutdown()
+        {
+            _initialized = false;
+        }
 
         public static void InitializeIfNeeded()
         {
@@ -43,8 +47,8 @@ namespace Asher.Runtime.Bootstrap
             }
             catch (Exception ex)
             {
+                // Lifecycle hooks are optional patches; a failure is logged and the game continues.
                 RuntimeLogger.Error("[LifecycleBootstrap] Falha ao aplicar lifecycle hooks", ex);
-                throw;
             }
         }
 
@@ -54,7 +58,11 @@ namespace Asher.Runtime.Bootstrap
                 .SelectMany(a =>
                 {
                     try { return a.GetTypes(); }
-                    catch { return Array.Empty<Type>(); }
+                    catch (Exception ex)
+                    {
+                        RuntimeLogger.Warning("[LifecycleBootstrap] Não foi possível ler tipos de " + a.GetName().Name + ": " + ex.Message);
+                        return Array.Empty<Type>();
+                    }
                 })
                 .Any(t => typeof(IAsherLifecycleModule).IsAssignableFrom(t) &&
                          !t.IsAbstract &&

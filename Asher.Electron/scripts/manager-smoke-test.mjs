@@ -2,7 +2,7 @@
  * Headless smoke test for Mod Manager flow (no GUI).
  * Run: node scripts/manager-smoke-test.mjs
  */
-import { HostManager } from '../src/main/host-manager.js';
+import { createIsolatedHostManager } from './smoke-host.js';
 
 let failures = 0;
 
@@ -16,7 +16,7 @@ function pass(message) {
 }
 
 async function main() {
-  const host = new HostManager();
+  const host = createIsolatedHostManager();
 
   try {
     await host.start();

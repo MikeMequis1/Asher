@@ -74,9 +74,7 @@ namespace Asher.Runtime
         public static void Shutdown()
         {
             if (_initialized)
-            {
                 _initialized = false;
-            }
         }
     }
 }

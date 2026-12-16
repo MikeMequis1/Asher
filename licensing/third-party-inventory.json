@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "Asher",
+    "versionSource": "Asher.Electron/package.json",
+    "licenseSpdx": "MIT",
+    "licenseFile": "LICENSE",
+    "copyright": "Copyright (c) 2026 Marcelo Medeiros"
+  },
+  "documents": {
+    "rootNotice": "THIRD-PARTY-NOTICES.md",
+    "runtimeNotice": "Asher.Host/THIRD-PARTY-NOTICES.md",
+    "audioNotice": "Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md",
+    "audioLicense": "Patches/Asher.Patching.MusicReplacer/native/LICENSE",
+    "licensingDoc": "docs/Licensing.md",
+    "inventory": "licensing/third-party-inventory.json"
+  },
+  "package": {
+    "electronNoticeFiles": [
+      "LICENSE.electron.txt",
+      "LICENSES.chromium.html"
+    ],
+    "windowsRuntimeNotice": "resources/asher-host/install-payload/THIRD-PARTY-NOTICES.md",
+    "linuxRuntimeNotice": "resources/asher-host/install-payload/THIRD-PARTY-NOTICES.md",
+    "windowsPackageFiles": [
+      {
+        "path": "resources/elevate.exe",
+        "sha256": "9b1fbf0c11c520ae714af8aa9af12cfd48503eedecd7398d8992ee94d1b4dc37",
+        "component": "elevate",
+        "unpackedRequired": true,
+        "requiredInListingPlatforms": []
+      }
+    ],
+    "forbiddenRootLicenseFiles": [
+      "LICENSE.txt",
+      "LICENSE (1).txt",
+      "LICENSE (2).txt",
+      "LICENSE (3).txt"
+    ]
+  },
+  "components": [
+    {
+      "id": "harmony",
+      "name": "Lib.Harmony",
+      "version": "2.4.2",
+      "origin": "https://github.com/pardeike/Harmony",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2017 Andreas Pardeike",
+      "distribution": "runtime",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "binarySha256": {
+        "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll": "7b9e756306fa3d7620e02a857c8927a6ab04973f9bd8a77d3866700a6deac55c"
+      },
+      "packagedPaths": ["<game>/Asher/0Harmony.dll"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/harmony/LICENSE.txt",
+          "sha256": "a5883d0c45eb7e176d3d1631220e7f96e958e37064773d40245ae6db560bbd6d",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (3).txt",
+          "upstream": "https://raw.githubusercontent.com/pardeike/Harmony/master/LICENSE",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of 0Harmony.dll and its substantial portions.",
+      "status": "VERIFIED",
+      "notes": "Source package is vendored under packages/Lib.Harmony.2.4.2. The third-party packages.config references point to the same assembly."
+    },
+    {
+      "id": "monomod-core",
+      "name": "MonoMod.Core",
+      "version": "1.3.3.0",
+      "origin": "https://github.com/MonoMod/MonoMod",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2015 - 2020 0x0ade",
+      "distribution": "runtime-embedded",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "embeddedIn": "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll",
+      "embeddedInComponent": "harmony",
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "packagedPaths": ["<game>/Asher/0Harmony.dll (embedded)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/monomod/LICENSE.txt",
+          "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (2).txt",
+          "upstream": "https://raw.githubusercontent.com/MonoMod/MonoMod/master/LICENSE",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of 0Harmony.dll that embed MonoMod.Core.",
+      "status": "VERIFIED",
+      "notes": "Merged into 0Harmony.dll; no standalone MonoMod.Core.dll is shipped. Version read from the Lib.Harmony 2.4.2 assembly references. Upstream repository has no separate NOTICE file."
+    },
+    {
+      "id": "monomod-utils",
+      "name": "MonoMod.Utils",
+      "version": "25.0.11.0",
+      "origin": "https://github.com/MonoMod/MonoMod",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2015 - 2020 0x0ade",
+      "distribution": "runtime-embedded",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "embeddedIn": "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll",
+      "embeddedInComponent": "harmony",
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "packagedPaths": ["<game>/Asher/0Harmony.dll (embedded)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/monomod/LICENSE.txt",
+          "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (2).txt",
+          "upstream": "https://raw.githubusercontent.com/MonoMod/MonoMod/master/LICENSE",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of 0Harmony.dll that embed MonoMod.Utils.",
+      "status": "VERIFIED",
+      "notes": "Merged into 0Harmony.dll; version read from the Lib.Harmony 2.4.2 assembly references."
+    },
+    {
+      "id": "monomod-backports",
+      "name": "MonoMod.Backports",
+      "version": "1.1.2.0",
+      "origin": "https://github.com/MonoMod/MonoMod",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2015 - 2020 0x0ade",
+      "distribution": "runtime-embedded",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "embeddedIn": "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll",
+      "embeddedInComponent": "harmony",
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "packagedPaths": ["<game>/Asher/0Harmony.dll (embedded)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/monomod/LICENSE.txt",
+          "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (2).txt",
+          "upstream": "https://raw.githubusercontent.com/MonoMod/MonoMod/master/LICENSE",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of 0Harmony.dll that embed MonoMod.Backports.",
+      "status": "VERIFIED",
+      "notes": "Merged into 0Harmony.dll; version read from the Lib.Harmony 2.4.2 assembly references."
+    },
+    {
+      "id": "monomod-ilhelpers",
+      "name": "MonoMod.ILHelpers",
+      "version": "1.1.0.0",
+      "origin": "https://github.com/MonoMod/MonoMod",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2015 - 2020 0x0ade",
+      "distribution": "runtime-embedded",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "embeddedIn": "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll",
+      "embeddedInComponent": "harmony",
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "packagedPaths": ["<game>/Asher/0Harmony.dll (embedded)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/monomod/LICENSE.txt",
+          "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (2).txt",
+          "upstream": "https://raw.githubusercontent.com/MonoMod/MonoMod/master/LICENSE",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of 0Harmony.dll that embed MonoMod.ILHelpers.",
+      "status": "VERIFIED",
+      "notes": "Merged into 0Harmony.dll; version read from the Lib.Harmony 2.4.2 assembly references."
+    },
+    {
+      "id": "monomod-iced",
+      "name": "MonoMod.Iced",
+      "version": "1.21.0.0",
+      "origin": "https://github.com/MonoMod/MonoMod",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2015 - 2020 0x0ade",
+      "distribution": "runtime-embedded",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "embeddedIn": "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll",
+      "embeddedInComponent": "harmony",
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "packagedPaths": ["<game>/Asher/0Harmony.dll (embedded)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/monomod/LICENSE.txt",
+          "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (2).txt",
+          "upstream": "https://raw.githubusercontent.com/MonoMod/MonoMod/master/LICENSE",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of 0Harmony.dll that embed MonoMod.Iced.",
+      "status": "VERIFIED",
+      "notes": "Merged into 0Harmony.dll; version read from the Lib.Harmony 2.4.2 assembly references."
+    },
+    {
+      "id": "mono-cecil",
+      "name": "Mono.Cecil",
+      "version": "0.11.6.0",
+      "origin": "https://github.com/jbevain/cecil",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2008 - 2015 Jb Evain; Copyright (c) 2008 - 2011 Novell, Inc.",
+      "distribution": "runtime-embedded",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "embeddedIn": "packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll",
+      "embeddedInComponent": "harmony",
+      "binaryPaths": ["packages/Lib.Harmony.2.4.2/lib/net472/0Harmony.dll"],
+      "packagedPaths": ["<game>/Asher/0Harmony.dll (embedded)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/mono-cecil/LICENSE.txt",
+          "sha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE (1).txt",
+          "upstream": "https://raw.githubusercontent.com/jbevain/cecil/master/LICENSE.txt",
+          "verified": true
+        }
+      ],
+      "obligations": "Include both copyright notices and the MIT permission notice with copies of 0Harmony.dll that embed Mono.Cecil.",
+      "status": "VERIFIED",
+      "notes": "Merged into 0Harmony.dll; no standalone Mono.Cecil.dll is shipped. Version read from the Lib.Harmony 2.4.2 assembly references."
+    },
+    {
+      "id": "faudio",
+      "name": "FAudio",
+      "version": "26.12",
+      "origin": "https://github.com/FNA-XNA/FAudio",
+      "spdx": "Zlib",
+      "licenseName": "zlib",
+      "copyright": "Copyright (c) 2011-2024 Ethan Lee, Luigi Auriemma, and the MonoGame Team",
+      "distribution": "runtime-windows",
+      "platforms": ["windows"],
+      "distributed": true,
+      "binaryPaths": ["Patches/Asher.Patching.MusicReplacer/native/FAudio.dll"],
+      "binarySha256": {
+        "Patches/Asher.Patching.MusicReplacer/native/FAudio.dll": "739e1f6c584e52f92bba33b79b256555b05aaf0298f46c2c093dfe49f62e0640"
+      },
+      "packagedPaths": [
+        "DefaultMods/Asher.Patching.MusicReplacer/FAudio.dll",
+        "<game>/Asher/Mods/Asher.Patching.MusicReplacer/FAudio.dll"
+      ],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/faudio/LICENSE.txt",
+          "sha256": "18325126e220d6898c4a8d1e3896a7b8c0e10e15b9d08bc6630f403bf4981215",
+          "originPath": "%USERPROFILE%/Downloads/LICENSE.txt",
+          "upstream": "https://raw.githubusercontent.com/FNA-XNA/FAudio/26.12/LICENSE",
+          "verified": true
+        },
+        {
+          "path": "Patches/Asher.Patching.MusicReplacer/native/LICENSE",
+          "sha256": "18325126e220d6898c4a8d1e3896a7b8c0e10e15b9d08bc6630f403bf4981215",
+          "verified": true
+        }
+      ],
+      "extraNoticeFiles": [
+        "Patches/Asher.Patching.MusicReplacer/native/THIRD-PARTY-NOTICES.md"
+      ],
+      "obligations": "Do not misrepresent origin; mark altered source versions; keep the notice intact; distribute the zlib text and attribution with FAudio.dll. Native imports ole32, MFPlat, MFReadWrite, PROPSYS and KERNEL32 are Windows system components and are not redistributed.",
+      "status": "VERIFIED",
+      "notes": "Windows MusicReplacer module only. Source: FAudio tag 26.12, commit fc207d37223bc93d8e00e0db6f679b289d08e8e3 (release 2026-12-01); source archive FAudio-26.12.tar.gz SHA-256 34686965d6bcf0199c96bff25a17b00513bb032d6340aaf9b81d74f12e4f14dc; its LICENSE matches the canonical hash. Binary added in commit 7ff547b with the MSVC /MT Win32/WASAPI build recipe in native/README.md; no source patches are recorded or applied in this repository, so it is documented as built from the unmodified tag (not independently reproduced bit-for-bit in Stage 79). Keep the module notice with the binary; if source modifications are ever introduced, mark them per zlib condition 2. Linux build-managed.sh does not build the MusicReplacer module."
+    },
+    {
+      "id": "newtonsoft-json",
+      "name": "Newtonsoft.Json",
+      "version": "13.0.4",
+      "origin": "https://github.com/JamesNK/Newtonsoft.Json",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2007 James Newton-King",
+      "distribution": "manager-host",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "binaryPaths": ["Asher.Host/bin/x86/Release/net8.0/Newtonsoft.Json.dll"],
+      "packagedPaths": ["resources/asher-host/Newtonsoft.Json.dll"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/newtonsoft-json/LICENSE.md",
+          "sha256": "b98a397897ff55f76cddc380041507a95a896b2946e0188703bf0496793d6516",
+          "originPath": "%USERPROFILE%/.nuget/packages/newtonsoft.json/13.0.4/LICENSE.md",
+          "upstream": "https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the copyright notice and MIT permission notice with copies of Newtonsoft.Json.dll.",
+      "status": "VERIFIED",
+      "notes": "Direct NuGet dependency of Asher.Core; no transitive NuGet runtime dependencies for net8.0."
+    },
+    {
+      "id": "system-reflection-metadataloadcontext",
+      "name": "System.Reflection.MetadataLoadContext",
+      "version": "8.0.1",
+      "origin": "https://github.com/dotnet/runtime",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "distribution": "manager-host",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "binaryPaths": ["Asher.Host/bin/x86/Release/net8.0/System.Reflection.MetadataLoadContext.dll"],
+      "packagedPaths": ["resources/asher-host/System.Reflection.MetadataLoadContext.dll"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/system-reflection-metadataloadcontext/LICENSE.TXT",
+          "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+          "originPath": "%USERPROFILE%/.nuget/packages/system.reflection.metadataloadcontext/8.0.1/LICENSE.TXT",
+          "upstream": "https://github.com/dotnet/runtime/blob/main/LICENSE.TXT",
+          "verified": true
+        },
+        {
+          "path": "licenses/third-party/system-reflection-metadataloadcontext/THIRD-PARTY-NOTICES.TXT",
+          "sha256": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977",
+          "originPath": "%USERPROFILE%/.nuget/packages/system.reflection.metadataloadcontext/8.0.1/THIRD-PARTY-NOTICES.TXT",
+          "upstream": "https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the .NET Foundation MIT notice and the accompanying third-party notices with System.Reflection.MetadataLoadContext.dll.",
+      "status": "VERIFIED",
+      "notes": "Direct NuGet dependency of Asher.Services; requires only the .NET 8 shared framework at build time."
+    },
+    {
+      "id": "dotnet-runtime",
+      "name": ".NET Runtime",
+      "version": "8.0.34",
+      "origin": "https://github.com/dotnet/runtime",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "distribution": "manager-host-self-contained",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "binaryPaths": [
+        "Asher.Host/bin/x86/Release/net8.0/Asher.Host.exe",
+        "Asher.Host/bin/x86/Release/net8.0/coreclr.dll",
+        "Asher.Electron/build/linux-host/Asher.Host"
+      ],
+      "packagedPaths": ["resources/asher-host/ (self-contained runtime 8.0.34)"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/dotnet-runtime/LICENSE.TXT",
+          "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+          "originPath": "%USERPROFILE%/.nuget/packages/microsoft.netcore.app.runtime.win-x86/8.0.34/LICENSE.TXT",
+          "upstream": "https://github.com/dotnet/runtime/blob/main/LICENSE.TXT",
+          "verified": true
+        },
+        {
+          "path": "licenses/third-party/dotnet-runtime/THIRD-PARTY-NOTICES.TXT",
+          "sha256": "b60b2912da28eaa6518593c9e2efb5334ee062d3c42e80d8fdfa806b3dc52977",
+          "originPath": "%USERPROFILE%/.nuget/packages/microsoft.netcore.app.runtime.win-x86/8.0.34/THIRD-PARTY-NOTICES.TXT",
+          "upstream": "https://github.com/dotnet/runtime/blob/main/THIRD-PARTY-NOTICES.TXT",
+          "verified": true
+        }
+      ],
+      "obligations": "Include the .NET Runtime MIT notice and THIRD-PARTY-NOTICES.TXT with the self-contained Host runtime files.",
+      "status": "VERIFIED",
+      "notes": "Published self-contained win-x86 and linux-x64 Hosts include runtimepack Microsoft.NETCore.App.Runtime 8.0.34. The same runtime license and third-party notice apply to both RIDs."
+    },
+    {
+      "id": "electron",
+      "name": "Electron",
+      "version": "45.7.0",
+      "origin": "https://github.com/electron/electron",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc.",
+      "distribution": "manager-shell",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "binaryPaths": ["Asher.Electron/dist/win-unpacked/Asher.exe"],
+      "packagedPaths": ["Asher.exe / Asher (Electron main binary)", "resources/app.asar"],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/electron/LICENSE.txt",
+          "sha256": "5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d",
+          "originPath": "Asher.Electron/node_modules/electron/LICENSE (installed 45.7.0)",
+          "upstream": "https://github.com/electron/electron/blob/main/LICENSE",
+          "verified": true
+        },
+        {
+          "path": "licenses/third-party/ffmpeg/SOURCE-OFFER.txt",
+          "sha256": "b23ce294465632818ddb9f5cd02b47365206c8bf499b49dced39636d5f2f2dac",
+          "originPath": "Project written offer / corresponding-source notice for FFmpeg in Asher 2.2.0 (Windows x64)",
+          "upstream": "https://github.com/MikeMequis/Asher/releases/download/v2.2.0/Asher-2.2.0-ffmpeg-source.zip",
+          "verified": true
+        }
+      ],
+      "extraNoticeFiles": [
+        "LICENSE.electron.txt (generated by electron-builder in package root)",
+        "LICENSES.chromium.html (generated by electron-builder in package root)"
+      ],
+      "bundledComponents": [
+        {
+          "id": "electron-chromium",
+          "name": "Chromium",
+          "version": "156.0.8078.129",
+          "origin": "https://github.com/electron/electron",
+          "spdx": "BSD-3-Clause",
+          "copyright": "Copyright The Chromium Authors",
+          "noticeFile": "LICENSES.chromium.html",
+          "notes": "Includes Chromium/ANGLE/SwiftShader/ICU/BoringSSL and other bundled notices in the generated LICENSES.chromium.html."
+        },
+        {
+          "id": "electron-nodejs",
+          "name": "Node.js",
+          "version": "24.23.0",
+          "origin": "https://github.com/electron/electron",
+          "spdx": "MIT",
+          "copyright": "Copyright Node.js contributors",
+          "noticeFile": "LICENSES.chromium.html",
+          "notes": "Embedded JavaScript runtime in the Electron binary; notices are in LICENSES.chromium.html."
+        },
+        {
+          "id": "electron-ffmpeg",
+          "name": "FFmpeg",
+          "version": "Electron 45.7.0 non-proprietary (Lavf57)",
+          "origin": "https://github.com/electron/electron",
+          "spdx": "LGPL-2.1-or-later",
+          "copyright": "Copyright FFmpeg developers",
+          "sha256": "747984599af003ef90a65df370362ae70d98f314a2a15c19a389c59caefa167d",
+          "noticeFile": "LICENSES.chromium.html",
+          "notes": "Packaged ffmpeg.dll (PE32 x64, 1,675,776 bytes, SHA-256 747984599af003ef90a65df370362ae70d98f314a2a15c19a389c59caefa167d) is the official non-proprietary Electron 45.7.0 build from ffmpeg-v45.7.0-win32-x64.zip (asset SHA-256 8f978142f682b048c9b592d44d21d460fd82fdd8b67de5601dd9f69e4a9ae67f); Asher does not modify it. Build args (Electron v45.7.0 build/args/ffmpeg.gn): ffmpeg_branding=\"Chromium\", proprietary_codecs=false, is_component_ffmpeg=true, is_official_build=true. License is LGPL-2.1-or-later; LICENSES.chromium.html contains the license/copyright notices. Exact corresponding source: Electron tag v45.7.0 (source tree digest 65a459c8...), Chromium 156.0.8078.129, chromium/third_party/ffmpeg revision 9db86ce5b5b454dfc96c435f9f0723012980c37f (source tree digest 97fc014b...), plus Electron's FFmpeg patches in patches/ffmpeg. Source bundle Asher-2.2.0-ffmpeg-source.zip is produced by prepare-ffmpeg.mjs and distributed with the Windows release; licenses/third-party/ffmpeg/SOURCE-OFFER.txt records the written offer. Codec/patent considerations are separate from LGPL."
+        }
+      ],
+      "obligations": "Preserve Electron MIT notice, the FFmpeg source offer and the Chromium/Node/FFmpeg third-party notices generated by electron-builder in every packaged Windows/Linux manager artifact; distribute the exact FFmpeg corresponding source with the Windows release.",
+      "status": "VERIFIED",
+      "notes": "Electron version is locked by package-lock.json (declared ^45.7.0; installed 45.7.0). Windows manager is x64; Asher.Host and runtime/patch modules remain x86. Packaged app.asar contains only package.json and src/ (no node_modules, no electron-updater). LICENSE.electron.txt covers Electron; LICENSES.chromium.html covers Chromium 156.0.8078.129, Node.js 24.23.0 and non-proprietary FFmpeg 45.7.0 and is content-checked by package verification. FFmpeg source bundle is prepared from pinned official sources with verified tree digests; no proprietary codecs are used."
+    },
+    {
+      "id": "elevate",
+      "name": "Elevate",
+      "version": "1.0.0.2894",
+      "origin": "https://github.com/jpassing/elevate",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) 2007 Johannes Passing",
+      "distribution": "manager-shell-helper",
+      "platforms": ["windows"],
+      "distributed": true,
+      "binaryPaths": [],
+      "packagedPaths": [
+        "resources/elevate.exe (unpacked/Distribution and NSIS installer; ZIP target may omit the helper binary while the MIT license is present in package root licenses/third-party/elevate/LICENSE.txt)"
+      ],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/elevate/LICENSE.txt",
+          "sha256": "bae7232cb60ff04803598732a39e21eb3b19c8caddb3f8024dcb94b6ae06b33c",
+          "originPath": "MIT license text from https://github.com/jpassing/elevate (LICENSE.md) with copyright attribution from https://jpassing.com/2007/12/08/launch-elevated-processes-from-the-command-line/ and binary metadata",
+          "upstream": "https://github.com/jpassing/elevate",
+          "verified": true
+        }
+      ],
+      "obligations": "Preserve the copyright notice and MIT permission notice with the distributed elevate.exe helper.",
+      "status": "VERIFIED",
+      "notes": "Windows-only elevation helper copied into resources/elevate.exe by electron-builder (NSIS target; verified with electron-builder 26.18.0). Binary SHA-256 9b1fbf0c11c520ae714af8aa9af12cfd48503eedecd7398d8992ee94d1b4dc37; PE CompanyName Johannes Passing, ProductName Elevate Application, FileVersion 1.0.0.2894, LegalCopyright Copyright (C) 2007. The helper is not built from repository source and is not included in the Linux package."
+    },
+    {
+      "id": "material-symbols",
+      "name": "Material Symbols Outlined",
+      "version": "variable-font (unversioned repository asset)",
+      "origin": "https://fonts.google.com/icons",
+      "spdx": "Apache-2.0",
+      "licenseName": "Apache License 2.0",
+      "copyright": "Copyright Google LLC",
+      "distribution": "manager-shell-asset",
+      "platforms": ["windows", "linux"],
+      "distributed": true,
+      "binaryPaths": [
+        "Asher.Electron/src/renderer/assets/material-symbols/MaterialSymbolsOutlined.woff2"
+      ],
+      "binarySha256": {
+        "Asher.Electron/src/renderer/assets/material-symbols/MaterialSymbolsOutlined.woff2": "2622999566e0218ba6a6a895a3da9f291fed39e2dda245887d31d82e15f27950"
+      },
+      "packagedPaths": [
+        "resources/app.asar (src/renderer/assets/material-symbols/MaterialSymbolsOutlined.woff2)"
+      ],
+      "licenseFiles": [
+        {
+          "path": "licenses/third-party/material-symbols/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "originPath": "official Apache License 2.0 text (https://www.apache.org/licenses/LICENSE-2.0.txt)",
+          "upstream": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "verified": true
+        }
+      ],
+      "obligations": "Include a copy of the Apache License 2.0 and preserve applicable attribution notices when redistributing the Material Symbols font asset in the packaged app.asar.",
+      "status": "VERIFIED",
+      "notes": "Vendored WOFF2 icon font used by Asher.Electron/src/renderer/styles.css and icons.js; added in commit 703b82d974f708c6f9f15e503957296948ce57f5 (2026-09-02). Embedded name table: Material Symbols Outlined Regular, Version 2.783, Copyright 2024 Google LLC; axes FILL 0-1, GRAD -50..200, opsz 20..48, wght 100..700; 3,224,196 bytes, SHA-256 2622999566e0218ba6a6a895a3da9f291fed39e2dda245887d31d82e15f27950. Stage 79 checked official google/material-design-icons variablefont snapshots (Apr 2025 through 2026-12-15, current file 4,001,808 bytes SHA-256 3ae08513a06396b0258cf1d1a1091c2d336977518fb755ea5b4a13aacdbdc6ef); no byte-identical match, so exact upstream commit/download date is not recoverable. Best documented provenance: official Material Symbols Outlined variable family, internal version 2.783; asset hash locks distributed bytes. License text downloaded from apache.org on 2026-12-14."
+    },
+    {
+      "id": "xunit",
+      "name": "xunit",
+      "version": "2.9.2",
+      "origin": "https://github.com/xunit/xunit",
+      "spdx": "Apache-2.0",
+      "licenseName": "Apache-2.0",
+      "copyright": "Copyright (C) .NET Foundation",
+      "distribution": "test",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Test-only NuGet dependency; not distributed.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "License expression from NuGet package metadata."
+    },
+    {
+      "id": "xunit-runner-visualstudio",
+      "name": "xunit.runner.visualstudio",
+      "version": "2.8.2",
+      "origin": "https://github.com/xunit/visualstudio.xunit",
+      "spdx": "Apache-2.0",
+      "licenseName": "Apache-2.0",
+      "copyright": "Copyright (C) .NET Foundation",
+      "distribution": "test",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Test-only NuGet dependency; not distributed.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "License expression from NuGet package metadata."
+    },
+    {
+      "id": "microsoft-net-test-sdk",
+      "name": "Microsoft.NET.Test.Sdk",
+      "version": "17.13.0",
+      "origin": "https://github.com/microsoft/vstest",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "distribution": "test",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Test-only NuGet dependency; not distributed.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "License expression from NuGet package metadata."
+    },
+    {
+      "id": "electron-builder",
+      "name": "electron-builder",
+      "version": "26.18.0",
+      "origin": "https://github.com/electron-userland/electron-builder",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) electron-builder contributors",
+      "distribution": "build",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Build-only npm dependency; not distributed.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "Dev dependency from package.json/package-lock.json."
+    },
+    {
+      "id": "electron-updater",
+      "name": "electron-updater",
+      "version": "6.8.9",
+      "origin": "https://github.com/electron-userland/electron-builder",
+      "spdx": "MIT",
+      "licenseName": "MIT",
+      "copyright": "Copyright (c) electron-builder contributors",
+      "distribution": "declared-dev",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Declared dev dependency; not imported by Asher.Electron/src and not packaged.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "Asher implements its own GitHub release download workflow instead of importing electron-updater."
+    },
+    {
+      "id": "anarchy-toolkit-automation-build",
+      "name": "Anarchy.Toolkit.Automation.Build",
+      "version": "8.2.1",
+      "origin": "https://github.com/anarchy-io/anarchy-toolkit",
+      "spdx": "Apache-2.0",
+      "licenseName": "Apache-2.0",
+      "copyright": "Copyright (c) Anarchy Toolkit contributors",
+      "distribution": "build",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Build-only .NET tool dependency of build/_build.csproj for the API reference task; not distributed. Its transitive build-only packages (including DocFX 2.82.0, Fallout.*, Serilog, Spectre.Console and Humanizer) are not packaged.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "License expression from the restored NuGet nuspec (Apache-2.0). Used only by the Windows .NET 10 API reference generator; absent from Asher.Host, install-payload and manager packages."
+    },
+    {
+      "id": "xna-framework",
+      "name": "Microsoft XNA Framework 4.0",
+      "version": "4.0",
+      "origin": "https://www.microsoft.com/en-us/download/details.aspx?id=27598",
+      "spdx": "UNKNOWN",
+      "licenseName": "Microsoft XNA Framework Redistributable terms (platform prerequisite)",
+      "copyright": "Microsoft Corporation",
+      "distribution": "build-platform-prerequisite",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [],
+      "obligations": "Not redistributed by Asher; required from the GAC on Windows build/run hosts. Users install Microsoft's redistributable under Microsoft's terms. No XNA assembly/installer is packaged in unpacked, Distribution, ZIP or NSIS.",
+      "status": "NOT_DISTRIBUTED",
+      "notes": "SPDX identifier not asserted. Windows projects reference Microsoft.Xna.Framework* 4.0.0.0 from the GAC via HintPath; README.md/README.pt-BR.md document the prerequisite and official download links. Microsoft's download page states the XNA Framework Redistributable provides runtime libraries developers may include with their product and that the Microsoft Software License Terms for Microsoft XNA Game Studio 4.0 cover use of the Redistributable; the full XNA terms text was not retrieved. Asher only depends on the externally installed GAC runtime, so no redistribution notice obligation is established for Asher's package; any user-facing notice requirement remains a legal-review limitation. Linux uses the game's FNA assemblies instead and does not redistribute them."
+    },
+    {
+      "id": "fna-build-reference",
+      "name": "FNA",
+      "version": "20.12",
+      "origin": "https://github.com/FNA-XNA/FNA",
+      "spdx": "MS-PL",
+      "licenseName": "Microsoft Public License (Ms-PL)",
+      "copyright": "Copyright 2009-2020 Ethan Lee and the MonoGame Team",
+      "distribution": "build-reference",
+      "platforms": [],
+      "distributed": false,
+      "binaryPaths": [],
+      "packagedPaths": [],
+      "licenseFiles": [
+        {
+          "path": "licenses/build-tools/fna/LICENSE",
+          "sha256": "165ccbdf3762ca1604b7316b73d6ce74c832035804e50631be659aab8dd5ee83",
+          "originPath": "official FNA-2012.zip release source: FNA/licenses/LICENSE",
+          "upstream": "https://github.com/FNA-XNA/FNA/releases/download/20.12/FNA-2012.zip",
+          "verified": true
+        },
+        {
+          "path": "licenses/build-tools/fna/lzxdecoder.LICENSE",
+          "sha256": "7a53e82fccc27ee1934bcb009b0b2df01c43e42dc948a358023fdc754b907d9b",
+          "originPath": "official FNA-2012.zip release source: FNA/licenses/lzxdecoder.LICENSE",
+          "upstream": "https://github.com/FNA-XNA/FNA/releases/download/20.12/FNA-2012.zip",
+          "verified": true
+        },
+        {
+          "path": "licenses/build-tools/fna/monoxna.LICENSE",
+          "sha256": "96fd21a0b6a9c3cd8ec3f6b3c263c7c99cd1a744b2c033c3b3dd3103337c4247",
+          "originPath": "official FNA-2012.zip release source: FNA/licenses/monoxna.LICENSE",
+          "upstream": "https://github.com/FNA-XNA/FNA/releases/download/20.12/FNA-2012.zip",
+          "verified": true
+        }
+      ],
+      "sourceArchive": {
+        "url": "https://github.com/FNA-XNA/FNA/releases/download/20.12/FNA-2012.zip",
+        "sha256": "8228d59e0998109d8a615fb12c0f184931b690cfcf4f8b332834199885ac1e3b"
+      },
+      "obligations": "Build-only compile reference for XNA-typed Linux patch modules (ContentPatcher, GraphicsDeprofiler); not redistributed. FNA.dll is never staged into install-payload or packages; runtime uses the game's existing FNA.dll.",
+      "status": "BUILD_ONLY_NOT_DISTRIBUTED",
+      "notes": "Built from pinned official FNA 20.12 source with the same Roslyn compiler, or supplied explicitly via FNA_DLL from a compatible Linux Dust installation. Final Linux package verification rejects FNA.dll/Microsoft.Xna.Framework*.dll."
+    }
+  ]
+}

@@ -18,6 +18,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Asher.Runtime\Asher.Runtime.csproj" />
+		<ProjectReference Include="..\Asher.Runtime.Staging\Asher.Runtime.Staging.csproj" />
 	</ItemGroup>
 
 </Project>

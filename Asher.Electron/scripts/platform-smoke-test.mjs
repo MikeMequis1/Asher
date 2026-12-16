@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HostManager } from '../src/main/host-manager.js';
+import { createIsolatedHostManager } from './smoke-host.js';
 import {
   isLinux,
   isWindows,
@@ -72,7 +72,7 @@ if (offenders.length === 0) {
   fail(`renderer still references hasRestorableBackup: ${offenders.join(', ')}`);
 }
 
-const host = new HostManager();
+const host = createIsolatedHostManager();
 try {
   await host.start();
 } catch (err) {
