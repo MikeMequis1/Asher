@@ -23,6 +23,7 @@ import {
   validateRuntimePayload
 } from './licensing-lib.mjs';
 import { validateSbom } from './validate-sbom.mjs';
+import { mergeInventory } from './generate-sbom.mjs';
 
 const inventory = loadInventory();
 
@@ -460,4 +461,41 @@ test('package root validator rejects an empty or tampered electron notice', () =
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('SBOM merge omits build-only dependencies that have no inventoried component', () => {
+  const base = {
+    metadata: {
+      component: {
+        'bom-ref': 'asher-build-root',
+        type: 'application',
+        name: 'Asher',
+        version: '2.2.0'
+      }
+    },
+    components: [],
+    dependencies: [
+      {
+        ref: 'asher-build-root',
+        dependsOn: [
+          'pkg:nuget/Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3',
+          'pkg:nuget/Microsoft.NETFramework.ReferenceAssemblies@1.0.3'
+        ]
+      },
+      {
+        ref: 'pkg:nuget/Microsoft.NETFramework.ReferenceAssemblies.net472@1.0.3',
+        dependsOn: []
+      },
+      {
+        ref: 'pkg:nuget/Microsoft.NETFramework.ReferenceAssemblies@1.0.3',
+        dependsOn: []
+      }
+    ]
+  };
+  const merged = mergeInventory(base, inventory, '2.2.0');
+  assert.deepEqual(validateSbom(merged, inventory, '2.2.0'), []);
+  assert.equal(
+    merged.dependencies.some((dependency) => dependency.ref.includes('ReferenceAssemblies')),
+    false
+  );
 });

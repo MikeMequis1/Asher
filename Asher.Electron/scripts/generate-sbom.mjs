@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   distributedComponents,
   loadInventory,
@@ -49,7 +50,7 @@ function purlFor(component) {
   return `pkg:generic/${encodeURIComponent(component.name)}@${component.version}`;
 }
 
-function mergeInventory(base, inventory, version) {
+export function mergeInventory(base, inventory, version) {
   const baseComponents = Array.isArray(base.components) ? base.components : [];
   const baseByKey = new Map(
     baseComponents.map((component) => [`${component.name}@${component.version}`, component])
@@ -167,7 +168,11 @@ function mergeInventory(base, inventory, version) {
   const componentRefs = new Set(components.map((component) => component['bom-ref']));
   const dependencyByRef = new Map();
   for (const dependency of base.dependencies || []) {
-    if (dependency.ref && dependency.ref !== existingRoot['bom-ref']) {
+    if (
+      dependency.ref &&
+      dependency.ref !== existingRoot['bom-ref'] &&
+      componentRefs.has(dependency.ref)
+    ) {
       dependencyByRef.set(dependency.ref, {
         ref: dependency.ref,
         dependsOn: [...new Set(dependency.dependsOn || [])].filter((ref) => componentRefs.has(ref))
@@ -272,4 +277,6 @@ function main() {
   }
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
